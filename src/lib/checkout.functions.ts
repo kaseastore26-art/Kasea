@@ -166,6 +166,35 @@ type VariantRow = {
 
 export type CheckoutResult = { url: string } | { error: string };
 
+
+// Stock físico por modelo de iPhone (compartido por todas las fundas, también
+// las personalizadas). Devuelve un error si algún modelo del carrito no llega.
+async function checkCaseModelStock(
+  supabase: ReturnType<typeof publicClient>,
+  lines: Array<{ item: { quantity: number; attributes?: Array<{ key: string; value: string }> }; isCase: boolean }>,
+): Promise<string | null> {
+  const need = new Map<string, number>();
+  for (const l of lines) {
+    if (!l.isCase) continue;
+    const model = (l.item.attributes ?? []).find((a) => a.key === "Modelo")?.value?.trim();
+    if (!model) continue;
+    need.set(model, (need.get(model) ?? 0) + l.item.quantity);
+  }
+  if (!need.size) return null;
+  const { data, error } = await supabase
+    .from("case_model_stock")
+    .select("model, stock")
+    .in("model", [...need.keys()]);
+  if (error) return "No se pudo comprobar el stock. Inténtalo de nuevo.";
+  const stock = new Map(((data ?? []) as Array<{ model: string; stock: number | null }>).map((r) => [r.model, Number(r.stock ?? 0)]));
+  for (const [model, qty] of need) {
+    const left = stock.get(model) ?? 0;
+    if (left <= 0) return `Ahora mismo no tenemos fundas para ${model}. Estamos reponiendo: vuelve a intentarlo en unos días.`;
+    if (qty > left) return `Solo nos quedan ${left} fundas para ${model}. Quita alguna de tu bolsa para continuar.`;
+  }
+  return null;
+}
+
 export const createCheckoutSession = createServerFn({ method: "POST" })
   .inputValidator((d: unknown) => InputSchema.parse(d))
   .handler(async ({ data }): Promise<CheckoutResult> => {
@@ -252,6 +281,10 @@ export const createCheckoutSession = createServerFn({ method: "POST" })
         unitCents: applyPercentDiscount(v.price_cents, percent),
         isCase: isCaseProduct(v.products.tags, { custom: !!v.products.is_custom || !!item.customDesignId }),
       });
+    }
+    {
+      const stockError = await checkCaseModelStock(supabase, lines);
+      if (stockError) return { error: stockError };
     }
     const split = splitMultiCaseDiscount(
       lines.map((l) => ({ unitCents: l.unitCents, quantity: l.item.quantity, isCase: l.isCase })),
@@ -450,6 +483,10 @@ export const createCashPickupOrder = createServerFn({ method: "POST" })
         unitCents: applyPercentDiscount(v.price_cents, percent),
         isCase: isCaseProduct(v.products.tags, { custom: !!v.products.is_custom || !!item.customDesignId }),
       });
+    }
+    {
+      const stockError = await checkCaseModelStock(supabase, lines);
+      if (stockError) return { error: stockError };
     }
     const split = splitMultiCaseDiscount(
       lines.map((l) => ({ unitCents: l.unitCents, quantity: l.item.quantity, isCase: l.isCase })),

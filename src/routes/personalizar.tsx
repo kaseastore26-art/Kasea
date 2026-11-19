@@ -42,6 +42,7 @@ import { checkIsAdmin } from "@/lib/admin.functions";
 import { uploadCustomDesign, saveCustomDesign } from "@/lib/custom-design.functions";
 import { useCartStore } from "@/lib/cart";
 import { getProductByHandlePublic } from "@/lib/catalog.functions";
+import { getCaseModelStockPublic } from "@/lib/case-stock.functions";
 import { formatPrice } from "@/lib/shopify";
 import { seo } from "@/lib/seo";
 import {
@@ -818,10 +819,22 @@ function PersonalizarPage() {
     queryFn: () => fetchCustom({ data: { handle: CUSTOM_PRODUCT_HANDLE } }),
     staleTime: 5 * 60_000,
   });
+  // Stock físico por modelo (el mismo que usan las fundas de catálogo).
+  const caseStockFn = useServerFn(getCaseModelStockPublic);
+  const { data: caseModelStock, isLoading: caseStockLoading } = useQuery({
+    queryKey: ["case-model-stock"],
+    queryFn: () => caseStockFn(),
+    staleTime: 30_000,
+  });
+  const modelSoldOut = !!caseModelStock && Number(caseModelStock[model] ?? 0) <= 0;
   const priceInfo = customProduct?.node?.variants?.edges?.[0]?.node?.price;
   const priceText = priceInfo ? formatPrice(priceInfo.amount, priceInfo.currencyCode) : null;
 
   async function addDesignToCart() {
+    if (modelSoldOut) {
+      toast.error(`Ahora mismo no tenemos fundas para ${model}. Elige otro modelo o vuelve en unos días.`);
+      return;
+    }
     if (!layers.length) {
       toast.error("Sube una foto antes de continuar.");
       return;
@@ -1089,16 +1102,26 @@ function PersonalizarPage() {
                 <SelectValue />
               </SelectTrigger>
               <SelectContent className="max-h-72">
-                {MODELS.map((m) => (
-                  <SelectItem key={m} value={m}>
-                    {m}
-                  </SelectItem>
-                ))}
+                {MODELS.map((m) => {
+                  const out = !!caseModelStock && Number(caseModelStock[m] ?? 0) <= 0;
+                  return (
+                    <SelectItem key={m} value={m}>
+                      {m}
+                      {out ? " · agotado" : ""}
+                    </SelectItem>
+                  );
+                })}
               </SelectContent>
             </Select>
             <p className="mt-2 text-[11px] text-muted-foreground">
               {caseMm.w} × {caseMm.h} mm — tamaño real del modelo
             </p>
+            {modelSoldOut && (
+              <p className="mt-2 rounded-md border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-800">
+                🔴 <strong>{model} sin stock.</strong> Estamos reponiendo unidades: elige otro modelo o vuelve en unos
+                días.
+              </p>
+            )}
           </div>
 
           <div>
@@ -1355,7 +1378,7 @@ function PersonalizarPage() {
             <button
               type="button"
               onClick={addDesignToCart}
-              disabled={adding || !hasPhotos || !confirmLayout || (lowQuality && !acceptLow)}
+              disabled={adding || caseStockLoading || modelSoldOut || !hasPhotos || !confirmLayout || (lowQuality && !acceptLow)}
               className="inline-flex h-14 items-center gap-2 rounded-md bg-black px-9 text-base font-medium uppercase tracking-[0.14em] text-white transition-colors hover:bg-neutral-800 disabled:cursor-not-allowed disabled:opacity-40"
             >
               {adding ? (
