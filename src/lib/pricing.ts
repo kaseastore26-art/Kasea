@@ -162,8 +162,8 @@ export const MAGSAFE_VALUE = "MagSafe";
 /** Suplemento de la funda MagSafe de catálogo (céntimos). 500 = +5 € (19,99 → 24,99). */
 export const MAGSAFE_EXTRA_CENTS: number = 500;
 
-/** Suplemento de la funda personalizada MagSafe (céntimos). 0 = mismo precio. */
-export const MAGSAFE_EXTRA_CUSTOM_CENTS: number = 0;
+/** Suplemento de la funda personalizada MagSafe (céntimos). 500 = +5 € (22,99 → 27,99). */
+export const MAGSAFE_EXTRA_CUSTOM_CENTS: number = 500;
 
 export function isMagSafeAttrs(attrs?: Array<{ key: string; value: string }> | null): boolean {
   return (attrs ?? []).some((a) => a.key === CASE_TYPE_KEY && a.value === MAGSAFE_VALUE);
