@@ -5,6 +5,7 @@ export const PHONE_MODELS: Record<PhoneBrand, string[]> = {
   iPhone: [
     "iPhone 18 Pro Max",
     "iPhone 18 Pro",
+    "iPhone 18 Duo",
     "iPhone 17 Pro Max",
     "iPhone 17 Pro",
     "iPhone 17 Air",

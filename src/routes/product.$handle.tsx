@@ -375,7 +375,7 @@ if (typeof fbq === "function") {
               <p className="mt-2 text-xs text-muted-foreground">
                 {isMagSafe
                   ? "Con imán integrado: compatible con cargadores, soportes y accesorios MagSafe."
-                  : "Doble capa, sin imán. Carga inalámbrica sin problema."}
+                  : "Doble capa, sin imán."}
               </p>
             </div>
           )}
