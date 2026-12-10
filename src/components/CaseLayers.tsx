@@ -31,8 +31,8 @@ export function CaseLayers({ magsafe }: { designUrl?: string; magsafe?: boolean 
   const items = [
     {
       n: "1",
-      title: "Carcasa rígida",
-      text: "Aquí va el diseño, impreso a todo color en nuestro taller de Burjassot (Valencia).",
+      title: "Funda rígida",
+      text: "Aquí va el diseño impreso.",
     },
     {
       n: "2",
@@ -50,6 +50,11 @@ export function CaseLayers({ magsafe }: { designUrl?: string; magsafe?: boolean 
           },
         ]
       : []),
+    {
+      n: "+",
+      title: "Borde protector",
+      text: "Sobresale un poco para que la cámara y la pantalla no rocen al dejar el móvil boca abajo.",
+    },
   ];
 
   return (
@@ -58,7 +63,7 @@ export function CaseLayers({ magsafe }: { designUrl?: string; magsafe?: boolean 
         {magsafe ? "Funda MagSafe · con imán" : "Funda normal · sin imán"}
       </p>
       <h2 className="font-display text-3xl leading-tight md:text-5xl">
-        Doble capa, <em className="italic">protección de verdad</em>
+        Funda 2 en 1 <em className="italic">para mayor protección</em>
       </h2>
 
       <div className="mt-8 grid items-center gap-8 md:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)] md:gap-14">
@@ -87,7 +92,11 @@ export function CaseLayers({ magsafe }: { designUrl?: string; magsafe?: boolean 
           <ol className="space-y-6">
             {items.map((it) => (
               <li key={it.title} className="flex gap-4">
-                <span className="flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-full bg-black text-base font-bold text-white">
+                <span
+                  className={`flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-full text-base font-bold ${
+                    it.n === "+" ? "border-2 border-black text-black" : "bg-black text-white"
+                  }`}
+                >
                   {it.n}
                 </span>
                 <div>
