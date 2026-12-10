@@ -55,6 +55,8 @@ import {
   computeShippingCents,
   discountNoteText,
   isCaseProduct,
+  isMagSafeAttrs,
+  magsafeExtraCents,
   splitMultiCaseDiscount,
   type ShippingSettings,
 } from "@/lib/pricing";
@@ -167,30 +169,54 @@ type VariantRow = {
 export type CheckoutResult = { url: string } | { error: string };
 
 
-// Stock físico por modelo de iPhone (compartido por todas las fundas, también
-// las personalizadas). Devuelve un error si algún modelo del carrito no llega.
+// Precio base de una línea: el de la variante + el suplemento MagSafe si toca.
+function lineBaseCents(
+  v: VariantRow,
+  item: { attributes?: Array<{ key: string; value: string }>; customDesignId?: string },
+): number {
+  const custom = !!v.products?.is_custom || !!item.customDesignId;
+  const isCase = isCaseProduct(v.products?.tags, { custom });
+  return v.price_cents + magsafeExtraCents(item.attributes, { isCase, custom });
+}
+
+// Stock físico por modelo de iPhone y por tipo (normal / MagSafe), compartido
+// por todas las fundas (también las personalizadas). Devuelve un error si algún
+// modelo del carrito no llega.
 async function checkCaseModelStock(
   supabase: ReturnType<typeof publicClient>,
   lines: Array<{ item: { quantity: number; attributes?: Array<{ key: string; value: string }> }; isCase: boolean }>,
 ): Promise<string | null> {
-  const need = new Map<string, number>();
+  const need = new Map<string, { model: string; magsafe: boolean; qty: number }>();
   for (const l of lines) {
     if (!l.isCase) continue;
     const model = (l.item.attributes ?? []).find((a) => a.key === "Modelo")?.value?.trim();
     if (!model) continue;
-    need.set(model, (need.get(model) ?? 0) + l.item.quantity);
+    const magsafe = isMagSafeAttrs(l.item.attributes);
+    const key = `${model}|${magsafe ? "m" : "n"}`;
+    const cur = need.get(key) ?? { model, magsafe, qty: 0 };
+    cur.qty += l.item.quantity;
+    need.set(key, cur);
   }
   if (!need.size) return null;
-  const { data, error } = await supabase
-    .from("case_model_stock")
-    .select("model, stock")
-    .in("model", [...need.keys()]);
-  if (error) return "No se pudo comprobar el stock. Inténtalo de nuevo.";
-  const stock = new Map(((data ?? []) as Array<{ model: string; stock: number | null }>).map((r) => [r.model, Number(r.stock ?? 0)]));
-  for (const [model, qty] of need) {
-    const left = stock.get(model) ?? 0;
-    if (left <= 0) return `Ahora mismo no tenemos fundas para ${model}. Estamos reponiendo: vuelve a intentarlo en unos días.`;
-    if (qty > left) return `Solo nos quedan ${left} fundas para ${model}. Quita alguna de tu bolsa para continuar.`;
+  const models = [...new Set([...need.values()].map((n) => n.model))];
+  let rows: Array<{ model: string; stock: number | null; stock_magsafe?: number | null }> | null = null;
+  {
+    const r = await (supabase as any).from("case_model_stock").select("model, stock, stock_magsafe").in("model", models);
+    if (!r.error) rows = r.data;
+    else {
+      // Por si aún no existe la columna stock_magsafe: MagSafe = sin stock.
+      const r2 = await supabase.from("case_model_stock").select("model, stock").in("model", models);
+      if (r2.error) return "No se pudo comprobar el stock. Inténtalo de nuevo.";
+      rows = r2.data as any;
+    }
+  }
+  const byModel = new Map((rows ?? []).map((r) => [r.model, r]));
+  for (const n of need.values()) {
+    const row = byModel.get(n.model);
+    const left = Number((n.magsafe ? row?.stock_magsafe : row?.stock) ?? 0);
+    const what = n.magsafe ? "fundas MagSafe" : "fundas";
+    if (left <= 0) return `Ahora mismo no tenemos ${what} para ${n.model}. Estamos reponiendo: vuelve a intentarlo en unos días.`;
+    if (n.qty > left) return `Solo nos quedan ${left} ${what} para ${n.model}. Quita alguna de tu bolsa para continuar.`;
   }
   return null;
 }
@@ -278,7 +304,7 @@ export const createCheckoutSession = createServerFn({ method: "POST" })
       lines.push({
         item,
         v,
-        unitCents: applyPercentDiscount(v.price_cents, percent),
+        unitCents: applyPercentDiscount(lineBaseCents(v, item), percent),
         isCase: isCaseProduct(v.products.tags, { custom: !!v.products.is_custom || !!item.customDesignId }),
       });
     }
@@ -301,7 +327,7 @@ export const createCheckoutSession = createServerFn({ method: "POST" })
       const { fullQty, discountedQty } = split[idx];
       subtotal += unitCents * fullQty + promoUnit * discountedQty;
       codeSubtotal += unitCents * item.quantity;
-      originalSubtotal += v.price_cents * item.quantity;
+      originalSubtotal += lineBaseCents(v, item) * item.quantity;
       if (isCase) caseCount += item.quantity;
 
       const img = [...(products.product_images ?? [])].sort((a, b) => a.position - b.position)[0]?.url;
@@ -480,7 +506,7 @@ export const createCashPickupOrder = createServerFn({ method: "POST" })
       lines.push({
         item,
         v,
-        unitCents: applyPercentDiscount(v.price_cents, percent),
+        unitCents: applyPercentDiscount(lineBaseCents(v, item), percent),
         isCase: isCaseProduct(v.products.tags, { custom: !!v.products.is_custom || !!item.customDesignId }),
       });
     }
@@ -502,7 +528,7 @@ export const createCashPickupOrder = createServerFn({ method: "POST" })
       const { fullQty, discountedQty } = split[idx];
       subtotal += unitCents * fullQty + promoUnit * discountedQty;
       codeSubtotal += unitCents * item.quantity;
-      originalSubtotal += v.price_cents * item.quantity;
+      originalSubtotal += lineBaseCents(v, item) * item.quantity;
       const isDefault = !v.title || v.title === "Default Title";
       const name = isDefault ? products.title : `${products.title} — ${v.title}`;
       const base = {

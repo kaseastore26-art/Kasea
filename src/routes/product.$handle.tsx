@@ -6,7 +6,9 @@ import { ArrowLeft, Shield, Truck, RotateCcw, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { formatPrice, isVariantAvailable, variantStockLabel, type ShopifyProduct } from "@/lib/shopify";
 import { useCartStore } from "@/lib/cart";
-import { getCaseModelStockPublic } from "@/lib/case-stock.functions";
+import { getCaseStockByTypePublic } from "@/lib/case-stock.functions";
+import { CASE_TYPE_KEY, MAGSAFE_EXTRA_CENTS, MAGSAFE_VALUE, addCentsToAmount } from "@/lib/pricing";
+import { CaseLayers } from "@/components/CaseLayers";
 import { PHONE_MODELS } from "@/lib/phone-models";
 import { listProductImageOverridesPublic } from "@/lib/admin.functions";
 import { getProductByHandlePublic, getProductsPublic } from "@/lib/catalog.functions";
@@ -103,6 +105,7 @@ function ProductPage() {
   const [variantIdx, setVariantIdx] = useState(0);
   const [qty, setQty] = useState(1);
   const [selectedModel, setSelectedModel] = useState<string>("");
+  const [caseType, setCaseType] = useState<"normal" | "magsafe">("normal");
 
   const variant = p.variants.edges[variantIdx]?.node;
 
@@ -162,14 +165,21 @@ useEffect(() => {
   const needsModelSelector = !isGenericAccessory;
   const useCaseModelStock = needsModelSelector && !isProtector;
 
-  const caseStockFn = useServerFn(getCaseModelStockPublic);
+  const caseStockFn = useServerFn(getCaseStockByTypePublic);
 
-  const { data: caseModelStock = {}, isLoading: caseStockLoading } = useQuery({
-    queryKey: ["case-model-stock"],
+  const { data: caseStockByType, isLoading: caseStockLoading } = useQuery({
+    queryKey: ["case-stock-by-type"],
     queryFn: () => caseStockFn(),
     staleTime: 30_000,
     enabled: useCaseModelStock,
   });
+  const isMagSafe = useCaseModelStock && caseType === "magsafe";
+  const caseModelStock: Record<string, number> =
+    (isMagSafe ? caseStockByType?.magsafe : caseStockByType?.normal) ?? {};
+  // Precio mostrado: el de la variante + el suplemento si es MagSafe.
+  const displayAmount = variant
+    ? addCentsToAmount(variant.price.amount, isMagSafe ? MAGSAFE_EXTRA_CENTS : 0)
+    : "0";
 
   const selectedModelStock = useCaseModelStock && selectedModel
     ? Number(caseModelStock[selectedModel] ?? 0)
@@ -236,11 +246,15 @@ useEffect(() => {
       product,
       variantId: variant.id,
       variantTitle: variant.title,
-      price: variant.price,
+      price: { ...variant.price, amount: displayAmount },
       quantity: qty,
       selectedOptions: variant.selectedOptions ?? [],
       attributes: needsModelSelector && selectedModel
-        ? [{ key: "Marca", value: effectiveBrand }, { key: "Modelo", value: selectedModel }]
+        ? [
+            { key: "Marca", value: effectiveBrand },
+            { key: "Modelo", value: selectedModel },
+            ...(isMagSafe ? [{ key: CASE_TYPE_KEY, value: MAGSAFE_VALUE }] : []),
+          ]
         : undefined,
     });
     const fbq = (window as any).fbq;
@@ -250,7 +264,7 @@ if (typeof fbq === "function") {
     content_ids: [variant.id],
     content_type: "product",
     content_name: p.title,
-    value: Number(variant.price.amount) * qty,
+    value: Number(displayAmount) * qty,
     currency: variant.price.currencyCode,
     contents: [{ id: variant.id, quantity: qty }],
   });
@@ -304,7 +318,7 @@ if (typeof fbq === "function") {
             <FavoriteButton product={product} className="mt-1 h-11 w-11 flex-shrink-0" />
           </div>
           <p className="mt-4 text-2xl font-display">
-            {variant && formatPrice(variant.price.amount, variant.price.currencyCode)}
+            {variant && formatPrice(displayAmount, variant.price.currencyCode)}
           </p>
           <p className="mt-2 text-xs uppercase tracking-[0.18em] text-gold">
             {(p.tags ?? []).some((t) => ACCESSORY_TAGS.includes(t))
@@ -330,6 +344,39 @@ if (typeof fbq === "function") {
                   </button>
                 ))}
               </div>
+            </div>
+          )}
+
+          {useCaseModelStock && variant && (
+            <div className="mt-8">
+              <p className="eyebrow mb-3">Tipo de funda</p>
+              <div className="grid grid-cols-2 gap-3">
+                {([
+                  { k: "normal", label: "Normal", cents: 0 },
+                  { k: "magsafe", label: "MagSafe", cents: MAGSAFE_EXTRA_CENTS },
+                ] as const).map((o) => {
+                  const active = caseType === o.k;
+                  return (
+                    <button
+                      key={o.k}
+                      type="button"
+                      onClick={() => { setCaseType(o.k); setQty(1); }}
+                      aria-pressed={active}
+                      className={`rounded-2xl border-2 px-3 py-3 text-center transition-colors ${active ? "border-espresso bg-ivory" : "border-border hover:border-espresso/50"}`}
+                    >
+                      <span className="block font-medium">{o.label}{o.k === "magsafe" ? " 🧲" : ""}</span>
+                      <span className="mt-0.5 block text-sm tabular-nums text-muted-foreground">
+                        {formatPrice(addCentsToAmount(variant.price.amount, o.cents), variant.price.currencyCode)}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+              <p className="mt-2 text-xs text-muted-foreground">
+                {isMagSafe
+                  ? "Con imán integrado: compatible con cargadores, soportes y accesorios MagSafe."
+                  : "Doble capa, sin imán. Carga inalámbrica sin problema."}
+              </p>
             </div>
           )}
 
@@ -359,12 +406,13 @@ if (typeof fbq === "function") {
             value={model}
           >
             {model}
+            {useCaseModelStock && caseStockByType && Number(caseModelStock[model] ?? 0) <= 0 ? " · agotado" : ""}
           </option>
         ))}
       </select>
       {(!useCaseModelStock || !caseStockLoading) && modelOutOfStock && (
   <p className="mt-3 text-sm text-red-600">
-    🔴 <strong>{selectedModel} sin stock</strong>
+    🔴 <strong>{selectedModel}{isMagSafe ? " MagSafe" : ""} sin stock</strong>
     <br />
     Estamos reponiendo unidades.{" "}
     <strong>
@@ -443,6 +491,13 @@ if (typeof fbq === "function") {
 
         </div>
       </div>
+
+      {useCaseModelStock && (
+        <CaseLayers
+          designUrl={images[0]?.node.url}
+          magsafe={isMagSafe}
+        />
+      )}
 
       {related.length > 0 && (
         <section className="mt-24 md:mt-32">

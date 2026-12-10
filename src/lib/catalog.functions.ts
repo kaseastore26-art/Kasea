@@ -1,3 +1,4 @@
+import { addCentsToAmount, isCaseProduct, magsafeExtraCents } from "@/lib/pricing";
 // ============================================================================
 // Capa de datos del CATÁLOGO — lee de Supabase (reemplaza a Shopify).
 //
@@ -333,7 +334,16 @@ export const getAbandonedCartPublic = createServerFn({ method: "GET" })
           : product,
         variantId: variant.id,
         variantTitle: variant.title,
-        price: variant.price,
+        price: {
+          ...variant.price,
+          amount: addCentsToAmount(
+            variant.price.amount,
+            magsafeExtraCents(l.attributes, {
+              isCase: isCaseProduct(product.node.tags, { custom: !!l.customDesignId }),
+              custom: !!l.customDesignId,
+            }),
+          ),
+        },
         quantity: l.quantity,
         selectedOptions: variant.selectedOptions ?? [],
         attributes: l.attributes.length ? l.attributes : undefined,

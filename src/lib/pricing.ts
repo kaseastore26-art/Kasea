@@ -150,3 +150,36 @@ export function formatEuros(cents: number): string {
 export function discountNoteText(code: string, percent: number, savedCents: number): string {
   return `Código ${code} aplicado (−${percent} %) · Ahorras ${formatEuros(savedCents)}`;
 }
+
+// ---------------------------------------------------------------------------
+// Fundas MagSafe
+//   El cliente elige "Normal" o "MagSafe". La elección viaja como atributo
+//   { key: "Tipo", value: "MagSafe" } y cada tipo tiene su propio stock por modelo.
+// ---------------------------------------------------------------------------
+export const CASE_TYPE_KEY = "Tipo";
+export const MAGSAFE_VALUE = "MagSafe";
+
+/** Suplemento de la funda MagSafe de catálogo (céntimos). 500 = +5 € (19,99 → 24,99). */
+export const MAGSAFE_EXTRA_CENTS: number = 500;
+
+/** Suplemento de la funda personalizada MagSafe (céntimos). 0 = mismo precio. */
+export const MAGSAFE_EXTRA_CUSTOM_CENTS: number = 0;
+
+export function isMagSafeAttrs(attrs?: Array<{ key: string; value: string }> | null): boolean {
+  return (attrs ?? []).some((a) => a.key === CASE_TYPE_KEY && a.value === MAGSAFE_VALUE);
+}
+
+/** Suplemento (céntimos) de una línea según sea MagSafe y/o personalizada. */
+export function magsafeExtraCents(
+  attrs: Array<{ key: string; value: string }> | null | undefined,
+  opts: { isCase: boolean; custom: boolean },
+): number {
+  if (!opts.isCase || !isMagSafeAttrs(attrs)) return 0;
+  return opts.custom ? MAGSAFE_EXTRA_CUSTOM_CENTS : MAGSAFE_EXTRA_CENTS;
+}
+
+/** Suma céntimos a un importe "19.99" y lo devuelve en el mismo formato. */
+export function addCentsToAmount(amount: string, cents: number): string {
+  if (!cents) return amount;
+  return ((Math.round(parseFloat(amount) * 100) + cents) / 100).toFixed(2);
+}

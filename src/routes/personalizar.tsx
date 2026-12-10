@@ -42,7 +42,8 @@ import { checkIsAdmin } from "@/lib/admin.functions";
 import { uploadCustomDesign, saveCustomDesign } from "@/lib/custom-design.functions";
 import { useCartStore } from "@/lib/cart";
 import { getProductByHandlePublic } from "@/lib/catalog.functions";
-import { getCaseModelStockPublic } from "@/lib/case-stock.functions";
+import { getCaseStockByTypePublic } from "@/lib/case-stock.functions";
+import { CASE_TYPE_KEY, MAGSAFE_EXTRA_CUSTOM_CENTS, MAGSAFE_VALUE, addCentsToAmount } from "@/lib/pricing";
 import { formatPrice } from "@/lib/shopify";
 import { seo } from "@/lib/seo";
 import {
@@ -820,19 +821,26 @@ function PersonalizarPage() {
     staleTime: 5 * 60_000,
   });
   // Stock físico por modelo (el mismo que usan las fundas de catálogo).
-  const caseStockFn = useServerFn(getCaseModelStockPublic);
-  const { data: caseModelStock, isLoading: caseStockLoading } = useQuery({
-    queryKey: ["case-model-stock"],
+  // Normal y MagSafe tienen stock por separado.
+  const [caseType, setCaseType] = useState<"normal" | "magsafe">("normal");
+  const isMagSafe = caseType === "magsafe";
+  const caseStockFn = useServerFn(getCaseStockByTypePublic);
+  const { data: caseStockByType, isLoading: caseStockLoading } = useQuery({
+    queryKey: ["case-stock-by-type"],
     queryFn: () => caseStockFn(),
     staleTime: 30_000,
   });
+  const caseModelStock = caseStockByType ? (isMagSafe ? caseStockByType.magsafe : caseStockByType.normal) : undefined;
   const modelSoldOut = !!caseModelStock && Number(caseModelStock[model] ?? 0) <= 0;
   const priceInfo = customProduct?.node?.variants?.edges?.[0]?.node?.price;
-  const priceText = priceInfo ? formatPrice(priceInfo.amount, priceInfo.currencyCode) : null;
+  const extraCents = isMagSafe ? MAGSAFE_EXTRA_CUSTOM_CENTS : 0;
+  const priceText = priceInfo
+    ? formatPrice(addCentsToAmount(priceInfo.amount, extraCents), priceInfo.currencyCode)
+    : null;
 
   async function addDesignToCart() {
     if (modelSoldOut) {
-      toast.error(`Ahora mismo no tenemos fundas para ${model}. Elige otro modelo o vuelve en unos días.`);
+      toast.error(`Ahora mismo no tenemos fundas${isMagSafe ? " MagSafe" : ""} para ${model}. Elige otro modelo o vuelve en unos días.`);
       return;
     }
     if (!layers.length) {
@@ -915,12 +923,13 @@ function PersonalizarPage() {
         },
         variantId: variant.id,
         variantTitle: variant.title,
-        price: variant.price,
+        price: { ...variant.price, amount: addCentsToAmount(variant.price.amount, extraCents) },
         quantity: 1,
         customDesignId: designId,
         selectedOptions: [{ name: "Modelo", value: model }],
         attributes: [
           { key: "Modelo", value: model },
+          ...(isMagSafe ? [{ key: CASE_TYPE_KEY, value: MAGSAFE_VALUE }] : []),
           ...(saved.length > 1 ? [{ key: "Fotos", value: String(saved.length) }] : []),
           { key: "Diseño", value: previewUrl },
         ],
@@ -1116,9 +1125,39 @@ function PersonalizarPage() {
             <p className="mt-2 text-[11px] text-muted-foreground">
               {caseMm.w} × {caseMm.h} mm — tamaño real del modelo
             </p>
+            <div className="mt-4">
+              <label className="mb-2 block text-sm font-medium">Tipo de funda</label>
+              <div className="grid grid-cols-2 gap-2">
+                {([
+                  { k: "normal", label: "Normal" },
+                  { k: "magsafe", label: "MagSafe 🧲" },
+                ] as const).map((o) => {
+                  const stockMap = caseStockByType ? caseStockByType[o.k] : undefined;
+                  const out = !!stockMap && Number(stockMap[model] ?? 0) <= 0;
+                  const active = caseType === o.k;
+                  return (
+                    <button
+                      key={o.k}
+                      type="button"
+                      onClick={() => setCaseType(o.k)}
+                      aria-pressed={active}
+                      className={`rounded-xl border-2 px-3 py-2.5 text-sm transition-colors ${active ? "border-black bg-secondary font-medium" : "border-border hover:border-black/40"}`}
+                    >
+                      {o.label}
+                      {out && <span className="block text-[11px] text-red-700">agotado</span>}
+                    </button>
+                  );
+                })}
+              </div>
+              {isMagSafe && (
+                <p className="mt-2 text-[11px] text-muted-foreground">
+                  Con imán integrado: compatible con cargadores, soportes y accesorios MagSafe.
+                </p>
+              )}
+            </div>
             {modelSoldOut && (
               <p className="mt-2 rounded-md border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-800">
-                🔴 <strong>{model} sin stock.</strong> Estamos reponiendo unidades: elige otro modelo o vuelve en unos
+                🔴 <strong>{model}{isMagSafe ? " MagSafe" : ""} sin stock.</strong> Estamos reponiendo unidades: elige otro modelo o vuelve en unos
                 días.
               </p>
             )}

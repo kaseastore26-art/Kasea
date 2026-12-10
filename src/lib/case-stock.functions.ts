@@ -62,6 +62,35 @@ export const getCaseModelStockPublic = createServerFn({ method: "GET" })
   });
 
 /**
+ * STOCK PÚBLICO POR TIPO (normal y MagSafe)
+ *
+ * { normal: { "iPhone 16": 4, ... }, magsafe: { "iPhone 16": 2, ... } }
+ * Si la columna stock_magsafe aún no existe, MagSafe sale vacío (agotado).
+ */
+export type CaseStockByType = { normal: Record<string, number>; magsafe: Record<string, number> };
+
+export const getCaseStockByTypePublic = createServerFn({ method: "GET" })
+  .handler(async (): Promise<CaseStockByType> => {
+    const supabase = publicClient();
+    const r = await supabase.from("case_model_stock").select("model, stock, stock_magsafe");
+    let rows: Array<{ model: string; stock: number | null; stock_magsafe?: number | null }>;
+    if (r.error) {
+      const r2 = await supabase.from("case_model_stock").select("model, stock");
+      if (r2.error) throw new Error(r2.error.message);
+      rows = r2.data ?? [];
+    } else {
+      rows = (r.data ?? []) as any;
+    }
+    const normal: Record<string, number> = {};
+    const magsafe: Record<string, number> = {};
+    for (const row of rows) {
+      normal[row.model] = Number(row.stock ?? 0);
+      magsafe[row.model] = Number(row.stock_magsafe ?? 0);
+    }
+    return { normal, magsafe };
+  });
+
+/**
  * STOCK PARA ADMIN
  *
  * Devuelve todos los modelos con su stock actual.
@@ -88,6 +117,7 @@ export const getCaseModelStockAdmin = createServerFn({ method: "GET" })
 const UpdateCaseModelStockSchema = z.object({
   model: z.string().min(1),
   stock: z.number().int().min(0),
+  kind: z.enum(["normal", "magsafe"]).default("normal"),
 });
 
 export const updateCaseModelStock = createServerFn({ method: "POST" })
@@ -101,7 +131,7 @@ export const updateCaseModelStock = createServerFn({ method: "POST" })
     const { error } = await context.supabase
       .from("case_model_stock")
       .update({
-        stock: data.stock,
+        [data.kind === "magsafe" ? "stock_magsafe" : "stock"]: data.stock,
         updated_at: new Date().toISOString(),
       })
       .eq("model", data.model);
