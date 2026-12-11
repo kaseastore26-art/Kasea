@@ -30,7 +30,7 @@ function FundasSublimacionPage() {
       initialProducts={products}
       collectionHandle="fundas-sublimacion"
       source="all"
-      excludeTags={["accesorios", "colgantes", "protectores", "cargadores", "otros"]}
+      excludeTags={["accesorios", "colgantes", "protectores", "cargadores", "otros", "anillos", "airpods"]}
       eyebrow="Colección"
       title="Fundas para iPhone"
       intro="Convierte tu funda en una pieza única. Ideales para personalizar con fotografías, ilustraciones o diseños propios."
