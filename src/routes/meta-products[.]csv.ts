@@ -105,6 +105,8 @@ export const Route = createFileRoute("/meta-products.csv")({
             "protectores",
             "cargadores",
             "otros",
+            "anillos",
+            "airpods",
           ];
 
           // Excluir accesorios del catálogo publicitario de fundas.
