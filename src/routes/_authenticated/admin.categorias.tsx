@@ -17,7 +17,7 @@ import { listCategoryImagesPublic, saveCategoryImage } from "@/lib/admin.functio
 import { pickFile, uploadImage } from "@/lib/admin-upload";
 import catSublimacion from "@/assets/cat-sublimacion.jpg";
 
-type Slug = "transparentes" | "sublimacion" | "colgantes" | "protectores" | "cargadores";
+type Slug = "transparentes" | "sublimacion" | "colgantes" | "protectores" | "cargadores" | "otros" | "anillos" | "airpods";
 
 const CATEGORIES: Array<{
   slug: Slug;
