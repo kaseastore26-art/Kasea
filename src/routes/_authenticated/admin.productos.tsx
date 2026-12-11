@@ -31,7 +31,7 @@ async function normalizeImageToWhite(url: string): Promise<File> {
   return await whitenBackground(await downloadImage(url));
 }
 
-const ACCESSORY_TAGS = ["accesorios", "colgantes", "protectores", "cargadores", "otros"];
+const ACCESSORY_TAGS = ["accesorios", "colgantes", "protectores", "cargadores", "otros", "anillos", "airpods"];
 const isCaseRow = (p: { isCustom: boolean; tags?: string[] | null }) =>
   !p.isCustom && !(p.tags ?? []).some((t) => ACCESSORY_TAGS.includes(String(t).trim().toLowerCase()));
 
@@ -50,7 +50,9 @@ interface FormState {
   status: "active" | "draft" | "archived";
   imageUrl: string;
   isCustom: boolean;
-  category: "accesorios" | "colgantes" | "protectores" | "cargadores" | "otros" | "";
+  ringImageUrl: string;
+  airpodsImageUrl: string;
+  category: "accesorios" | "colgantes" | "protectores" | "cargadores" | "otros" | "anillos" | "airpods" | "";
 }
 
 const EMPTY: FormState = {
@@ -61,6 +63,8 @@ const EMPTY: FormState = {
   status: "active",
   imageUrl: "",
   isCustom: false,
+  ringImageUrl: "",
+  airpodsImageUrl: "",
   category: "",
 };
 
@@ -103,6 +107,8 @@ function AdminProductos() {
       status: p.status as FormState["status"],
       imageUrl: p.imageUrl,
       isCustom: p.isCustom,
+      ringImageUrl: p.ringImageUrl ?? "",
+      airpodsImageUrl: p.airpodsImageUrl ?? "",
       category: (p.tags?.[0] ?? "") as FormState["category"],
     });
     setOpen(true);
@@ -124,6 +130,25 @@ function AdminProductos() {
     }
   }
 
+  async function handleComboUpload(field: "ringImageUrl" | "airpodsImageUrl") {
+    const file = await pickFile();
+    if (!file) return;
+    setUploading(true);
+    try {
+      const url = await uploadImage(file, "products");
+      setForm((f) => ({ ...f, [field]: url }));
+    } catch (e) {
+      toast.error("No se pudo subir la imagen", {
+        description: e instanceof Error ? e.message : undefined,
+      });
+    } finally {
+      setUploading(false);
+    }
+  }
+
+  // Solo las fundas de diseño (sin categoría y no personalizada) llevan "Combínalo".
+  const formIsCase = !form.isCustom && !form.category;
+
   async function save() {
     if (!form.title.trim()) {
       toast.error("El nombre es obligatorio");
@@ -141,6 +166,9 @@ function AdminProductos() {
           status: form.status,
           imageUrl: form.imageUrl,
           tags: form.category ? [form.category] : [],
+          ...(formIsCase
+            ? { ringImageUrl: form.ringImageUrl, airpodsImageUrl: form.airpodsImageUrl }
+            : {}),
         },
       });
       await qc.invalidateQueries({ queryKey: ["admin-products"] });
@@ -497,6 +525,8 @@ function AdminProductos() {
                 <option value="colgantes">Cuerdas para el móvil</option>
                 <option value="protectores">Protectores</option>
                 <option value="cargadores">Cargadores</option>
+                <option value="anillos">Anillos MagSafe</option>
+                <option value="airpods">Fundas AirPods</option>
                 <option value="otros">Otros accesorios</option>
               </select>
             </div>
@@ -565,6 +595,51 @@ function AdminProductos() {
                 onChange={(e) => setForm({ ...form, imageUrl: e.target.value })}
               />
             </div>
+
+            {formIsCase && (
+              <div className="rounded-lg border border-dashed p-3">
+                <Label>Combínalo (opcional)</Label>
+                <p className="mt-1 text-xs text-muted-foreground">
+                  Sube la foto del anillo MagSafe y/o de la funda de AirPods con este mismo diseño. Si no subes
+                  nada, en esta funda no sale el bloque "Combínalo".
+                </p>
+                {([
+                  { field: "ringImageUrl", label: "Anillo MagSafe" },
+                  { field: "airpodsImageUrl", label: "Funda AirPods" },
+                ] as const).map((c) => (
+                  <div key={c.field} className="mt-3 flex items-center gap-3">
+                    <div className="h-14 w-14 flex-shrink-0 overflow-hidden rounded border bg-secondary">
+                      {form[c.field] ? (
+                        <img src={form[c.field]} alt="" className="h-full w-full object-cover" />
+                      ) : (
+                        <ImageOff className="m-4 h-6 w-6 text-muted-foreground" strokeWidth={1} />
+                      )}
+                    </div>
+                    <div className="flex-1 text-sm font-medium">{c.label}</div>
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      onClick={() => handleComboUpload(c.field)}
+                      disabled={uploading}
+                      className="gap-1"
+                    >
+                      <Upload className="h-3.5 w-3.5" /> {form[c.field] ? "Cambiar" : "Subir foto"}
+                    </Button>
+                    {form[c.field] && (
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="sm"
+                        onClick={() => setForm((f) => ({ ...f, [c.field]: "" }))}
+                      >
+                        Quitar
+                      </Button>
+                    )}
+                  </div>
+                ))}
+              </div>
+            )}
           </div>
 
           <div className="mt-6 flex justify-end gap-2">

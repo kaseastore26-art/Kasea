@@ -12,7 +12,7 @@ import { CaseMockup } from "@/components/CaseMockup";
 import { CUSTOM_PRODUCT_HANDLE, modelFromSlug, modelSlug, relatedModels } from "@/lib/model-pages";
 
 // Etiquetas de accesorios: lo que no las lleva es una funda del catálogo.
-const ACCESSORY_TAGS = ["accesorios", "colgantes", "protectores", "cargadores", "otros"];
+const ACCESSORY_TAGS = ["accesorios", "colgantes", "protectores", "cargadores", "otros", "anillos", "airpods"];
 
 /** Algunas fundas con diseño propio de Kasea para enseñar en la página. */
 async function catalogCases(max = 8): Promise<ShopifyProduct[]> {

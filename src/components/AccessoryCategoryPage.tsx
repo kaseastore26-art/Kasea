@@ -6,7 +6,7 @@ import { FavoriteButton } from "@/components/FavoriteButton";
 import { formatPrice, type ShopifyProduct } from "@/lib/shopify";
 import { getAccessoriesProductsPublic } from "@/lib/catalog.functions";
 
-type Category = "colgantes" | "protectores" | "cargadores" | "otros";
+type Category = "colgantes" | "protectores" | "cargadores" | "otros" | "anillos" | "airpods";
 
 const CATEGORY_INFO: Record<Category, { title: string; description: string }> = {
   colgantes: {
@@ -20,6 +20,14 @@ const CATEGORY_INFO: Record<Category, { title: string; description: string }> = 
   cargadores: {
     title: "Cargadores",
     description: "Carga tu móvil con accesorios pensados para el día a día.",
+  },
+  anillos: {
+    title: "Anillos MagSafe",
+    description: "Anillos magnéticos con nuestros diseños, a juego con tu funda. Solo para funda MagSafe o iPhone sin funda.",
+  },
+  airpods: {
+    title: "Fundas AirPods",
+    description: "Fundas para AirPods con nuestros diseños, a juego con tu funda.",
   },
   otros: {
     title: "Otros accesorios",

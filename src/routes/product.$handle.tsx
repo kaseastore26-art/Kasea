@@ -3,12 +3,15 @@ import { useQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { useEffect, useMemo, useState } from "react";
 import { ArrowLeft, Shield, Truck, RotateCcw, Loader2 } from "lucide-react";
+import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { formatPrice, isVariantAvailable, variantStockLabel, type ShopifyProduct } from "@/lib/shopify";
 import { useCartStore } from "@/lib/cart";
 import { getCaseStockByTypePublic } from "@/lib/case-stock.functions";
 import { CASE_TYPE_KEY, MAGSAFE_EXTRA_CENTS, MAGSAFE_VALUE, addCentsToAmount } from "@/lib/pricing";
 import { CaseLayers } from "@/components/CaseLayers";
+import { CombineAccessories } from "@/components/CombineAccessories";
+import { AIRPODS_HANDLE, AIRPODS_MODELS, DESIGN_ATTR_KEY, RING_HANDLE } from "@/lib/combos";
 import { PHONE_MODELS } from "@/lib/phone-models";
 import { listProductImageOverridesPublic } from "@/lib/admin.functions";
 import { getProductByHandlePublic, getProductsPublic } from "@/lib/catalog.functions";
@@ -17,7 +20,7 @@ import { SITE_URL } from "@/lib/seo";
 
 
 // Etiquetas de accesorios: lo que no las lleva es una funda.
-const ACCESSORY_TAGS = ["accesorios", "colgantes", "protectores", "cargadores", "otros"];
+const ACCESSORY_TAGS = ["accesorios", "colgantes", "protectores", "cargadores", "otros", "anillos", "airpods"];
 
 async function fetchProduct(handle: string): Promise<ShopifyProduct | null> {
   return await getProductByHandlePublic({ data: { handle } });
@@ -123,7 +126,6 @@ useEffect(() => {
   }
 }, [p.id, p.title, variantIdx]);
   
-  const inStock = isVariantAvailable(variant);
   const addItem = useCartStore((s) => s.addItem);
   const isLoading = useCartStore((s) => s.isLoading);
   const navigate = useNavigate();
@@ -160,7 +162,26 @@ useEffect(() => {
     productTags.includes("accesorios") ||
     productTags.includes("colgantes") ||
     productTags.includes("cargadores") ||
-    productTags.includes("otros");
+    productTags.includes("otros") ||
+    productTags.includes("anillos") ||
+    productTags.includes("airpods");
+
+  // Anillos MagSafe y fundas AirPods sueltos: se venden con el precio y el
+  // STOCK COMPARTIDO de los productos base (los mismos que usa "Combínalo").
+  const isRingAcc = productTags.includes("anillos");
+  const isAirpodsAcc = productTags.includes("airpods");
+  const isComboAcc = isRingAcc || isAirpodsAcc;
+  const [airpodsModel, setAirpodsModel] = useState("");
+  const comboBaseFn = useServerFn(getProductByHandlePublic);
+  const { data: comboBase } = useQuery({
+    queryKey: ["combo-base", isRingAcc ? RING_HANDLE : AIRPODS_HANDLE],
+    queryFn: () => comboBaseFn({ data: { handle: isRingAcc ? RING_HANDLE : AIRPODS_HANDLE } }),
+    enabled: isComboAcc,
+    staleTime: 60_000,
+  });
+  const baseVariant = comboBase?.node.variants.edges[0]?.node;
+  const stockVariant = isComboAcc ? baseVariant : variant;
+  const inStock = isVariantAvailable(stockVariant);
 
   const needsModelSelector = !isGenericAccessory;
   const useCaseModelStock = needsModelSelector && !isProtector;
@@ -177,9 +198,11 @@ useEffect(() => {
   const caseModelStock: Record<string, number> =
     (isMagSafe ? caseStockByType?.magsafe : caseStockByType?.normal) ?? {};
   // Precio mostrado: el de la variante + el suplemento si es MagSafe.
-  const displayAmount = variant
-    ? addCentsToAmount(variant.price.amount, isMagSafe ? MAGSAFE_EXTRA_CENTS : 0)
-    : "0";
+  const displayAmount = isComboAcc
+    ? (baseVariant?.price.amount ?? variant?.price.amount ?? "0")
+    : variant
+      ? addCentsToAmount(variant.price.amount, isMagSafe ? MAGSAFE_EXTRA_CENTS : 0)
+      : "0";
 
   const selectedModelStock = useCaseModelStock && selectedModel
     ? Number(caseModelStock[selectedModel] ?? 0)
@@ -191,7 +214,7 @@ useEffect(() => {
     ? Number(variant?.quantityAvailable ?? 0)
     : 0;
 
-  const variantStock = Number(variant?.quantityAvailable ?? 0);
+  const variantStock = Number(stockVariant?.quantityAvailable ?? 0);
 
   const modelOutOfStock =
     useCaseModelStock
@@ -240,6 +263,27 @@ useEffect(() => {
 
   const handleAdd = async (openCheckout = false) => {
     if (!variant) return;
+    if (isComboAcc) {
+      if (!baseVariant) return;
+      if (isAirpodsAcc && !airpodsModel) {
+        toast.error("Elige tu modelo de AirPods");
+        return;
+      }
+      addItem({
+        product,
+        variantId: baseVariant.id,
+        variantTitle: baseVariant.title,
+        price: baseVariant.price,
+        quantity: qty,
+        selectedOptions: baseVariant.selectedOptions ?? [],
+        attributes: [
+          { key: DESIGN_ATTR_KEY, value: p.title },
+          ...(isAirpodsAcc ? [{ key: "Modelo", value: airpodsModel }] : []),
+        ],
+      });
+      if (openCheckout) navigate({ to: "/checkout" });
+      return;
+    }
     if (needsModelSelector && !selectedModel) return;
     const effectiveBrand = "iPhone";
     await addItem({
@@ -438,6 +482,27 @@ if (typeof fbq === "function") {
   </div>
 )}
   
+          {isRingAcc && (
+            <p className="mt-6 rounded-lg bg-secondary px-4 py-3 text-sm">
+              🧲 Solo se pega con <strong>funda MagSafe</strong> o con el iPhone sin funda.
+            </p>
+          )}
+          {isAirpodsAcc && (
+            <div className="mt-8">
+              <p className="eyebrow mb-3">Modelo de AirPods *</p>
+              <select
+                value={airpodsModel}
+                onChange={(e) => setAirpodsModel(e.target.value)}
+                className="w-full border border-border bg-background px-4 py-3 text-sm"
+              >
+                <option value="">— Selecciona el modelo —</option>
+                {AIRPODS_MODELS.map((m) => (
+                  <option key={m} value={m}>{m}</option>
+                ))}
+              </select>
+            </div>
+          )}
+
           <div className="mt-8 flex items-center gap-4">
             <div className="flex items-center border border-border">
               <button onClick={() => setQty(Math.max(1, qty - 1))} className="px-4 py-3 hover:bg-secondary">−</button>
@@ -456,7 +521,7 @@ if (typeof fbq === "function") {
 </button>
             </div>
             <span className="text-sm text-muted-foreground">
-            {modelOutOfStock ? "Sin stock" : variantStockLabel(variant)}
+            {modelOutOfStock ? "Sin stock" : variantStockLabel(stockVariant)}
              </span>
           </div>
 
@@ -486,6 +551,10 @@ if (typeof fbq === "function") {
               {isLoading ? <Loader2 className="h-4 w-4 animate-spin" /> : "Comprar ahora"}
             </Button>
           </div>
+
+          {useCaseModelStock && (p.ringImage || p.airpodsImage) && (
+            <CombineAccessories product={product} caseIsMagSafe={isMagSafe} />
+          )}
 
 
 

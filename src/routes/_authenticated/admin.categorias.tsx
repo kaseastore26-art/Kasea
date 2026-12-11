@@ -55,6 +55,20 @@ const CATEGORIES: Array<{
     defaultAlt: "Cargadores para móvil",
   },
   {
+    slug: "anillos",
+    title: "Anillos MagSafe",
+    route: "/accesorios/anillos",
+    fallback: catSublimacion,
+    defaultAlt: "Anillos MagSafe",
+  },
+  {
+    slug: "airpods",
+    title: "Fundas AirPods",
+    route: "/accesorios/airpods",
+    fallback: catSublimacion,
+    defaultAlt: "Fundas AirPods",
+  },
+  {
     slug: "otros",
     title: "Otros accesorios",
     route: "/accesorios/otros",

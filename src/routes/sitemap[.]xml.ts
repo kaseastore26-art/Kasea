@@ -23,6 +23,8 @@ const STATIC_ENTRIES: SitemapEntry[] = [
   { path: "/accesorios/colgantes", changefreq: "weekly", priority: "0.6" },
   { path: "/accesorios/protectores", changefreq: "weekly", priority: "0.6" },
   { path: "/accesorios/cargadores", changefreq: "weekly", priority: "0.6" },
+  { path: "/accesorios/anillos", changefreq: "weekly", priority: "0.6" },
+  { path: "/accesorios/airpods", changefreq: "weekly", priority: "0.6" },
   { path: "/accesorios/otros", changefreq: "weekly", priority: "0.5" },
   { path: "/contacto", changefreq: "monthly", priority: "0.5" },
   { path: "/terminos", changefreq: "yearly", priority: "0.2" },
@@ -48,7 +50,8 @@ async function productEntries(): Promise<SitemapEntry[]> {
       .from("products")
       .select("handle")
       .eq("status", "active")
-      .eq("is_custom", false);
+      .eq("is_custom", false)
+          .not("handle", "in", "(anillo-magsafe,funda-airpods)");
     return ((data ?? []) as Array<{ handle: string }>).map((p) => ({
       path: `/product/${p.handle}`,
       changefreq: "weekly",

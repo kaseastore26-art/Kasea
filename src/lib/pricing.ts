@@ -29,7 +29,7 @@ export const MULTI_CASE_DISCOUNT_PERCENT: number = 0;
 export const MULTI_CASE_PROMO_ON = MULTI_CASE_DISCOUNT_PERCENT > 0;
 
 /** Etiquetas de accesorios: un producto con alguna de ellas NO es una funda. */
-export const ACCESSORY_TAGS = ["accesorios", "colgantes", "protectores", "cargadores", "otros"];
+export const ACCESSORY_TAGS = ["accesorios", "colgantes", "protectores", "cargadores", "otros", "anillos", "airpods"];
 
 /** ¿Es una funda? (todo lo que no es accesorio; la personalizada siempre lo es). */
 export function isCaseProduct(tags?: string[] | null, opts?: { custom?: boolean }): boolean {

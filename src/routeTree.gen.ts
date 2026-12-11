@@ -39,6 +39,8 @@ import { Route as AccesoriosProtectoresRouteImport } from './routes/accesorios.p
 import { Route as AccesoriosOtrosRouteImport } from './routes/accesorios.otros'
 import { Route as AccesoriosColgantesRouteImport } from './routes/accesorios.colgantes'
 import { Route as AccesoriosCargadoresRouteImport } from './routes/accesorios.cargadores'
+import { Route as AccesoriosAnillosRouteImport } from './routes/accesorios.anillos'
+import { Route as AccesoriosAirpodsRouteImport } from './routes/accesorios.airpods'
 import { Route as AuthenticatedAdminRouteImport } from './routes/_authenticated/admin'
 import { Route as AuthenticatedAdminIndexRouteImport } from './routes/_authenticated/admin.index'
 import { Route as AuthenticatedAdminStockFundasRouteImport } from './routes/_authenticated/admin.stock-fundas'
@@ -204,6 +206,16 @@ const AccesoriosCargadoresRoute = AccesoriosCargadoresRouteImport.update({
   path: '/cargadores',
   getParentRoute: () => AccesoriosRoute,
 } as any)
+const AccesoriosAnillosRoute = AccesoriosAnillosRouteImport.update({
+  id: '/anillos',
+  path: '/anillos',
+  getParentRoute: () => AccesoriosRoute,
+} as any)
+const AccesoriosAirpodsRoute = AccesoriosAirpodsRouteImport.update({
+  id: '/airpods',
+  path: '/airpods',
+  getParentRoute: () => AccesoriosRoute,
+} as any)
 const AuthenticatedAdminRoute = AuthenticatedAdminRouteImport.update({
   id: '/admin',
   path: '/admin',
@@ -300,6 +312,8 @@ export interface FileRoutesByFullPath {
   '/terminos': typeof TerminosRoute
   '/tienda': typeof TiendaRoute
   '/admin': typeof AuthenticatedAdminRouteWithChildren
+  '/accesorios/airpods': typeof AccesoriosAirpodsRoute
+  '/accesorios/anillos': typeof AccesoriosAnillosRoute
   '/accesorios/cargadores': typeof AccesoriosCargadoresRoute
   '/accesorios/colgantes': typeof AccesoriosColgantesRoute
   '/accesorios/otros': typeof AccesoriosOtrosRoute
@@ -343,6 +357,8 @@ export interface FileRoutesByTo {
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/terminos': typeof TerminosRoute
   '/tienda': typeof TiendaRoute
+  '/accesorios/airpods': typeof AccesoriosAirpodsRoute
+  '/accesorios/anillos': typeof AccesoriosAnillosRoute
   '/accesorios/cargadores': typeof AccesoriosCargadoresRoute
   '/accesorios/colgantes': typeof AccesoriosColgantesRoute
   '/accesorios/otros': typeof AccesoriosOtrosRoute
@@ -389,6 +405,8 @@ export interface FileRoutesById {
   '/terminos': typeof TerminosRoute
   '/tienda': typeof TiendaRoute
   '/_authenticated/admin': typeof AuthenticatedAdminRouteWithChildren
+  '/accesorios/airpods': typeof AccesoriosAirpodsRoute
+  '/accesorios/anillos': typeof AccesoriosAnillosRoute
   '/accesorios/cargadores': typeof AccesoriosCargadoresRoute
   '/accesorios/colgantes': typeof AccesoriosColgantesRoute
   '/accesorios/otros': typeof AccesoriosOtrosRoute
@@ -435,6 +453,8 @@ export interface FileRouteTypes {
     | '/terminos'
     | '/tienda'
     | '/admin'
+    | '/accesorios/airpods'
+    | '/accesorios/anillos'
     | '/accesorios/cargadores'
     | '/accesorios/colgantes'
     | '/accesorios/otros'
@@ -478,6 +498,8 @@ export interface FileRouteTypes {
     | '/sitemap.xml'
     | '/terminos'
     | '/tienda'
+    | '/accesorios/airpods'
+    | '/accesorios/anillos'
     | '/accesorios/cargadores'
     | '/accesorios/colgantes'
     | '/accesorios/otros'
@@ -523,6 +545,8 @@ export interface FileRouteTypes {
     | '/terminos'
     | '/tienda'
     | '/_authenticated/admin'
+    | '/accesorios/airpods'
+    | '/accesorios/anillos'
     | '/accesorios/cargadores'
     | '/accesorios/colgantes'
     | '/accesorios/otros'
@@ -790,6 +814,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AccesoriosCargadoresRouteImport
       parentRoute: typeof AccesoriosRoute
     }
+    '/accesorios/anillos': {
+      id: '/accesorios/anillos'
+      path: '/anillos'
+      fullPath: '/accesorios/anillos'
+      preLoaderRoute: typeof AccesoriosAnillosRouteImport
+      parentRoute: typeof AccesoriosRoute
+    }
+    '/accesorios/airpods': {
+      id: '/accesorios/airpods'
+      path: '/airpods'
+      fullPath: '/accesorios/airpods'
+      preLoaderRoute: typeof AccesoriosAirpodsRouteImport
+      parentRoute: typeof AccesoriosRoute
+    }
     '/_authenticated/admin': {
       id: '/_authenticated/admin'
       path: '/admin'
@@ -929,6 +967,8 @@ const AuthenticatedRouteRouteWithChildren =
   AuthenticatedRouteRoute._addFileChildren(AuthenticatedRouteRouteChildren)
 
 interface AccesoriosRouteChildren {
+  AccesoriosAirpodsRoute: typeof AccesoriosAirpodsRoute
+  AccesoriosAnillosRoute: typeof AccesoriosAnillosRoute
   AccesoriosCargadoresRoute: typeof AccesoriosCargadoresRoute
   AccesoriosColgantesRoute: typeof AccesoriosColgantesRoute
   AccesoriosOtrosRoute: typeof AccesoriosOtrosRoute
@@ -936,6 +976,8 @@ interface AccesoriosRouteChildren {
 }
 
 const AccesoriosRouteChildren: AccesoriosRouteChildren = {
+  AccesoriosAirpodsRoute: AccesoriosAirpodsRoute,
+  AccesoriosAnillosRoute: AccesoriosAnillosRoute,
   AccesoriosCargadoresRoute: AccesoriosCargadoresRoute,
   AccesoriosColgantesRoute: AccesoriosColgantesRoute,
   AccesoriosOtrosRoute: AccesoriosOtrosRoute,

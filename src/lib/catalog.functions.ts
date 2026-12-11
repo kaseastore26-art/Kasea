@@ -1,4 +1,5 @@
 import { addCentsToAmount, isCaseProduct, magsafeExtraCents } from "@/lib/pricing";
+import { COMBO_HANDLES, COMBO_HANDLES_FILTER } from "@/lib/combos";
 // ============================================================================
 // Capa de datos del CATÁLOGO — lee de Supabase (reemplaza a Shopify).
 //
@@ -55,10 +56,12 @@ type ProductRow = {
   product_variants: VariantRow[];
   product_images: ImageRow[];
   product_collections: CollectionJoinRow[];
+  ring_image_url?: string | null;
+  airpods_image_url?: string | null;
 };
 
 const PRODUCT_SELECT = `
-  id, handle, title, description, tags, currency, status, position,
+  *,
   product_variants ( id, title, price_cents, currency, stock, selected_options, position ),
   product_images ( url, alt, position ),
   product_collections ( position, collections ( handle, title ) )
@@ -81,6 +84,8 @@ function rowToShopifyProduct(row: ProductRow): ShopifyProduct {
       description: row.description ?? "",
       handle: row.handle,
       tags: row.tags ?? [],
+      ringImage: row.ring_image_url || null,
+      airpodsImage: row.airpods_image_url || null,
       collections: {
         edges: (row.product_collections ?? [])
           .filter((c) => c.collections)
@@ -127,6 +132,7 @@ export const getProductsPublic = createServerFn({ method: "GET" }).handler(async
     .select(PRODUCT_SELECT)
     .eq("status", "active")
     .eq("is_custom", false)
+    .not("handle", "in", COMBO_HANDLES_FILTER)
     .order("position", { ascending: true });
   if (error) throw new Error(error.message);
   return ((data ?? []) as unknown as ProductRow[]).map(rowToShopifyProduct);
@@ -144,6 +150,7 @@ export const getBestSellingPublic = createServerFn({ method: "GET" }).handler(as
       .select(PRODUCT_SELECT)
       .eq("status", "active")
       .eq("is_custom", false)
+      .not("handle", "in", COMBO_HANDLES_FILTER)
       .order("position", { ascending: true }),
     supabase.rpc("product_sales_ranking"),
   ]);
@@ -171,7 +178,8 @@ export const getAccessoriesProductsPublic = createServerFn({ method: "GET" }).ha
     .select(PRODUCT_SELECT)
     .eq("status", "active")
     .eq("is_custom", false)
-    .overlaps("tags", ["colgantes", "protectores", "cargadores", "otros"])
+    .overlaps("tags", ["colgantes", "protectores", "cargadores", "otros", "anillos", "airpods"])
+    .not("handle", "in", COMBO_HANDLES_FILTER)
     .order("position", { ascending: true });
 
   if (error) throw new Error(error.message);
@@ -233,7 +241,7 @@ export const getCollectionProductsPublic = createServerFn({ method: "GET" })
 
     const products = ((links ?? []) as unknown as Array<{ products: ProductRow | null }>)
       .map((l) => l.products)
-      .filter((p): p is ProductRow => !!p && p.status === "active")
+      .filter((p): p is ProductRow => !!p && p.status === "active" && !COMBO_HANDLES.includes(p.handle))
       // Orden GLOBAL del catálogo (products.position = flechas del panel), para
       // que la colección se ordene igual que la tienda y el admin.
       .sort((a, b) => a.position - b.position)

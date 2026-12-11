@@ -56,6 +56,7 @@ export const Route = createFileRoute("/meta-products.csv")({
           `)
           .eq("status", "active")
           .eq("is_custom", false)
+          .not("handle", "in", "(anillo-magsafe,funda-airpods)")
           .order("position", { ascending: true });
 
         if (error) {

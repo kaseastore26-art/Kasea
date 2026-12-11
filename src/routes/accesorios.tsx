@@ -121,6 +121,16 @@ function AccessoriesPage() {
       description: "Carga tu móvil con accesorios pensados para el día a día.",
     },
     {
+      slug: "anillos",
+      title: "Anillos MagSafe",
+      description: "Anillos magnéticos a juego con tu funda.",
+    },
+    {
+      slug: "airpods",
+      title: "Fundas AirPods",
+      description: "Fundas para AirPods a juego con tu funda.",
+    },
+    {
       slug: "otros",
       title: "Otros accesorios",
       description: "Encuentra otros accesorios útiles para tu móvil.",
@@ -147,7 +157,7 @@ function AccessoriesPage() {
       )}
 
       {isAccessoriesRoot && (
-      <section className="mb-20 grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-4">
+      <section className="mb-20 grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
         {categories.map((category) => {
           const image = imageMap.get(category.slug);
 

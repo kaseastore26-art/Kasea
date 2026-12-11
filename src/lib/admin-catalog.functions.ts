@@ -44,6 +44,8 @@ export interface AdminProduct {
   stock: number;
   imageUrl: string;
   tags: string[];
+  ringImageUrl: string;
+  airpodsImageUrl: string;
 }
 
 // -------- Listado de productos (incluye borradores) --------
@@ -54,7 +56,7 @@ export const listProductsAdmin = createServerFn({ method: "GET" })
     await assertAdmin(ctx);
     const { data, error } = await (ctx.supabase as any)
       .from("products")
-      .select("id, handle, title, description, tags, status, is_custom, position, product_variants(id, price_cents, stock, position), product_images(url, position)")
+      .select("*, product_variants(id, price_cents, stock, position), product_images(url, position)")
       .order("position", { ascending: true });
     if (error) throw new Error(error.message);
     return ((data ?? []) as any[]).map((p): AdminProduct => {
@@ -71,6 +73,8 @@ export const listProductsAdmin = createServerFn({ method: "GET" })
         priceCents: variant?.price_cents ?? 0,
         stock: variant?.stock ?? 0,
         imageUrl: image?.url ?? "",
+        ringImageUrl: p.ring_image_url ?? "",
+        airpodsImageUrl: p.airpods_image_url ?? "",
       };
     });
   });
@@ -84,6 +88,9 @@ const UpsertSchema = z.object({
   status: z.enum(["active", "draft", "archived"]).default("active"),
   imageUrl: z.string().default(""),
   tags: z.array(z.string()).default([]),
+  // Fotos "Combínalo" (solo fundas). undefined = no tocar.
+  ringImageUrl: z.string().optional(),
+  airpodsImageUrl: z.string().optional(),
 });
 
 // -------- Crear / editar producto (con su variante e imagen) --------
@@ -144,6 +151,21 @@ export const upsertProduct = createServerFn({ method: "POST" })
         .from("product_images")
         .insert({ product_id: productId, url: data.imageUrl.trim(), alt: data.title, position: 0 });
       if (error) throw new Error(error.message);
+    }
+
+    // Fotos "Combínalo" (anillo MagSafe / funda AirPods a juego).
+    if (data.ringImageUrl !== undefined || data.airpodsImageUrl !== undefined) {
+      const patch: Record<string, string | null> = {};
+      if (data.ringImageUrl !== undefined) patch.ring_image_url = data.ringImageUrl.trim() || null;
+      if (data.airpodsImageUrl !== undefined) patch.airpods_image_url = data.airpodsImageUrl.trim() || null;
+      const { error } = await supabase.from("products").update(patch).eq("id", productId);
+      if (error) {
+        throw new Error(
+          error.message.includes("ring_image_url") || error.message.includes("airpods_image_url")
+            ? "Falta preparar la base de datos para Combínalo (el SQL de ring_image_url)."
+            : error.message,
+        );
+      }
     }
 
     return { ok: true, id: productId };

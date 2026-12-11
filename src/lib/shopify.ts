@@ -44,6 +44,10 @@ export interface ShopifyProduct {
     description: string;
     handle: string;
     tags?: string[];
+    /** Foto del anillo MagSafe a juego (si la funda lo tiene). */
+    ringImage?: string | null;
+    /** Foto de la funda de AirPods a juego (si la funda la tiene). */
+    airpodsImage?: string | null;
     collections?: { edges: Array<{ node: { title: string; handle: string } }> };
     priceRange: { minVariantPrice: { amount: string; currencyCode: string } };
     images: { edges: Array<{ node: ShopifyImage }> };
