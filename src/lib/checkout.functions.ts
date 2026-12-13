@@ -397,9 +397,10 @@ export const createCheckoutSession = createServerFn({ method: "POST" })
     const params: Record<string, unknown> = {
       mode: "payment",
       locale: "es",
-      // Solo tarjeta (Visa/MasterCard). Apple Pay/Google Pay funcionan sobre
-      // tarjeta si el dispositivo los tiene. Se pueden añadir más métodos luego.
-      payment_method_types: ["card"],
+      // Sin payment_method_types: Stripe muestra los métodos activados en
+      // Stripe → Configuración → Métodos de pago (tarjeta, Apple Pay, PayPal,
+      // Bizum, Klarna…). El webhook solo da el pedido por pagado cuando
+      // payment_status = "paid" (también en pagos asíncronos).
       line_items: lineItems,
       // El correo ya lo ha escrito en nuestra página: Stripe no lo vuelve a pedir.
       ...(/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(data.customerEmail ?? "").trim())
