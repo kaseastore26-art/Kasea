@@ -131,6 +131,14 @@ useEffect(() => {
   const isLoading = useCartStore((s) => s.isLoading);
   const navigate = useNavigate();
   const { go: payNow } = useDirectCheckout();
+  const goPickup = () => {
+    try {
+      sessionStorage.setItem("kasea_pickup", "1");
+    } catch {
+      /* sin sessionStorage */
+    }
+    navigate({ to: "/checkout" });
+  };
 
   // Las fundas y protectores necesitan modelo de iPhone.
   // Los accesorios genéricos (accesorios, colgantes y cargadores) no.
@@ -263,7 +271,7 @@ useEffect(() => {
     },
   });
 
-  const handleAdd = async (openCheckout = false) => {
+  const handleAdd = async (openCheckout = false, pickup = false) => {
     if (!variant) return;
     if (isComboAcc) {
       if (!baseVariant) return;
@@ -283,7 +291,11 @@ useEffect(() => {
           ...(isAirpodsAcc ? [{ key: "Modelo", value: airpodsModel }] : []),
         ],
       });
-      if (openCheckout) await payNow();
+      if (openCheckout) {
+        useCartStore.getState().setOpen(false); // sin abrir la bolsa
+        if (pickup) goPickup();
+        else await payNow();
+      }
       return;
     }
     if (needsModelSelector && !selectedModel) return;
@@ -316,8 +328,11 @@ if (typeof fbq === "function") {
   });
 }
     if (openCheckout) {
-      // "Comprar ahora": directo a la pantalla de pago de Stripe.
-      await payNow();
+      // "Comprar ahora": directo a la pantalla de pago de Stripe, sin abrir la bolsa.
+      // "Recoger en tienda": a nuestra página con la recogida ya marcada.
+      useCartStore.getState().setOpen(false);
+      if (pickup) goPickup();
+      else await payNow();
     }
   };
 
@@ -553,6 +568,18 @@ if (typeof fbq === "function") {
             >
               {isLoading ? <Loader2 className="h-4 w-4 animate-spin" /> : "Comprar ahora"}
             </Button>
+            <button
+              type="button"
+              onClick={() => handleAdd(true, true)}
+              disabled={
+  isLoading ||
+  !inStock ||
+  (needsModelSelector && ((useCaseModelStock && caseStockLoading) || !selectedModel || modelOutOfStock || modelStockExceeded))
+}
+              className="block w-full pt-1 text-center text-xs text-muted-foreground underline underline-offset-4 hover:text-espresso disabled:no-underline disabled:opacity-50"
+            >
+              Recoger en tienda
+            </button>
           </div>
 
           {useCaseModelStock && (p.ringImage || p.airpodsImage) && (

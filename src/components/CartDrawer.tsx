@@ -22,7 +22,12 @@ export function CartDrawer() {
   // "Finalizar compra": directo a la pantalla de pago de Stripe (envío a domicilio).
   const { go: payNow, loading: paying } = useDirectCheckout();
   // Recoger en tienda o código de descuento: nuestra página de /checkout.
-  const handleCheckout = () => {
+  const handleCheckout = (pickup = false) => {
+    try {
+      if (pickup) sessionStorage.setItem("kasea_pickup", "1");
+    } catch {
+      /* sin sessionStorage */
+    }
     setOpen(false);
     navigate({ to: "/checkout" });
   };
@@ -156,13 +161,23 @@ export function CartDrawer() {
                 <p className="text-center text-[11px] text-muted-foreground">
                   Apple Pay, PayPal o tarjeta · envío a domicilio 24/48 h
                 </p>
-                <button
-                  type="button"
-                  onClick={handleCheckout}
-                  className="block w-full text-center text-xs text-muted-foreground underline underline-offset-4 hover:text-espresso"
-                >
-                  ¿Prefieres recoger en tienda o tienes un código?
-                </button>
+                <div className="flex items-center justify-center gap-4 text-xs text-muted-foreground">
+                  <button
+                    type="button"
+                    onClick={() => handleCheckout(true)}
+                    className="underline underline-offset-4 hover:text-espresso"
+                  >
+                    Recoger en tienda
+                  </button>
+                  <span aria-hidden>·</span>
+                  <button
+                    type="button"
+                    onClick={() => handleCheckout(false)}
+                    className="underline underline-offset-4 hover:text-espresso"
+                  >
+                    ¿Tienes un código?
+                  </button>
+                </div>
               </div>
             </>
           )}

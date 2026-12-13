@@ -88,6 +88,18 @@ function CheckoutPage() {
     });
   }, [items]);
 
+  // Viene del enlace "Recoger en tienda" del carrito o de la ficha: preseleccionar recogida.
+  useEffect(() => {
+    try {
+      if (sessionStorage.getItem("kasea_pickup") === "1") {
+        sessionStorage.removeItem("kasea_pickup");
+        setDelivery("pickup");
+      }
+    } catch {
+      /* sin sessionStorage */
+    }
+  }, []);
+
   // Datos del cliente que vienen del enlace "tu pedido se quedó a medias".
   useEffect(() => {
     try {
