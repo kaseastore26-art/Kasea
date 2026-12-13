@@ -26,6 +26,27 @@ import {
   type ShippingSettings,
 } from "@/lib/pricing";
 
+// Provincia a partir de los 2 primeros dígitos del código postal.
+const PROVINCES: Record<string, string> = {
+  "01": "Álava", "02": "Albacete", "03": "Alicante", "04": "Almería", "05": "Ávila", "06": "Badajoz",
+  "07": "Islas Baleares", "08": "Barcelona", "09": "Burgos", "10": "Cáceres", "11": "Cádiz", "12": "Castellón",
+  "13": "Ciudad Real", "14": "Córdoba", "15": "A Coruña", "16": "Cuenca", "17": "Girona", "18": "Granada",
+  "19": "Guadalajara", "20": "Gipuzkoa", "21": "Huelva", "22": "Huesca", "23": "Jaén", "24": "León",
+  "25": "Lleida", "26": "La Rioja", "27": "Lugo", "28": "Madrid", "29": "Málaga", "30": "Murcia",
+  "31": "Navarra", "32": "Ourense", "33": "Asturias", "34": "Palencia", "35": "Las Palmas", "36": "Pontevedra",
+  "37": "Salamanca", "38": "Santa Cruz de Tenerife", "39": "Cantabria", "40": "Segovia", "41": "Sevilla",
+  "42": "Soria", "43": "Tarragona", "44": "Teruel", "45": "Toledo", "46": "Valencia", "47": "Valladolid",
+  "48": "Bizkaia", "49": "Zamora", "50": "Zaragoza", "51": "Ceuta", "52": "Melilla",
+};
+const provinceFromPostalCode = (cp: string) => (/^\d{5}$/.test(cp) ? PROVINCES[cp.slice(0, 2)] : undefined);
+
+// Aviso de Navidad: se muestra hasta el 25 de diciembre (sin prometer fecha de entrega).
+function showChristmasNote(now = new Date()) {
+  const m = now.getMonth();
+  const d = now.getDate();
+  return (m === 10 && d >= 15) || (m === 11 && d <= 24);
+}
+
 export const Route = createFileRoute("/checkout/")({
   head: () => ({
     meta: [
@@ -58,6 +79,7 @@ function CheckoutPage() {
   const [shippingCity, setShippingCity] = useState("");
   const [shippingProvince, setShippingProvince] = useState("");
   const [shippingCountry, setShippingCountry] = useState("España");
+  const [showCodeBox, setShowCodeBox] = useState(false);
   const [nacexPostalCode, setNacexPostalCode] = useState("");
   const [nacexAddress, setNacexAddress] = useState("");
 
@@ -350,6 +372,11 @@ function CheckoutPage() {
       </Link>
 
       <h1 className="font-display text-4xl md:text-5xl">Finalizar compra</h1>
+      {showChristmasNote() && (
+        <p className="mt-3 text-sm text-muted-foreground">
+          🎄 ¿Es un regalo? Haz tu pedido con tiempo y tenlo listo para Navidad.
+        </p>
+      )}
 
       <div className="mt-10 grid gap-10 lg:grid-cols-[1.4fr_1fr] lg:gap-16">
         {/* Líneas del pedido */}
@@ -546,6 +573,7 @@ function CheckoutPage() {
                     </label>
                     <Input
                       id="co-first"
+                      name="given-name"
                       autoComplete="given-name"
                       value={firstName}
                       onChange={(e) => setFirstName(e.target.value)}
@@ -558,6 +586,7 @@ function CheckoutPage() {
                     </label>
                     <Input
                       id="co-last"
+                      name="family-name"
                       autoComplete="family-name"
                       value={lastName}
                       onChange={(e) => setLastName(e.target.value)}
@@ -572,6 +601,9 @@ function CheckoutPage() {
                   </label>
                   <Input
                     type="email"
+                    name="email"
+                    autoComplete="email"
+                    inputMode="email"
                     value={customerEmail}
                     onChange={(e) => setCustomerEmail(e.target.value)}
                     placeholder="tu@email.com"
@@ -587,6 +619,8 @@ function CheckoutPage() {
                   </label>
                   <Input
                     type="tel"
+                    name="tel"
+                    autoComplete="tel"
                     value={customerPhone}
                     onChange={(e) => setCustomerPhone(e.target.value)}
                     placeholder="Tu teléfono"
@@ -606,6 +640,8 @@ function CheckoutPage() {
                         Dirección *
                       </label>
                       <Input
+                        name="address"
+                        autoComplete="street-address"
                         value={shippingAddress}
                         onChange={(e) => setShippingAddress(e.target.value)}
                         placeholder="Calle, número, piso..."
@@ -618,10 +654,15 @@ function CheckoutPage() {
                           Código postal *
                         </label>
                         <Input
+                          name="postal-code"
+                          autoComplete="postal-code"
                           value={shippingPostalCode}
-                          onChange={(e) =>
-                            setShippingPostalCode(e.target.value.replace(/\D/g, "").slice(0, 5))
-                          }
+                          onChange={(e) => {
+                            const cp = e.target.value.replace(/\D/g, "").slice(0, 5);
+                            setShippingPostalCode(cp);
+                            const prov = provinceFromPostalCode(cp);
+                            if (prov) setShippingProvince(prov);
+                          }}
                           placeholder="46100"
                           inputMode="numeric"
                           maxLength={5}
@@ -633,6 +674,8 @@ function CheckoutPage() {
                           Ciudad *
                         </label>
                         <Input
+                          name="city"
+                          autoComplete="address-level2"
                           value={shippingCity}
                           onChange={(e) => setShippingCity(e.target.value)}
                           placeholder="Ciudad"
@@ -645,22 +688,15 @@ function CheckoutPage() {
                         Provincia *
                       </label>
                       <Input
+                        name="province"
+                        autoComplete="address-level1"
                         value={shippingProvince}
                         onChange={(e) => setShippingProvince(e.target.value)}
                         placeholder="Provincia"
                       />
                     </div>
 
-                    <div>
-                      <label className="mb-1 block text-xs font-medium">
-                        País *
-                      </label>
-                      <Input
-                        value={shippingCountry}
-                        onChange={(e) => setShippingCountry(e.target.value)}
-                        placeholder="España"
-                      />
-                    </div>
+                    <p className="text-[11px] text-muted-foreground">Envíos a toda España.</p>
                   </div>
                 </div>
               )}
@@ -780,10 +816,18 @@ function CheckoutPage() {
                     <X className="h-4 w-4" />
                   </button>
                 </div>
+              ) : !showCodeBox ? (
+                <button
+                  type="button"
+                  onClick={() => setShowCodeBox(true)}
+                  className="text-xs text-muted-foreground underline underline-offset-4 hover:text-espresso"
+                >
+                  ¿Tienes un código?
+                </button>
               ) : (
                 <>
                   <label className="mb-2 block text-xs font-medium uppercase tracking-[0.14em] text-muted-foreground">
-                    ¿Tienes un código de descuento?
+                    Código de descuento
                   </label>
                   <div className="flex gap-2">
                     <Input
@@ -860,14 +904,20 @@ function CheckoutPage() {
               ) : (
                 <Lock className="mr-2 h-4 w-4" strokeWidth={1.5} />
               )}
-              {isCash ? "Confirmar pedido (pagas en tienda)" : "Pagar con tarjeta"}
+              {isCash ? "Confirmar pedido (pagas en tienda)" : "Pagar"}
             </Button>
             <p className="mt-3 flex items-center justify-center gap-1.5 text-center text-xs text-muted-foreground">
               <Lock className="h-3 w-3" strokeWidth={1.5} />
               {isCash
                 ? "Reservamos tu pedido; pagas en efectivo al recogerlo en tienda."
-                : "Pago seguro con tarjeta (Visa/MasterCard) gestionado por Stripe."}
+                : "Apple Pay, Google Pay o tarjeta · pago seguro con Stripe"}
             </p>
+            {delivery === "delivery" && (
+              <p className="mt-1 flex items-center justify-center gap-1.5 text-center text-xs text-muted-foreground">
+                <Truck className="h-3 w-3" strokeWidth={1.5} />
+                {shipping === 0 ? "Envío gratis · " : ""}Recíbelo en 24/48 h
+              </p>
+            )}
           </div>
         </aside>
       </div>
