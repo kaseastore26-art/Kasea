@@ -366,7 +366,9 @@ export const createCheckoutSession = createServerFn({ method: "POST" })
       { postalCode: stripeCollects ? undefined : data.shippingPostalCode, subtotalCents: subtotal, caseCount },
       settings,
     );
-    if (ship > 0) {
+    // A domicilio el envío va como "opción de envío" de Stripe, para que en la
+    // pantalla de pago se lea "Envío a domicilio · 24/48 h — Gratis".
+    if (ship > 0 && !stripeCollects) {
       lineItems.push({
         quantity: 1,
         price_data: {
@@ -403,6 +405,19 @@ export const createCheckoutSession = createServerFn({ method: "POST" })
         ? {
             shipping_address_collection: { allowed_countries: ["ES"] },
             phone_number_collection: { enabled: true },
+            shipping_options: [
+              {
+                shipping_rate_data: {
+                  type: "fixed_amount",
+                  display_name: "Envío a domicilio · 24/48 h",
+                  fixed_amount: { amount: ship, currency: "eur" },
+                  delivery_estimate: {
+                    minimum: { unit: "business_day", value: 1 },
+                    maximum: { unit: "business_day", value: 2 },
+                  },
+                },
+              },
+            ],
           }
         : {}),
       metadata: {
