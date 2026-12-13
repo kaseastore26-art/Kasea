@@ -401,6 +401,10 @@ export const createCheckoutSession = createServerFn({ method: "POST" })
       // tarjeta si el dispositivo los tiene. Se pueden añadir más métodos luego.
       payment_method_types: ["card"],
       line_items: lineItems,
+      // El correo ya lo ha escrito en nuestra página: Stripe no lo vuelve a pedir.
+      ...(/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(data.customerEmail ?? "").trim())
+        ? { customer_email: String(data.customerEmail).trim() }
+        : {}),
       metadata: {
         delivery_method: data.deliveryMethod,
 
