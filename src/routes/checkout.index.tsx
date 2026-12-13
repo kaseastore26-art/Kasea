@@ -1,7 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { useQuery } from "@tanstack/react-query";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { ShoppingBag, ArrowLeft, Truck, Lock, Loader2, Store, CreditCard, Banknote, Tag, X, Gift } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -60,6 +60,24 @@ function CheckoutPage() {
   const [shippingCountry, setShippingCountry] = useState("España");
   const [nacexPostalCode, setNacexPostalCode] = useState("");
   const [nacexAddress, setNacexAddress] = useState("");
+
+  // Píxel de Meta: "Pago iniciado" una vez al entrar en la página de finalizar compra.
+  const checkoutTracked = useRef(false);
+  useEffect(() => {
+    if (checkoutTracked.current || items.length === 0) return;
+    const fbq = (window as any).fbq;
+    if (typeof fbq !== "function") return;
+    checkoutTracked.current = true;
+    const value = items.reduce((n, i) => n + parseFloat(i.price.amount) * i.quantity, 0);
+    fbq("track", "InitiateCheckout", {
+      content_ids: items.map((i) => i.variantId),
+      content_type: "product",
+      contents: items.map((i) => ({ id: i.variantId, quantity: i.quantity })),
+      num_items: items.reduce((n, i) => n + i.quantity, 0),
+      value: Math.round(value * 100) / 100,
+      currency: items[0]?.price.currencyCode ?? "EUR",
+    });
+  }, [items]);
 
   // Datos del cliente que vienen del enlace "tu pedido se quedó a medias".
   useEffect(() => {
