@@ -1,11 +1,12 @@
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
-import { ShoppingBag, Minus, Plus, Trash2 } from "lucide-react";
+import { ShoppingBag, Minus, Plus, Trash2, Loader2, Lock } from "lucide-react";
 import { useNavigate } from "@tanstack/react-router";
 import { cartTotals, useCartStore } from "@/lib/cart";
 import { MULTI_CASE_DISCOUNT_PERCENT, MULTI_CASE_PROMO_ON } from "@/lib/pricing";
 import { formatPrice } from "@/lib/shopify";
+import { useDirectCheckout } from "@/lib/direct-checkout";
 
 export function CartDrawer() {
   const { items, isOpen, setOpen, updateQuantity, removeItem } = useCartStore();
@@ -18,6 +19,9 @@ export function CartDrawer() {
   const subtotal = totals.subtotalCents / 100;
   const total = totals.totalCents / 100;
 
+  // "Finalizar compra": directo a la pantalla de pago de Stripe (envío a domicilio).
+  const { go: payNow, loading: paying } = useDirectCheckout();
+  // Recoger en tienda o código de descuento: nuestra página de /checkout.
   const handleCheckout = () => {
     setOpen(false);
     navigate({ to: "/checkout" });
@@ -141,9 +145,24 @@ export function CartDrawer() {
                     ? "Envío gratis: tu pedido lleva una funda."
                     : "Añade una funda y el envío es gratis."}
                 </p>
-                <Button onClick={handleCheckout} className="w-full h-12 rounded-none bg-espresso text-ivory hover:bg-espresso/90 tracking-wide">
+                <Button
+                  onClick={payNow}
+                  disabled={paying}
+                  className="w-full h-12 rounded-none bg-espresso text-ivory hover:bg-espresso/90 tracking-wide"
+                >
+                  {paying ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Lock className="mr-2 h-4 w-4" />}
                   Finalizar compra
                 </Button>
+                <p className="text-center text-[11px] text-muted-foreground">
+                  Apple Pay, PayPal o tarjeta · envío a domicilio 24/48 h
+                </p>
+                <button
+                  type="button"
+                  onClick={handleCheckout}
+                  className="block w-full text-center text-xs text-muted-foreground underline underline-offset-4 hover:text-espresso"
+                >
+                  ¿Prefieres recoger en tienda o tienes un código?
+                </button>
               </div>
             </>
           )}

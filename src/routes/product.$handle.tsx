@@ -1,4 +1,5 @@
 import { createFileRoute, Link, notFound, useNavigate } from "@tanstack/react-router";
+import { useDirectCheckout } from "@/lib/direct-checkout";
 import { useQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { useEffect, useMemo, useState } from "react";
@@ -129,6 +130,7 @@ useEffect(() => {
   const addItem = useCartStore((s) => s.addItem);
   const isLoading = useCartStore((s) => s.isLoading);
   const navigate = useNavigate();
+  const { go: payNow } = useDirectCheckout();
 
   // Las fundas y protectores necesitan modelo de iPhone.
   // Los accesorios genéricos (accesorios, colgantes y cargadores) no.
@@ -281,7 +283,7 @@ useEffect(() => {
           ...(isAirpodsAcc ? [{ key: "Modelo", value: airpodsModel }] : []),
         ],
       });
-      if (openCheckout) navigate({ to: "/checkout" });
+      if (openCheckout) await payNow();
       return;
     }
     if (needsModelSelector && !selectedModel) return;
@@ -314,7 +316,8 @@ if (typeof fbq === "function") {
   });
 }
     if (openCheckout) {
-      navigate({ to: "/checkout" });
+      // "Comprar ahora": directo a la pantalla de pago de Stripe.
+      await payNow();
     }
   };
 
