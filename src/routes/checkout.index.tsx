@@ -235,7 +235,9 @@ function CheckoutPage() {
           shippingCity:
             delivery === "delivery" ? shippingCity.trim() : undefined,
           shippingProvince:
-            delivery === "delivery" ? shippingProvince.trim() : undefined,
+            delivery === "delivery"
+              ? provinceFromPostalCode(shippingPostalCode.trim()) ?? shippingProvince.trim()
+              : undefined,
           shippingCountry:
             delivery === "delivery" ? shippingCountry.trim() : undefined,
 
