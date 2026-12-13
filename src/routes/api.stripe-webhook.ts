@@ -17,6 +17,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { sendOrderConfirmationEmail, sendAdminOrderNotification } from "@/lib/email";
 import { discountNoteText } from "@/lib/pricing";
+import { sessionCustomer } from "@/lib/stripe-session";
 
 const encoder = new TextEncoder();
 
@@ -75,8 +76,8 @@ async function stripeGet(path: string, secret: string): Promise<any> {
 async function handleExpiredSession(event: any, stripeKey: string): Promise<Response> {
   try {
     const session: any = event.data?.object ?? {};
-    const metadata = session.metadata ?? {};
-    const email: string = String(metadata.customer_email ?? session.customer_email ?? "").trim();
+    const cust = sessionCustomer(session);
+    const email: string = cust.email ?? "";
     if (!email || !session.id) return new Response("ok (sin correo)", { status: 200 });
 
     const { supabaseAdmin: admin } = await import("@/integrations/supabase/client.server");
@@ -144,7 +145,7 @@ async function handleExpiredSession(event: any, stripeKey: string): Promise<Resp
     const currency = String(session.currency ?? "eur").toUpperCase();
     await sendCartReminderEmail({
       to: email,
-      customerName: metadata.customer_name ?? null,
+      customerName: cust.name,
       items,
       currency,
       recoverUrl: `${base}/recuperar/${encodeURIComponent(session.id)}`,
@@ -156,8 +157,8 @@ async function handleExpiredSession(event: any, stripeKey: string): Promise<Resp
       {
         stripe_session_id: session.id,
         email,
-        customer_name: metadata.customer_name ?? null,
-        phone: metadata.customer_phone ?? null,
+        customer_name: cust.name,
+        phone: cust.phone,
         items,
         total_cents: items.reduce((n: number, it: any) => n + it.unit_price_cents * it.quantity, 0),
         currency,
@@ -256,9 +257,10 @@ export const Route = createFileRoute("/api/stripe-webhook")({
         }
         const metadata = session.metadata ?? {};
 
-const customerName = metadata.customer_name ?? null;
-const customerEmail = metadata.customer_email ?? null;
-const customerPhone = metadata.customer_phone ?? null;
+const cust = sessionCustomer(session);
+const customerName = cust.name;
+const customerEmail = cust.email;
+const customerPhone = cust.phone;
 
 const deliveryMethod =
   metadata.delivery_method === "pickup"
@@ -274,13 +276,13 @@ const address =
         line1: metadata.nacex_address ?? "",
       }
     : deliveryMethod === "delivery"
-      ? {
-          line1: metadata.shipping_address ?? "",
-          postal_code: metadata.shipping_postal_code ?? "",
-          city: metadata.shipping_city ?? "",
-          state: metadata.shipping_province ?? "",
-          country: metadata.shipping_country ?? "ES",
-        }
+      ? cust.address
+        ? {
+            ...cust.address,
+            // Islas / Ceuta / Melilla: se cobró la tarifa peninsular → revisar el envío.
+            state: cust.island ? `${cust.address.state} · REVISAR ENVÍO (islas)` : cust.address.state,
+          }
+        : { line1: "", postal_code: "", city: "", state: "", country: "ES" }
       : null;
 
 const orderAddress =
@@ -352,9 +354,9 @@ const orderAddress =
               email: customerEmail,
               phone: customerPhone,
               fullName: customerName,
-              city: metadata.shipping_city ?? null,
-              postalCode: metadata.shipping_postal_code ?? metadata.nacex_postal_code ?? null,
-              country: metadata.shipping_country ?? "ES",
+              city: cust.address?.city || null,
+              postalCode: cust.address?.postal_code || metadata.nacex_postal_code || null,
+              country: cust.address?.country || "ES",
               clientIp: metadata.client_ip ?? null,
               userAgent: metadata.client_ua ?? null,
               fbp: metadata.fbp ?? null,

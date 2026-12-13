@@ -552,7 +552,8 @@ export const listAbandonedCheckoutsAdmin = createServerFn({ method: "GET" })
 
     const sinceSec = Math.floor(Date.now() / 1000) - 30 * 24 * 60 * 60;
     const list = await get(`/v1/checkout/sessions?status=expired&limit=50&created[gte]=${sinceSec}`);
-    const sessions = ((list?.data ?? []) as any[]).filter((s) => s?.metadata?.customer_email);
+    const { sessionCustomer } = await import("@/lib/stripe-session");
+    const sessions = ((list?.data ?? []) as any[]).filter((s) => sessionCustomer(s).email);
 
     const rows = await Promise.all(
       sessions.map(async (s) => {
@@ -583,9 +584,9 @@ export const listAbandonedCheckoutsAdmin = createServerFn({ method: "GET" })
         return {
           id: s.id as string,
           stripe_session_id: s.id as string,
-          email: String(s.metadata.customer_email),
-          customer_name: (s.metadata.customer_name as string) || null,
-          phone: (s.metadata.customer_phone as string) || null,
+          email: String(sessionCustomer(s).email),
+          customer_name: sessionCustomer(s).name,
+          phone: sessionCustomer(s).phone,
           items,
           total_cents: items.reduce((n, it) => n + it.unit_price_cents * it.quantity, 0),
           created_at: new Date(Number(s.created) * 1000).toISOString(),
@@ -627,8 +628,9 @@ export const sendCartReminderAdmin = createServerFn({ method: "POST" })
     const session = await get(`/v1/checkout/sessions/${data.sessionId}`);
     if (!session?.id) return { error: "No se encontró ese pago en Stripe." };
     if (session.status === "complete") return { error: "Ese pago ya está completado." };
-    const metadata = session.metadata ?? {};
-    const email = String(metadata.customer_email ?? session.customer_email ?? "").trim();
+    const { sessionCustomer } = await import("@/lib/stripe-session");
+    const cust = sessionCustomer(session);
+    const email = cust.email ?? "";
     if (!email) return { error: "Ese pago no tiene correo." };
 
     const { normalizeEmail, signEmail, siteUrl } = await import("@/lib/cart-reminder.server");
@@ -668,7 +670,7 @@ export const sendCartReminderAdmin = createServerFn({ method: "POST" })
     try {
       await sendCartReminderEmail({
         to: email,
-        customerName: metadata.customer_name ?? null,
+        customerName: cust.name,
         items,
         currency: String(session.currency ?? "eur").toUpperCase(),
         recoverUrl: `${base}/recuperar/${encodeURIComponent(session.id)}`,

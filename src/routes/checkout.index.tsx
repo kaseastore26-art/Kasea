@@ -25,20 +25,7 @@ import {
   type DeliveryMethod,
   type ShippingSettings,
 } from "@/lib/pricing";
-
-// Provincia a partir de los 2 primeros dígitos del código postal.
-const PROVINCES: Record<string, string> = {
-  "01": "Álava", "02": "Albacete", "03": "Alicante", "04": "Almería", "05": "Ávila", "06": "Badajoz",
-  "07": "Islas Baleares", "08": "Barcelona", "09": "Burgos", "10": "Cáceres", "11": "Cádiz", "12": "Castellón",
-  "13": "Ciudad Real", "14": "Córdoba", "15": "A Coruña", "16": "Cuenca", "17": "Girona", "18": "Granada",
-  "19": "Guadalajara", "20": "Gipuzkoa", "21": "Huelva", "22": "Huesca", "23": "Jaén", "24": "León",
-  "25": "Lleida", "26": "La Rioja", "27": "Lugo", "28": "Madrid", "29": "Málaga", "30": "Murcia",
-  "31": "Navarra", "32": "Ourense", "33": "Asturias", "34": "Palencia", "35": "Las Palmas", "36": "Pontevedra",
-  "37": "Salamanca", "38": "Santa Cruz de Tenerife", "39": "Cantabria", "40": "Segovia", "41": "Sevilla",
-  "42": "Soria", "43": "Tarragona", "44": "Teruel", "45": "Toledo", "46": "Valencia", "47": "Valladolid",
-  "48": "Bizkaia", "49": "Zamora", "50": "Zaragoza", "51": "Ceuta", "52": "Melilla",
-};
-const provinceFromPostalCode = (cp: string) => (/^\d{5}$/.test(cp) ? PROVINCES[cp.slice(0, 2)] : undefined);
+import { provinceFromPostalCode } from "@/lib/provinces";
 
 // Aviso de Navidad: se muestra hasta el 25 de diciembre (sin prometer fecha de entrega).
 function showChristmasNote(now = new Date()) {
@@ -164,38 +151,14 @@ function CheckoutPage() {
   };
 
   const onPay = async () => {
-    // Datos básicos obligatorios para cualquier pedido
-    if (!firstName.trim() || !lastName.trim() || !customerEmail.trim() || !customerPhone.trim()) {
+    // A domicilio: correo, nombre, teléfono y dirección los pide Stripe.
+    const stripeCollects = delivery === "delivery";
+    // Recogida: datos básicos obligatorios
+    if (!stripeCollects && (!firstName.trim() || !lastName.trim() || !customerEmail.trim() || !customerPhone.trim())) {
       toast.error("Completa tus datos", {
         description: "Necesitamos nombre, apellidos, email y teléfono para que el envío llegue bien.",
       });
       return;
-    }
-
-    // Envío a domicilio
-    if (delivery === "delivery") {
-      const cp = shippingPostalCode.trim();
-
-      if (
-        !shippingAddress.trim() ||
-        !cp ||
-        !shippingCity.trim() ||
-        !shippingProvince.trim() ||
-        !shippingCountry.trim()
-      ) {
-        toast.error("Completa la dirección de envío", {
-          description:
-            "Necesitamos dirección, código postal, ciudad, provincia y país.",
-        });
-        return;
-      }
-
-      if (!/^\d{5}$/.test(cp)) {
-        toast.error("Código postal no válido", {
-          description: "Introduce un código postal español de 5 cifras.",
-        });
-        return;
-      }
     }
 
     // Punto de recogida (desactivado de momento)
@@ -224,22 +187,10 @@ function CheckoutPage() {
 
           deliveryMethod: delivery,
 
-          customerName: customerName.trim(),
-          customerEmail: customerEmail.trim(),
-          customerPhone: customerPhone.trim(),
-
-          shippingAddress:
-            delivery === "delivery" ? shippingAddress.trim() : undefined,
-          shippingPostalCode:
-            delivery === "delivery" ? shippingPostalCode.trim() : undefined,
-          shippingCity:
-            delivery === "delivery" ? shippingCity.trim() : undefined,
-          shippingProvince:
-            delivery === "delivery"
-              ? provinceFromPostalCode(shippingPostalCode.trim()) ?? shippingProvince.trim()
-              : undefined,
-          shippingCountry:
-            delivery === "delivery" ? shippingCountry.trim() : undefined,
+          // A domicilio los pide Stripe; en recogida, los de nuestro formulario.
+          customerName: stripeCollects ? undefined : customerName.trim(),
+          customerEmail: stripeCollects ? undefined : customerEmail.trim(),
+          customerPhone: stripeCollects ? undefined : customerPhone.trim(),
 
           nacexPostalCode:
             delivery === "nacex_point" ? nacexPostalCode.trim() : undefined,
@@ -561,7 +512,17 @@ function CheckoutPage() {
               </label>
             </div>
 
-            {/* Datos del cliente */}
+            {/* Datos del cliente: a domicilio los pide Stripe en la pantalla de pago */}
+            {delivery === "delivery" ? (
+              <div className="mt-5 border-t border-border/60 pt-5">
+                <p className="text-sm text-foreground">
+                  Tus datos y la dirección de envío los pondrás en el siguiente paso, junto con el pago.
+                </p>
+                <p className="mt-1 text-xs text-muted-foreground">
+                  Con Apple Pay o PayPal se rellenan solos.
+                </p>
+              </div>
+            ) : (
             <div className="mt-5 border-t border-border/60 pt-5">
               <p className="mb-4 text-xs font-medium uppercase tracking-[0.14em] text-muted-foreground">
                 Tus datos
@@ -630,79 +591,8 @@ function CheckoutPage() {
                 </div>
               </div>
 
-              {delivery === "delivery" && (
-                <div className="mt-5 border-t border-border/60 pt-5">
-                  <p className="mb-4 text-xs font-medium uppercase tracking-[0.14em] text-muted-foreground">
-                    Dirección de envío
-                  </p>
-
-                  <div className="space-y-3">
-                    <div>
-                      <label className="mb-1 block text-xs font-medium">
-                        Dirección *
-                      </label>
-                      <Input
-                        name="address"
-                        autoComplete="street-address"
-                        value={shippingAddress}
-                        onChange={(e) => setShippingAddress(e.target.value)}
-                        placeholder="Calle, número, piso..."
-                      />
-                    </div>
-
-                    <div className="grid grid-cols-2 gap-3">
-                      <div>
-                        <label className="mb-1 block text-xs font-medium">
-                          Código postal *
-                        </label>
-                        <Input
-                          name="postal-code"
-                          autoComplete="postal-code"
-                          value={shippingPostalCode}
-                          onChange={(e) => {
-                            const cp = e.target.value.replace(/\D/g, "").slice(0, 5);
-                            setShippingPostalCode(cp);
-                            const prov = provinceFromPostalCode(cp);
-                            if (prov) setShippingProvince(prov);
-                          }}
-                          placeholder="46100"
-                          inputMode="numeric"
-                          maxLength={5}
-                        />
-                      </div>
-
-                      <div>
-                        <label className="mb-1 block text-xs font-medium">
-                          Ciudad *
-                        </label>
-                        <Input
-                          name="city"
-                          autoComplete="address-level2"
-                          value={shippingCity}
-                          onChange={(e) => setShippingCity(e.target.value)}
-                          placeholder="Ciudad"
-                        />
-                      </div>
-                    </div>
-
-                    <div>
-                      <label className="mb-1 block text-xs font-medium">
-                        Provincia *
-                      </label>
-                      <Input
-                        name="province"
-                        autoComplete="address-level1"
-                        value={shippingProvince}
-                        onChange={(e) => setShippingProvince(e.target.value)}
-                        placeholder="Provincia"
-                      />
-                    </div>
-
-                    <p className="text-[11px] text-muted-foreground">Envíos a toda España.</p>
-                  </div>
-                </div>
-              )}
             </div>
+            )}
 
             {/* Punto de recogida (desactivado de momento) */}
             {NACEX_POINT_ENABLED && delivery === "nacex_point" && (

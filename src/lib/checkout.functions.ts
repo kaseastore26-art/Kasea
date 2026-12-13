@@ -128,10 +128,11 @@ const InputSchema = z.object({
     .enum(["delivery", "pickup", "nacex_point"])
     .default("delivery"),
 
-  // Datos del cliente
-  customerName: z.string().trim().min(2).max(120),
-  customerEmail: z.string().trim().email().max(200),
-  customerPhone: z.string().trim().min(6).max(30),
+  // Datos del cliente. En envío a domicilio los pide Stripe en su pantalla de
+  // pago (con Apple Pay / PayPal se rellenan solos); en recogida, nuestro formulario.
+  customerName: z.string().trim().max(120).optional(),
+  customerEmail: z.string().trim().max(200).optional(),
+  customerPhone: z.string().trim().max(30).optional(),
 
   // Dirección de envío
   shippingAddress: z.string().trim().max(200).optional(),
@@ -228,26 +229,16 @@ export const createCheckoutSession = createServerFn({ method: "POST" })
       return { error: "La recogida en punto ya no está disponible. Elige otra forma de entrega." };
     }
 
-    // Validar los datos de envío en el servidor
-    if (data.deliveryMethod === "delivery") {
-      const cp = (data.shippingPostalCode ?? "").replace(/\s/g, "");
-
+    // Envío a domicilio: Stripe recoge correo, nombre, teléfono y dirección.
+    const stripeCollects = data.deliveryMethod === "delivery";
+    if (!stripeCollects) {
+      // Recogida: los datos vienen de nuestro formulario y son obligatorios.
       if (
-        !data.shippingAddress?.trim() ||
-        !data.shippingPostalCode?.trim() ||
-        !data.shippingCity?.trim() ||
-        !data.shippingProvince?.trim() ||
-        !data.shippingCountry?.trim()
+        (data.customerName ?? "").trim().length < 2 ||
+        !z.string().email().safeParse((data.customerEmail ?? "").trim()).success ||
+        (data.customerPhone ?? "").trim().length < 6
       ) {
-        return {
-          error: "Completa todos los datos de la dirección de envío.",
-        };
-      }
-
-      if (!/^\d{5}$/.test(cp)) {
-        return {
-          error: "El código postal debe tener 5 números.",
-        };
+        return { error: "Completa tu nombre, email y teléfono." };
       }
     }
 
@@ -371,7 +362,8 @@ export const createCheckoutSession = createServerFn({ method: "POST" })
     const settings = await loadShippingSettings(supabase);
     const ship = computeShippingCents(
       data.deliveryMethod,
-      { postalCode: data.shippingPostalCode, subtotalCents: subtotal, caseCount },
+      // A domicilio la dirección se pone en Stripe: tarifa peninsular.
+      { postalCode: stripeCollects ? undefined : data.shippingPostalCode, subtotalCents: subtotal, caseCount },
       settings,
     );
     if (ship > 0) {
@@ -402,9 +394,16 @@ export const createCheckoutSession = createServerFn({ method: "POST" })
       // Bizum, Klarna…). El webhook solo da el pedido por pagado cuando
       // payment_status = "paid" (también en pagos asíncronos).
       line_items: lineItems,
-      // El correo ya lo ha escrito en nuestra página: Stripe no lo vuelve a pedir.
+      // Si el correo ya lo escribió en nuestra página, Stripe no lo vuelve a pedir.
       ...(/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(data.customerEmail ?? "").trim())
         ? { customer_email: String(data.customerEmail).trim() }
+        : {}),
+      // Envío a domicilio: dirección y teléfono en la pantalla de Stripe.
+      ...(stripeCollects
+        ? {
+            shipping_address_collection: { allowed_countries: ["ES"] },
+            phone_number_collection: { enabled: true },
+          }
         : {}),
       metadata: {
         delivery_method: data.deliveryMethod,

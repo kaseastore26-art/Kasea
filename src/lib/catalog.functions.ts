@@ -360,18 +360,19 @@ export const getAbandonedCartPublic = createServerFn({ method: "GET" })
     }
     if (!items.length) return { error: "Los productos de este pedido ya no están disponibles." };
 
-    const m = session.metadata ?? {};
+    const { sessionCustomer } = await import("@/lib/stripe-session");
+    const c = sessionCustomer(session);
     return {
       items,
       customer: {
-        name: m.customer_name ?? "",
-        email: m.customer_email ?? session.customer_email ?? "",
-        phone: m.customer_phone ?? "",
-        address: m.shipping_address ?? "",
-        postalCode: m.shipping_postal_code ?? "",
-        city: m.shipping_city ?? "",
-        province: m.shipping_province ?? "",
-        country: m.shipping_country ?? "España",
+        name: c.name ?? "",
+        email: c.email ?? "",
+        phone: c.phone ?? "",
+        address: c.address?.line1 ?? "",
+        postalCode: c.address?.postal_code ?? "",
+        city: c.address?.city ?? "",
+        province: c.address?.state ?? "",
+        country: "España",
       },
     };
   });
