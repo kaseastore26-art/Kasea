@@ -543,43 +543,28 @@ if (typeof fbq === "function") {
              </span>
           </div>
 
-          <div className="mt-6 space-y-3">
+          <div className="mt-6 space-y-2">
+            {/* Un solo botón: añade y abre la bolsa (desde ahí, Finalizar compra o seguir comprando). */}
             <Button
               onClick={() => handleAdd(false)}
-              variant="outline"
-              disabled={
-  isLoading ||
-  !inStock ||
-  (needsModelSelector && ((useCaseModelStock && caseStockLoading) || !selectedModel || modelOutOfStock || modelStockExceeded))
-}
-              className="w-full h-14 rounded-none border-espresso text-espresso hover:bg-secondary tracking-[0.2em] uppercase text-xs"
-            >
-              {isLoading ? <Loader2 className="h-4 w-4 animate-spin" /> : "Añadir a la bolsa"}
-            </Button>
-            <Button
-              onClick={() => handleAdd(true)}
               disabled={
   isLoading ||
   !inStock ||
   (needsModelSelector && ((useCaseModelStock && caseStockLoading) || !selectedModel || modelOutOfStock || modelStockExceeded))
 }
               style={{ backgroundColor: "#000", color: "#fff" }}
-              className="w-full h-14 rounded-none hover:opacity-90 tracking-[0.2em] uppercase text-xs disabled:opacity-100 disabled:cursor-not-allowed"
+              className="w-full h-14 rounded-none hover:opacity-90 tracking-[0.2em] uppercase text-xs disabled:opacity-60 disabled:cursor-not-allowed"
             >
-              {isLoading ? <Loader2 className="h-4 w-4 animate-spin" /> : "Comprar ahora"}
+              {isLoading ? (
+                <Loader2 className="h-4 w-4 animate-spin" />
+              ) : (
+                <>Añadir{variant ? ` · ${formatPrice(displayAmount, variant.price.currencyCode)}` : ""}</>
+              )}
             </Button>
-            <button
-              type="button"
-              onClick={() => handleAdd(true, true)}
-              disabled={
-  isLoading ||
-  !inStock ||
-  (needsModelSelector && ((useCaseModelStock && caseStockLoading) || !selectedModel || modelOutOfStock || modelStockExceeded))
-}
-              className="block w-full pt-1 text-center text-xs text-muted-foreground underline underline-offset-4 hover:text-espresso disabled:no-underline disabled:opacity-50"
-            >
-              Recoger en tienda
-            </button>
+            <p className="flex items-center justify-center gap-1.5 text-center text-xs font-medium text-foreground">
+              <Truck className="h-3.5 w-3.5" strokeWidth={1.75} />
+              {useCaseModelStock ? "Envío gratis · " : ""}Recíbelo en 24/48 h
+            </p>
           </div>
 
           {useCaseModelStock && (p.ringImage || p.airpodsImage) && (

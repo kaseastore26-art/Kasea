@@ -156,7 +156,7 @@ export function CartDrawer() {
                   className="w-full h-12 rounded-none bg-espresso text-ivory hover:bg-espresso/90 tracking-wide"
                 >
                   {paying ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Lock className="mr-2 h-4 w-4" />}
-                  Finalizar compra
+                  Finalizar compra · {formatPrice(total, currency)}
                 </Button>
                 <p className="text-center text-[11px] text-muted-foreground">
                   Apple Pay, PayPal o tarjeta · envío a domicilio 24/48 h
