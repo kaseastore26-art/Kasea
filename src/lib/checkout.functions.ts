@@ -332,10 +332,20 @@ export const createCheckoutSession = createServerFn({ method: "POST" })
         .map((a) => `${a.key}: ${a.value}`)
         .join(" · ");
       const discountText = discount ? `Descuento ${discount.code} (−${percent} %)` : "";
+      // Stripe admite como mucho 500 caracteres por valor. Sin los enlaces largos
+      // (imagen del diseño personalizado, que ya está en custom_design_id) y, si
+      // aun así no cabe, quitando atributos del final: siempre JSON válido, para
+      // que el pedido conserve Modelo y Tipo (MagSafe).
+      let keptAttrs = JSON.stringify(attrs).length <= 490 ? attrs : attrs.filter((a) => !a.value.startsWith("http"));
+      let attrsMeta = keptAttrs.length ? JSON.stringify(keptAttrs) : "";
+      while (attrsMeta.length > 490 && keptAttrs.length > 0) {
+        keptAttrs = keptAttrs.slice(0, -1);
+        attrsMeta = keptAttrs.length ? JSON.stringify(keptAttrs) : "";
+      }
       const metadata = {
         variant_id: v.id,
         ...(item.customDesignId ? { custom_design_id: item.customDesignId } : {}),
-        ...(attrs.length ? { attrs: JSON.stringify(attrs).slice(0, 480) } : {}),
+        ...(attrsMeta ? { attrs: attrsMeta } : {}),
       };
       const pushLine = (quantity: number, unit: number, promo: boolean) => {
         if (quantity <= 0) return;
