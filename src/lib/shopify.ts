@@ -48,6 +48,8 @@ export interface ShopifyProduct {
     ringImage?: string | null;
     /** Foto de la funda de AirPods a juego (si la funda la tiene). */
     airpodsImage?: string | null;
+    /** Fecha en que se subió el producto (para "lo más nuevo"). */
+    createdAt?: string | null;
     collections?: { edges: Array<{ node: { title: string; handle: string } }> };
     priceRange: { minVariantPrice: { amount: string; currencyCode: string } };
     images: { edges: Array<{ node: ShopifyImage }> };

@@ -31,6 +31,42 @@ import {
 } from "@/lib/pricing";
 
 const PACK_SIZE = 4;
+/** De entre cuántas más vendidas sale la 1.ª sugerencia. */
+const BEST_POOL = 3;
+/** De entre cuántas más nuevas salen las demás. */
+const NEW_POOL = 8;
+
+// Semilla fija mientras la página está abierta: las sugerencias no "saltan"
+// mientras el cliente mira el carrito, pero cambian al recargar o volver.
+const PAGE_SEED = Math.floor(Math.random() * 2 ** 31);
+
+function seededShuffle<T>(arr: T[], seed: number): T[] {
+  const out = [...arr];
+  let x = seed || 1;
+  for (let i = out.length - 1; i > 0; i--) {
+    x = (x * 1103515245 + 12345) % 2147483648;
+    const j = x % (i + 1);
+    [out[i], out[j]] = [out[j], out[i]];
+  }
+  return out;
+}
+
+/** 1 de las más vendidas (rotando entre las primeras) + las demás entre las más nuevas. */
+function pickPack(bestSelling: ShopifyProduct[]): ShopifyProduct[] {
+  if (bestSelling.length === 0) return [];
+  const best = bestSelling[PAGE_SEED % Math.min(BEST_POOL, bestSelling.length)];
+  const newest = bestSelling
+    .filter((p) => p.node.id !== best.node.id)
+    .map((p, idx) => ({ p, idx }))
+    .sort((a, b) => {
+      const ta = a.p.node.createdAt ? Date.parse(a.p.node.createdAt) : 0;
+      const tb = b.p.node.createdAt ? Date.parse(b.p.node.createdAt) : 0;
+      return tb - ta || a.idx - b.idx;
+    })
+    .slice(0, NEW_POOL)
+    .map((x) => x.p);
+  return [best, ...seededShuffle(newest, PAGE_SEED).slice(0, PACK_SIZE - 1)];
+}
 
 function attr(item: CartItem, key: string): string | undefined {
   return item.attributes?.find((a) => a.key === key)?.value;
@@ -120,9 +156,6 @@ function PackSuggestions({
   caseCount: number;
 }) {
   const cartModel = attr(modelCase, "Modelo")!;
-  // Por defecto, el mismo iPhone que la funda del carrito; se puede cambiar
-  // (p. ej. una funda para regalar a alguien con otro móvil).
-  const [model, setModel] = useState(cartModel);
   const magsafe = isMagSafeAttrs(modelCase.attributes);
   const bestFn = useServerFn(getBestSellingPublic);
   const stockFn = useServerFn(getCaseStockByTypePublic);
@@ -137,92 +170,90 @@ function PackSuggestions({
     queryFn: () => stockFn(),
     staleTime: 30_000,
   });
-
-  // Stock de ese modelo y tipo, menos las fundas de ese modelo que ya lleva.
-  const stock = Number((magsafe ? stockByType?.magsafe : stockByType?.normal)?.[model] ?? 0);
-  const alreadyInCart = items
-    .filter((i) => isCaseItem(i) && attr(i, "Modelo") === model && isMagSafeAttrs(i.attributes) === magsafe)
-    .reduce((n, i) => n + i.quantity, 0);
   if (!stockByType) return null;
-  const soldOut = stock - alreadyInCart <= 0;
+
+  // Unidades que quedan de un modelo (de este tipo), descontando las del carrito.
+  const stockMap = (magsafe ? stockByType.magsafe : stockByType.normal) ?? {};
+  const available = (m: string) =>
+    Number(stockMap[m] ?? 0) -
+    items
+      .filter((i) => isCaseItem(i) && attr(i, "Modelo") === m && isMagSafeAttrs(i.attributes) === magsafe)
+      .reduce((n, i) => n + i.quantity, 0);
 
   const models = PHONE_MODELS["iPhone"].includes(cartModel)
     ? PHONE_MODELS["iPhone"]
     : [cartModel, ...PHONE_MODELS["iPhone"]];
 
   const inCartIds = new Set(items.map((i) => i.product.node.id));
-  const picks = best
-    // El stock de las fundas va por modelo (ya comprobado arriba), no por diseño.
-    .filter((p) => isCaseProduct(p.node.tags) && !inCartIds.has(p.node.id) && p.node.variants.edges.length > 0)
-    .slice(0, PACK_SIZE);
+  const picks = pickPack(
+    // El stock de las fundas va por modelo, no por diseño.
+    best.filter((p) => isCaseProduct(p.node.tags) && !inCartIds.has(p.node.id) && p.node.variants.edges.length > 0),
+  );
   if (picks.length === 0) return null;
 
   const showSecondPrice = MULTI_CASE_PROMO_ON && caseCount === 1;
+  const subtitle = [
+    showSecondPrice ? `La 2.ª funda con −${MULTI_CASE_DISCOUNT_PERCENT} %` : "",
+    magsafe ? "MagSafe" : "",
+  ]
+    .filter(Boolean)
+    .join(" · ");
 
   return (
     <div>
       <p className="eyebrow mb-1 text-center">Completa tu pack</p>
-      <div className="mb-1 flex items-center justify-center gap-2 text-xs text-muted-foreground">
-        <span>Para:</span>
-        <select
-          value={model}
-          onChange={(e) => setModel(e.target.value)}
-          className="rounded-md border border-border bg-white px-2 py-1 text-xs font-medium text-espresso"
-          aria-label="Modelo de iPhone"
-        >
-          {models.map((m) => (
-            <option key={m} value={m}>
-              {m}
-            </option>
-          ))}
-        </select>
-        {magsafe && <span>· MagSafe</span>}
-      </div>
-      {showSecondPrice && (
-        <p className="mb-3 text-center text-xs text-muted-foreground">
-          La 2.ª funda con −{MULTI_CASE_DISCOUNT_PERCENT} %
-        </p>
-      )}
-      {!showSecondPrice && <div className="mb-3" />}
-      {soldOut ? (
-        <p className="rounded-xl border border-border bg-white p-3 text-center text-sm text-muted-foreground">
-          Agotado para {model}
-          {magsafe ? " MagSafe" : ""}.
-        </p>
+      {subtitle ? (
+        <p className="mb-3 text-center text-xs text-muted-foreground">{subtitle}</p>
       ) : (
-        <div className="space-y-2.5">
-          {picks.map((p) => (
-            <PackRow key={p.node.id} product={p} model={model} magsafe={magsafe} showSecondPrice={showSecondPrice} />
-          ))}
-        </div>
+        <div className="mb-3" />
       )}
+      <div className="space-y-2.5">
+        {picks.map((p) => (
+          <PackRow
+            key={p.node.id}
+            product={p}
+            defaultModel={cartModel}
+            models={models}
+            available={available}
+            magsafe={magsafe}
+            showSecondPrice={showSecondPrice}
+          />
+        ))}
+      </div>
     </div>
   );
 }
 
 function PackRow({
   product,
-  model,
+  defaultModel,
+  models,
+  available,
   magsafe,
   showSecondPrice,
 }: {
   product: ShopifyProduct;
-  model: string;
+  defaultModel: string;
+  models: string[];
+  available: (model: string) => number;
   magsafe: boolean;
   showSecondPrice: boolean;
 }) {
   const addItem = useCartStore((s) => s.addItem);
   const [added, setAdded] = useState(false);
+  // Cada funda con su propio modelo: por defecto, el de la funda del carrito.
+  const [model, setModel] = useState(defaultModel);
   const variant = product.node.variants.edges[0]?.node;
   if (!variant) return null;
 
+  const soldOut = available(model) <= 0;
   const amount = addCentsToAmount(variant.price.amount, magsafe ? MAGSAFE_EXTRA_CENTS : 0);
   const unitCents = Math.round(parseFloat(amount) * 100);
   const secondCents = applyPercentDiscount(unitCents, MULTI_CASE_DISCOUNT_PERCENT);
   const img = product.node.images.edges[0]?.node;
 
   function add() {
-    if (!variant) return;
+    if (!variant || soldOut) return;
     addItem({
       product,
       variantId: variant.id,
@@ -267,13 +298,28 @@ function PackRow({
         ) : (
           <p className="text-sm tabular-nums text-muted-foreground">{formatPrice(amount, variant.price.currencyCode)}</p>
         )}
+        <select
+          value={model}
+          onChange={(e) => setModel(e.target.value)}
+          className="mt-1.5 w-full max-w-[11rem] rounded-lg border border-border bg-white px-2 py-1 text-xs"
+          aria-label={`Modelo de iPhone para ${product.node.title}`}
+        >
+          {models.map((m) => (
+            <option key={m} value={m}>
+              {m}
+            </option>
+          ))}
+        </select>
       </div>
       <button
         type="button"
         onClick={add}
-        className="flex flex-shrink-0 items-center gap-1 rounded-full bg-black px-3.5 py-2 text-sm font-medium text-white"
+        disabled={soldOut}
+        className="flex flex-shrink-0 items-center gap-1 rounded-full bg-black px-3.5 py-2 text-sm font-medium text-white disabled:bg-neutral-300"
       >
-        {added ? (
+        {soldOut ? (
+          "Agotado"
+        ) : added ? (
           <>
             <Check className="h-4 w-4" /> Añadida
           </>

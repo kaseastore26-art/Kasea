@@ -57,6 +57,7 @@ type ProductRow = {
   product_images: ImageRow[];
   product_collections: CollectionJoinRow[];
   ring_image_url?: string | null;
+  created_at?: string | null;
   airpods_image_url?: string | null;
 };
 
@@ -86,6 +87,7 @@ function rowToShopifyProduct(row: ProductRow): ShopifyProduct {
       tags: row.tags ?? [],
       ringImage: row.ring_image_url || null,
       airpodsImage: row.airpods_image_url || null,
+      createdAt: row.created_at ?? null,
       collections: {
         edges: (row.product_collections ?? [])
           .filter((c) => c.collections)
