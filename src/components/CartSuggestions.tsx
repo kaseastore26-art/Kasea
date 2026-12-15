@@ -17,6 +17,7 @@ import { isCaseItem, useCartStore, type CartItem } from "@/lib/cart";
 import { formatPrice, type ShopifyProduct } from "@/lib/shopify";
 import { AIRPODS_HANDLE, DESIGN_ATTR_KEY, RING_HANDLE } from "@/lib/combos";
 import { ComboRow } from "@/components/CombineAccessories";
+import { PHONE_MODELS } from "@/lib/phone-models";
 import {
   CASE_TYPE_KEY,
   MAGSAFE_EXTRA_CENTS,
@@ -49,7 +50,7 @@ export function CartSuggestions() {
   return (
     <div className="mt-8 space-y-8">
       {designCase && <CombineInCart caseItem={designCase} items={items} />}
-      {modelCase && <PackSuggestions modelCase={modelCase} items={items} caseCount={cases.reduce((n, i) => n + i.quantity, 0)} />}
+      {modelCase && <PackSuggestions key={attr(modelCase, "Modelo")} modelCase={modelCase} items={items} caseCount={cases.reduce((n, i) => n + i.quantity, 0)} />}
     </div>
   );
 }
@@ -118,7 +119,10 @@ function PackSuggestions({
   items: CartItem[];
   caseCount: number;
 }) {
-  const model = attr(modelCase, "Modelo")!;
+  const cartModel = attr(modelCase, "Modelo")!;
+  // Por defecto, el mismo iPhone que la funda del carrito; se puede cambiar
+  // (p. ej. una funda para regalar a alguien con otro móvil).
+  const [model, setModel] = useState(cartModel);
   const magsafe = isMagSafeAttrs(modelCase.attributes);
   const bestFn = useServerFn(getBestSellingPublic);
   const stockFn = useServerFn(getCaseStockByTypePublic);
@@ -139,7 +143,12 @@ function PackSuggestions({
   const alreadyInCart = items
     .filter((i) => isCaseItem(i) && attr(i, "Modelo") === model && isMagSafeAttrs(i.attributes) === magsafe)
     .reduce((n, i) => n + i.quantity, 0);
-  if (!stockByType || stock - alreadyInCart <= 0) return null;
+  if (!stockByType) return null;
+  const soldOut = stock - alreadyInCart <= 0;
+
+  const models = PHONE_MODELS["iPhone"].includes(cartModel)
+    ? PHONE_MODELS["iPhone"]
+    : [cartModel, ...PHONE_MODELS["iPhone"]];
 
   const inCartIds = new Set(items.map((i) => i.product.node.id));
   const picks = best
@@ -153,16 +162,40 @@ function PackSuggestions({
   return (
     <div>
       <p className="eyebrow mb-1 text-center">Completa tu pack</p>
-      <p className="mb-3 text-center text-xs text-muted-foreground">
-        Para tu {model}
-        {magsafe ? " · MagSafe" : ""}
-        {showSecondPrice ? ` · la 2.ª funda con −${MULTI_CASE_DISCOUNT_PERCENT} %` : ""}
-      </p>
-      <div className="space-y-2.5">
-        {picks.map((p) => (
-          <PackRow key={p.node.id} product={p} model={model} magsafe={magsafe} showSecondPrice={showSecondPrice} />
-        ))}
+      <div className="mb-1 flex items-center justify-center gap-2 text-xs text-muted-foreground">
+        <span>Para:</span>
+        <select
+          value={model}
+          onChange={(e) => setModel(e.target.value)}
+          className="rounded-md border border-border bg-white px-2 py-1 text-xs font-medium text-espresso"
+          aria-label="Modelo de iPhone"
+        >
+          {models.map((m) => (
+            <option key={m} value={m}>
+              {m}
+            </option>
+          ))}
+        </select>
+        {magsafe && <span>· MagSafe</span>}
       </div>
+      {showSecondPrice && (
+        <p className="mb-3 text-center text-xs text-muted-foreground">
+          La 2.ª funda con −{MULTI_CASE_DISCOUNT_PERCENT} %
+        </p>
+      )}
+      {!showSecondPrice && <div className="mb-3" />}
+      {soldOut ? (
+        <p className="rounded-xl border border-border bg-white p-3 text-center text-sm text-muted-foreground">
+          Agotado para {model}
+          {magsafe ? " MagSafe" : ""}.
+        </p>
+      ) : (
+        <div className="space-y-2.5">
+          {picks.map((p) => (
+            <PackRow key={p.node.id} product={p} model={model} magsafe={magsafe} showSecondPrice={showSecondPrice} />
+          ))}
+        </div>
+      )}
     </div>
   );
 }
