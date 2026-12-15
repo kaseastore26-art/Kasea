@@ -779,6 +779,12 @@ function CheckoutPage() {
                   <span className="tabular-nums">−{formatPrice(promoCents / 100, currency)}</span>
                 </div>
               )}
+              {totals.giftCents > 0 && (
+                <div className="flex items-baseline justify-between text-espresso">
+                  <span>Protector de regalo</span>
+                  <span className="tabular-nums">−{formatPrice(totals.giftCents / 100, currency)}</span>
+                </div>
+              )}
               <div className="flex items-baseline justify-between">
                 <span className="text-muted-foreground">
                   {delivery === "pickup" ? "Recogida en tienda" : "Envío"}

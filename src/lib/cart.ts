@@ -13,7 +13,7 @@
 import { create } from "zustand";
 import { persist, createJSONStorage } from "zustand/middleware";
 import type { ShopifyProduct } from "./shopify";
-import { applyPercentDiscount, isCaseProduct, promoTotals } from "./pricing";
+import { applyPercentDiscount, isCaseProduct, isScreenProtector, promoTotals } from "./pricing";
 
 export interface CartAttribute {
   key: string;
@@ -126,6 +126,8 @@ export interface CartTotals {
   codeDiscountCents: number;
   /** Ahorro por la promoción de la 2.ª funda. */
   promoCents: number;
+  /** Protector de pantalla de regalo (3 fundas). */
+  giftCents: number;
   /** Total de productos (sin envío). */
   totalCents: number;
   /** Número de fundas en el carrito. */
@@ -139,12 +141,14 @@ export function cartTotals(items: CartItem[], codePercent = 0): CartTotals {
     unitCents: applyPercentDiscount(toCents(i.price.amount), codePercent),
     quantity: i.quantity,
     isCase: isCaseItem(i),
+    isGift: isScreenProtector(i.product?.node?.tags, i.product?.node?.title),
   }));
   const promo = promoTotals(lines);
   return {
     subtotalCents,
     codeDiscountCents: subtotalCents - promo.originalCents,
     promoCents: promo.promoCents,
+    giftCents: promo.giftCents,
     totalCents: promo.totalCents,
     caseCount: promo.caseCount,
   };

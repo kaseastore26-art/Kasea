@@ -29,6 +29,22 @@ export const MULTI_CASE_DISCOUNT_PERCENT: number = 10;
 /** ¿Está activa la promoción de la 2.ª funda? */
 export const MULTI_CASE_PROMO_ON = MULTI_CASE_DISCOUNT_PERCENT > 0;
 
+/**
+ * Regalo por volumen: con este número de fundas (o más), UN protector de
+ * pantalla va gratis. 0 = regalo APAGADO.
+ */
+export const GIFT_MIN_CASES: number = 3;
+
+/** Atributo con el que se marca en el carrito el protector añadido como regalo. */
+export const GIFT_ATTR_KEY = "Regalo";
+export const GIFT_ATTR_VALUE = "3 fundas";
+
+/** ¿Es el protector de PANTALLA (el del regalo)? No vale el de cámara. */
+export function isScreenProtector(tags?: string[] | null, title?: string | null): boolean {
+  const t = (tags ?? []).map((x) => String(x).trim().toLowerCase());
+  return t.includes("protectores") && String(title ?? "").toLowerCase().includes("pantalla");
+}
+
 /** Etiquetas de accesorios: un producto con alguna de ellas NO es una funda. */
 export const ACCESSORY_TAGS = ["accesorios", "colgantes", "protectores", "cargadores", "otros", "anillos", "airpods"];
 
@@ -43,6 +59,8 @@ export interface PromoLine {
   unitCents: number;
   quantity: number;
   isCase: boolean;
+  /** Protector de pantalla: puede ir gratis con GIFT_MIN_CASES fundas. */
+  isGift?: boolean;
 }
 
 /**
@@ -51,8 +69,16 @@ export interface PromoLine {
  * entera y, de las demás, la más barata con el descuento. El resto de fundas
  * (3.ª y siguientes) y los accesorios, a precio completo.
  */
-export function splitMultiCaseDiscount(lines: PromoLine[]): Array<{ fullQty: number; discountedQty: number }> {
-  const result = lines.map((l) => ({ fullQty: l.quantity, discountedQty: 0 }));
+export function splitMultiCaseDiscount(
+  lines: PromoLine[],
+): Array<{ fullQty: number; discountedQty: number; freeQty: number }> {
+  const result = lines.map((l) => ({ fullQty: l.quantity, discountedQty: 0, freeQty: 0 }));
+  // Regalo: con GIFT_MIN_CASES fundas o más, UNA unidad de protector de pantalla gratis.
+  const caseUnits = lines.reduce((n, l) => n + (l.isCase ? Math.max(0, l.quantity) : 0), 0);
+  if (GIFT_MIN_CASES > 0 && caseUnits >= GIFT_MIN_CASES) {
+    const giftIndex = lines.findIndex((l) => l.isGift && !l.isCase && l.quantity > 0);
+    if (giftIndex !== -1) result[giftIndex] = { fullQty: lines[giftIndex].quantity - 1, discountedQty: 0, freeQty: 1 };
+  }
   if (!MULTI_CASE_PROMO_ON) return result;
   let fullIndex = -1;
   lines.forEach((l, i) => {
@@ -68,25 +94,34 @@ export function splitMultiCaseDiscount(lines: PromoLine[]): Array<{ fullQty: num
     if (discIndex === -1 || l.unitCents < lines[discIndex].unitCents) discIndex = i;
   });
   if (discIndex !== -1) {
-    result[discIndex] = { fullQty: lines[discIndex].quantity - 1, discountedQty: 1 };
+    result[discIndex] = { fullQty: lines[discIndex].quantity - 1, discountedQty: 1, freeQty: 0 };
   }
   return result;
 }
 
 /** Total en céntimos de una lista de líneas, con la promoción de fundas aplicada. */
-export function promoTotals(lines: PromoLine[]): { originalCents: number; totalCents: number; promoCents: number; caseCount: number } {
+export function promoTotals(lines: PromoLine[]): {
+  originalCents: number;
+  totalCents: number;
+  promoCents: number;
+  giftCents: number;
+  caseCount: number;
+} {
   const split = splitMultiCaseDiscount(lines);
   let originalCents = 0;
   let totalCents = 0;
   let caseCount = 0;
+  let giftCents = 0;
   lines.forEach((l, i) => {
     originalCents += l.unitCents * l.quantity;
+    giftCents += l.unitCents * split[i].freeQty;
     totalCents +=
       l.unitCents * split[i].fullQty +
       applyPercentDiscount(l.unitCents, MULTI_CASE_DISCOUNT_PERCENT) * split[i].discountedQty;
     if (l.isCase) caseCount += l.quantity;
   });
-  return { originalCents, totalCents, promoCents: originalCents - totalCents, caseCount };
+  // promoCents = solo la 2.ª funda; giftCents = el protector de regalo.
+  return { originalCents, totalCents, promoCents: originalCents - totalCents - giftCents, giftCents, caseCount };
 }
 
 /** Envío a Islas Baleares (códigos postales 07xxx). */

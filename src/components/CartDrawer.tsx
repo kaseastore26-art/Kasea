@@ -4,10 +4,11 @@ import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from "@/co
 import { ShoppingBag, Minus, Plus, Trash2, Loader2, Lock } from "lucide-react";
 import { useNavigate } from "@tanstack/react-router";
 import { cartTotals, useCartStore } from "@/lib/cart";
-import { MULTI_CASE_DISCOUNT_PERCENT, MULTI_CASE_PROMO_ON } from "@/lib/pricing";
+import { MULTI_CASE_DISCOUNT_PERCENT } from "@/lib/pricing";
 import { formatPrice } from "@/lib/shopify";
 import { useDirectCheckout } from "@/lib/direct-checkout";
 import { CartSuggestions } from "@/components/CartSuggestions";
+import { DeliveryCountdown, GiftProtector, RewardsProgress, useGiftAutoRemove } from "@/components/CartRewards";
 
 export function CartDrawer() {
   const { items, isOpen, setOpen, updateQuantity, removeItem } = useCartStore();
@@ -19,6 +20,7 @@ export function CartDrawer() {
   const totals = cartTotals(items);
   const subtotal = totals.subtotalCents / 100;
   const total = totals.totalCents / 100;
+  useGiftAutoRemove(items, totals.caseCount);
 
   // "Finalizar compra": directo a la pantalla de pago de Stripe (envío a domicilio).
   const { go: payNow, loading: paying } = useDirectCheckout();
@@ -63,6 +65,11 @@ export function CartDrawer() {
           ) : (
             <>
               <div className="flex-1 overflow-y-auto px-6 py-4">
+                <div className="mb-5 space-y-3">
+                  <DeliveryCountdown />
+                  <RewardsProgress caseCount={totals.caseCount} />
+                  <GiftProtector items={items} caseCount={totals.caseCount} />
+                </div>
                 <div className="space-y-6">
                   {items.map((item) => {
                     const img = item.product.node.images?.edges?.[0]?.node;
@@ -128,11 +135,6 @@ export function CartDrawer() {
                 <CartSuggestions />
               </div>
               <div className="flex-shrink-0 space-y-3 px-6 py-5 border-t bg-ivory">
-                {MULTI_CASE_PROMO_ON && totals.caseCount === 1 && (
-                  <p className="rounded-md border border-gold/50 bg-secondary/40 px-3 py-2 text-xs text-espresso">
-                    ✦ Añade otra funda: <strong>la 2.ª con −{MULTI_CASE_DISCOUNT_PERCENT} %</strong>.
-                  </p>
-                )}
                 <div className="flex justify-between items-baseline text-sm">
                   <span className="text-muted-foreground">Subtotal</span>
                   <span className="tabular-nums">{formatPrice(subtotal, currency)}</span>
@@ -141,6 +143,12 @@ export function CartDrawer() {
                   <div className="flex justify-between items-baseline text-sm text-espresso">
                     <span>2.ª funda (−{MULTI_CASE_DISCOUNT_PERCENT} %)</span>
                     <span className="tabular-nums">−{formatPrice(totals.promoCents / 100, currency)}</span>
+                  </div>
+                )}
+                {totals.giftCents > 0 && (
+                  <div className="flex justify-between items-baseline text-sm text-espresso">
+                    <span>Protector de regalo</span>
+                    <span className="tabular-nums">−{formatPrice(totals.giftCents / 100, currency)}</span>
                   </div>
                 )}
                 <div className="flex justify-between items-baseline pt-2 border-t">

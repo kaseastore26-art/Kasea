@@ -58,11 +58,15 @@ import {
   isMagSafeAttrs,
   magsafeExtraCents,
   splitMultiCaseDiscount,
+  GIFT_MIN_CASES,
+  isScreenProtector,
   type ShippingSettings,
 } from "@/lib/pricing";
 
 /** Texto de la promoción que aparece en el pago y en el pedido. */
 const PROMO_LABEL = `Promoción 2.ª funda (−${MULTI_CASE_DISCOUNT_PERCENT} %)`;
+/** Coletilla del protector de pantalla de regalo (3 fundas). */
+const GIFT_SUFFIX = ` · Regalo por ${GIFT_MIN_CASES} fundas`;
 /** Coletilla del nombre de las fundas con la promoción (se ve en el pedido y los correos). */
 const PROMO_SUFFIX = ` · 2.ª funda −${MULTI_CASE_DISCOUNT_PERCENT} %`;
 
@@ -304,7 +308,12 @@ export const createCheckoutSession = createServerFn({ method: "POST" })
       if (stockError) return { error: stockError };
     }
     const split = splitMultiCaseDiscount(
-      lines.map((l) => ({ unitCents: l.unitCents, quantity: l.item.quantity, isCase: l.isCase })),
+      lines.map((l) => ({
+        unitCents: l.unitCents,
+        quantity: l.item.quantity,
+        isCase: l.isCase,
+        isGift: isScreenProtector(l.v.products?.tags, l.v.products?.title),
+      })),
     );
 
     const lineItems: unknown[] = [];
@@ -315,7 +324,7 @@ export const createCheckoutSession = createServerFn({ method: "POST" })
     lines.forEach(({ item, v, unitCents, isCase }, idx) => {
       const products = v.products!;
       const promoUnit = applyPercentDiscount(unitCents, MULTI_CASE_DISCOUNT_PERCENT);
-      const { fullQty, discountedQty } = split[idx];
+      const { fullQty, discountedQty, freeQty } = split[idx];
       subtotal += unitCents * fullQty + promoUnit * discountedQty;
       codeSubtotal += unitCents * item.quantity;
       originalSubtotal += lineBaseCents(v, item) * item.quantity;
@@ -347,16 +356,18 @@ export const createCheckoutSession = createServerFn({ method: "POST" })
         ...(item.customDesignId ? { custom_design_id: item.customDesignId } : {}),
         ...(attrsMeta ? { attrs: attrsMeta } : {}),
       };
-      const pushLine = (quantity: number, unit: number, promo: boolean) => {
+      const pushLine = (quantity: number, unit: number, promo: boolean, gift = false) => {
         if (quantity <= 0) return;
-        const description = [attrText, discountText, promo ? PROMO_LABEL : ""].filter(Boolean).join(" · ");
+        const description = [attrText, gift ? "" : discountText, promo ? PROMO_LABEL : "", gift ? `Regalo por comprar ${GIFT_MIN_CASES} fundas` : ""]
+          .filter(Boolean)
+          .join(" · ");
         lineItems.push({
           quantity,
           price_data: {
             currency: (v.currency || "eur").toLowerCase(),
             unit_amount: unit,
             product_data: {
-              name: promo ? `${name}${PROMO_SUFFIX}` : name,
+              name: gift ? `${name}${GIFT_SUFFIX}` : promo ? `${name}${PROMO_SUFFIX}` : name,
               ...(description ? { description } : {}),
               ...(img ? { images: [img] } : {}),
               metadata,
@@ -366,6 +377,7 @@ export const createCheckoutSession = createServerFn({ method: "POST" })
       };
       pushLine(fullQty, unitCents, false);
       pushLine(discountedQty, promoUnit, true);
+      pushLine(freeQty, 0, false, true);
     });
 
     // 2) Envío (con las tarifas del admin; gratis si el pedido lleva una funda).
@@ -544,7 +556,12 @@ export const createCashPickupOrder = createServerFn({ method: "POST" })
       if (stockError) return { error: stockError };
     }
     const split = splitMultiCaseDiscount(
-      lines.map((l) => ({ unitCents: l.unitCents, quantity: l.item.quantity, isCase: l.isCase })),
+      lines.map((l) => ({
+        unitCents: l.unitCents,
+        quantity: l.item.quantity,
+        isCase: l.isCase,
+        isGift: isScreenProtector(l.v.products?.tags, l.v.products?.title),
+      })),
     );
 
     let subtotal = 0;
@@ -554,7 +571,7 @@ export const createCashPickupOrder = createServerFn({ method: "POST" })
     lines.forEach(({ item, v, unitCents }, idx) => {
       const products = v.products!;
       const promoUnit = applyPercentDiscount(unitCents, MULTI_CASE_DISCOUNT_PERCENT);
-      const { fullQty, discountedQty } = split[idx];
+      const { fullQty, discountedQty, freeQty } = split[idx];
       subtotal += unitCents * fullQty + promoUnit * discountedQty;
       codeSubtotal += unitCents * item.quantity;
       originalSubtotal += lineBaseCents(v, item) * item.quantity;
@@ -569,6 +586,8 @@ export const createCashPickupOrder = createServerFn({ method: "POST" })
       if (fullQty > 0) rpcItems.push({ ...base, title: name, unit_price_cents: unitCents, quantity: fullQty });
       if (discountedQty > 0)
         rpcItems.push({ ...base, title: `${name}${PROMO_SUFFIX}`, unit_price_cents: promoUnit, quantity: discountedQty });
+      if (freeQty > 0)
+        rpcItems.push({ ...base, title: `${name}${GIFT_SUFFIX}`, unit_price_cents: 0, quantity: freeQty });
     });
 
     const discountNote = discount

@@ -352,8 +352,8 @@ if (typeof fbq === "function") {
   }, [overrides, p.images.edges]);
 
   return (
-    <div className="container-luxe py-8 md:py-16">
-      <nav className="text-xs tracking-widest uppercase text-muted-foreground mb-6">
+    <div className="container-luxe py-6 md:py-8">
+      <nav className="text-xs tracking-widest uppercase text-muted-foreground mb-4 md:mb-6">
         <Link to="/" className="hover:text-espresso">Inicio</Link>
         <span className="mx-2">/</span>
         <Link to="/tienda" className="hover:text-espresso">Tienda</Link>
@@ -361,7 +361,7 @@ if (typeof fbq === "function") {
         <span className="text-espresso">{p.title}</span>
       </nav>
 
-      <div className="grid md:grid-cols-2 gap-10 lg:gap-16">
+      <div className="grid md:grid-cols-2 gap-8 lg:gap-14">
         <ProductGallery
           key={p.id}
           images={images.map((im: { node: { url: string; altText?: string | null } }) => ({
@@ -373,13 +373,13 @@ if (typeof fbq === "function") {
         />
 
 
-        <div className="md:sticky md:top-28 md:self-start">
+        <div className="md:sticky md:top-24 md:self-start">
           
           <div className="flex items-start justify-between gap-4">
-            <h1 className="font-display text-4xl md:text-5xl leading-tight">{p.title}</h1>
+            <h1 className="font-display text-3xl md:text-4xl leading-tight">{p.title}</h1>
             <FavoriteButton product={product} className="mt-1 h-11 w-11 flex-shrink-0" />
           </div>
-          <p className="mt-4 text-2xl font-display">
+          <p className="mt-3 text-2xl font-display">
             {variant && formatPrice(displayAmount, variant.price.currencyCode)}
           </p>
           <p className="mt-2 text-xs uppercase tracking-[0.18em] text-gold">
@@ -634,7 +634,9 @@ function ProductGallery({
   }, [index, current, onChange]);
 
   return (
-    <div>
+    // En ordenador la foto se limita para que quepa entera en la pantalla
+    // (4:5 → ancho = alto × 0,8), con el precio y el botón a la vista.
+    <div className="w-full md:mx-auto md:max-w-[min(100%,calc((100svh-17rem)*0.8))]">
       <div
         className="relative aspect-[4/5] bg-white overflow-hidden rounded-xl select-none"
         onTouchStart={(e) => {

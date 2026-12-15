@@ -84,7 +84,7 @@ export function SiteHeader() {
         hideOnScroll ? "-translate-y-full" : "translate-y-0"
       }`}
     >
-      <div className="container-luxe relative flex min-h-[6rem] items-center justify-between gap-4 py-3 md:min-h-[6.5rem] md:py-4">
+      <div className="container-luxe relative flex min-h-[4.5rem] items-center justify-between gap-4 py-2 md:min-h-[4.75rem] md:py-2">
         <div className="flex items-center gap-2 md:hidden">
           <Button variant="ghost" size="icon" onClick={() => setOpen(!open)} aria-label="Abrir menú">
             {open ? <X className="h-5 w-5" strokeWidth={1.5} /> : <Menu className="h-5 w-5" strokeWidth={1.5} />}
@@ -96,7 +96,7 @@ export function SiteHeader() {
           <BrandLogo
             priority
             className="pointer-events-auto inline-flex items-center justify-center animate-float"
-            imageClassName="h-[5.5rem] w-auto max-w-[15rem] object-contain sm:h-[6.75rem] sm:max-w-[16rem] md:h-24 md:max-w-[14rem] lg:h-28 lg:max-w-[16rem]"
+            imageClassName="h-[4.25rem] w-auto max-w-[12rem] object-contain sm:h-[4.5rem] sm:max-w-[13rem] md:h-16 md:max-w-[12rem] lg:h-[4.5rem] lg:max-w-[13rem]"
           />
         </div>
 

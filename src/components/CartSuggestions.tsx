@@ -173,11 +173,10 @@ function PackSuggestions({
   if (!stockByType) return null;
 
   // Unidades que quedan de un modelo (de este tipo), descontando las del carrito.
-  const stockMap = (magsafe ? stockByType.magsafe : stockByType.normal) ?? {};
-  const available = (m: string) =>
-    Number(stockMap[m] ?? 0) -
+  const available = (m: string, ms: boolean) =>
+    Number(((ms ? stockByType.magsafe : stockByType.normal) ?? {})[m] ?? 0) -
     items
-      .filter((i) => isCaseItem(i) && attr(i, "Modelo") === m && isMagSafeAttrs(i.attributes) === magsafe)
+      .filter((i) => isCaseItem(i) && attr(i, "Modelo") === m && isMagSafeAttrs(i.attributes) === ms)
       .reduce((n, i) => n + i.quantity, 0);
 
   const models = PHONE_MODELS["iPhone"].includes(cartModel)
@@ -194,7 +193,6 @@ function PackSuggestions({
   const showSecondPrice = MULTI_CASE_PROMO_ON && caseCount === 1;
   const subtitle = [
     showSecondPrice ? `La 2.ª funda con −${MULTI_CASE_DISCOUNT_PERCENT} %` : "",
-    magsafe ? "MagSafe" : "",
   ]
     .filter(Boolean)
     .join(" · ");
@@ -215,7 +213,8 @@ function PackSuggestions({
             defaultModel={cartModel}
             models={models}
             available={available}
-            magsafe={magsafe}
+            defaultMagsafe={magsafe}
+            cartUnitCents={Math.round(parseFloat(modelCase.price.amount) * 100)}
             showSecondPrice={showSecondPrice}
           />
         ))}
@@ -229,27 +228,35 @@ function PackRow({
   defaultModel,
   models,
   available,
-  magsafe,
+  defaultMagsafe,
+  cartUnitCents,
   showSecondPrice,
 }: {
   product: ShopifyProduct;
   defaultModel: string;
   models: string[];
-  available: (model: string) => number;
-  magsafe: boolean;
+  available: (model: string, magsafe: boolean) => number;
+  defaultMagsafe: boolean;
+  /** Precio de la funda que ya está en el carrito (para calcular la 2.ª). */
+  cartUnitCents: number;
   showSecondPrice: boolean;
 }) {
   const addItem = useCartStore((s) => s.addItem);
   const [added, setAdded] = useState(false);
   // Cada funda con su propio modelo: por defecto, el de la funda del carrito.
   const [model, setModel] = useState(defaultModel);
+  // Normal o MagSafe: por defecto, el mismo tipo que la funda del carrito.
+  const [magsafe, setMagsafe] = useState(defaultMagsafe);
   const variant = product.node.variants.edges[0]?.node;
   if (!variant) return null;
 
-  const soldOut = available(model) <= 0;
+  const soldOut = available(model, magsafe) <= 0;
   const amount = addCentsToAmount(variant.price.amount, magsafe ? MAGSAFE_EXTRA_CENTS : 0);
   const unitCents = Math.round(parseFloat(amount) * 100);
-  const secondCents = applyPercentDiscount(unitCents, MULTI_CASE_DISCOUNT_PERCENT);
+  // El descuento de la 2.ª funda se aplica a la más barata de las dos: lo que
+  // se ahorra se muestra en el precio de esta funda.
+  const cheaper = Math.min(unitCents, cartUnitCents || unitCents);
+  const secondCents = unitCents - (cheaper - applyPercentDiscount(cheaper, MULTI_CASE_DISCOUNT_PERCENT));
   const img = product.node.images.edges[0]?.node;
 
   function add() {
@@ -278,7 +285,9 @@ function PackRow({
         contents: [{ id: variant.id, quantity: 1 }],
       });
     }
-    toast.success("Funda añadida", { description: `${product.node.title} · ${model}` });
+    toast.success("Funda añadida", {
+      description: `${product.node.title} · ${model}${magsafe ? " · MagSafe" : ""}`,
+    });
     setAdded(true);
     setTimeout(() => setAdded(false), 2000);
   }
@@ -298,18 +307,29 @@ function PackRow({
         ) : (
           <p className="text-sm tabular-nums text-muted-foreground">{formatPrice(amount, variant.price.currencyCode)}</p>
         )}
-        <select
-          value={model}
-          onChange={(e) => setModel(e.target.value)}
-          className="mt-1.5 w-full max-w-[11rem] rounded-lg border border-border bg-white px-2 py-1 text-xs"
-          aria-label={`Modelo de iPhone para ${product.node.title}`}
-        >
-          {models.map((m) => (
-            <option key={m} value={m}>
-              {m}
-            </option>
-          ))}
-        </select>
+        <div className="mt-1.5 flex gap-1.5">
+          <select
+            value={model}
+            onChange={(e) => setModel(e.target.value)}
+            className="min-w-0 flex-1 rounded-lg border border-border bg-white px-2 py-1 text-xs"
+            aria-label={`Modelo de iPhone para ${product.node.title}`}
+          >
+            {models.map((m) => (
+              <option key={m} value={m}>
+                {m}
+              </option>
+            ))}
+          </select>
+          <select
+            value={magsafe ? "magsafe" : "normal"}
+            onChange={(e) => setMagsafe(e.target.value === "magsafe")}
+            className="w-[5.5rem] flex-shrink-0 rounded-lg border border-border bg-white px-2 py-1 text-xs"
+            aria-label={`Tipo de funda para ${product.node.title}`}
+          >
+            <option value="normal">Normal</option>
+            <option value="magsafe">MagSafe</option>
+          </select>
+        </div>
       </div>
       <button
         type="button"
