@@ -16,8 +16,8 @@ export const NO_SHIP_DAYS = ["12-24", "12-25", "12-31", "01-01", "01-06"];
 /** Días laborables que tarda la mensajería (mínimo y máximo). */
 export const TRANSIT_MIN_DAYS = 1;
 export const TRANSIT_MAX_DAYS = 2;
-/** Mostrar la cuenta atrás en el carrito. */
-export const DELIVERY_COUNTDOWN_ON = true;
+/** Mostrar la cuenta atrás en el carrito (apagada; pon true para volver a mostrarla). */
+export const DELIVERY_COUNTDOWN_ON = false;
 
 type Ymd = { y: number; m: number; d: number };
 
