@@ -62,7 +62,7 @@ import {
 } from "@/lib/pricing";
 
 /** Texto de la promoción que aparece en el pago y en el pedido. */
-const PROMO_LABEL = `Promoción 2.ª funda y siguientes (−${MULTI_CASE_DISCOUNT_PERCENT} %)`;
+const PROMO_LABEL = `Promoción 2.ª funda (−${MULTI_CASE_DISCOUNT_PERCENT} %)`;
 /** Coletilla del nombre de las fundas con la promoción (se ve en el pedido y los correos). */
 const PROMO_SUFFIX = ` · 2.ª funda −${MULTI_CASE_DISCOUNT_PERCENT} %`;
 

@@ -14,16 +14,17 @@ export const HOME_DELIVERY_LABEL = "Envío a domicilio · 24/48 h";
 // ---------------------------------------------------------------------------
 // Promoción de fundas
 //   - Si el pedido lleva al menos UNA funda, el envío es gratis.
-//   - A partir de la SEGUNDA funda, cada funda tiene un 25 % de descuento
-//     (la funda más cara se cobra entera; el resto, con el descuento).
+//   - La SEGUNDA funda tiene un descuento (MULTI_CASE_DISCOUNT_PERCENT).
+//     Solo UNA funda lleva descuento: la más cara se cobra entera, la más
+//     barata de las demás con el descuento, y la 3.ª y siguientes a precio normal.
 //   - Los demás productos (accesorios) pagan envío si no van con una funda.
 // ---------------------------------------------------------------------------
 
 /**
- * Descuento (%) de la segunda funda y siguientes.
- * 0 = promoción APAGADA. Para Black Friday / Navidad, pon 25 y vuelve a subir la web.
+ * Descuento (%) de la segunda funda (solo una unidad por pedido).
+ * 0 = promoción APAGADA.
  */
-export const MULTI_CASE_DISCOUNT_PERCENT: number = 0;
+export const MULTI_CASE_DISCOUNT_PERCENT: number = 10;
 
 /** ¿Está activa la promoción de la 2.ª funda? */
 export const MULTI_CASE_PROMO_ON = MULTI_CASE_DISCOUNT_PERCENT > 0;
@@ -45,22 +46,31 @@ export interface PromoLine {
 }
 
 /**
- * Reparte cada línea en unidades a precio completo y unidades con el 25 %.
- * Solo UNA funda (la más cara) va a precio completo; el resto de fundas, con
- * descuento. Los accesorios siempre a precio completo.
+ * Reparte cada línea en unidades a precio completo y unidades con descuento.
+ * Solo UNA unidad lleva el descuento de la 2.ª funda: la funda más cara va
+ * entera y, de las demás, la más barata con el descuento. El resto de fundas
+ * (3.ª y siguientes) y los accesorios, a precio completo.
  */
 export function splitMultiCaseDiscount(lines: PromoLine[]): Array<{ fullQty: number; discountedQty: number }> {
+  const result = lines.map((l) => ({ fullQty: l.quantity, discountedQty: 0 }));
+  if (!MULTI_CASE_PROMO_ON) return result;
   let fullIndex = -1;
   lines.forEach((l, i) => {
     if (!l.isCase || l.quantity <= 0) return;
     if (fullIndex === -1 || l.unitCents > lines[fullIndex].unitCents) fullIndex = i;
   });
-  return lines.map((l, i) => {
-    // Promo apagada (0 %) o no es funda: todo a precio completo.
-    if (!l.isCase || !MULTI_CASE_PROMO_ON) return { fullQty: l.quantity, discountedQty: 0 };
-    const fullQty = i === fullIndex ? 1 : 0;
-    return { fullQty, discountedQty: Math.max(0, l.quantity - fullQty) };
+  if (fullIndex === -1) return result;
+  let discIndex = -1;
+  lines.forEach((l, i) => {
+    if (!l.isCase || l.quantity <= 0) return;
+    const remaining = i === fullIndex ? l.quantity - 1 : l.quantity;
+    if (remaining <= 0) return;
+    if (discIndex === -1 || l.unitCents < lines[discIndex].unitCents) discIndex = i;
   });
+  if (discIndex !== -1) {
+    result[discIndex] = { fullQty: lines[discIndex].quantity - 1, discountedQty: 1 };
+  }
+  return result;
 }
 
 /** Total en céntimos de una lista de líneas, con la promoción de fundas aplicada. */

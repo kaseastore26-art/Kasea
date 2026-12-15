@@ -65,7 +65,7 @@ export function CombineAccessories({
   );
 }
 
-function ComboRow({
+export function ComboRow({
   kind,
   image,
   base,

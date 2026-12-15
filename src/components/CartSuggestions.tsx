@@ -1,0 +1,255 @@
+// ============================================================================
+// Sugerencias dentro del carrito (para subir el ticket medio):
+//   1) "Combínalo con tu funda": anillo MagSafe y funda de AirPods con el mismo
+//      diseño que la funda del carrito (solo si en Admin tiene esas fotos).
+//   2) "Completa tu pack": fundas más vendidas, para el MISMO iPhone (y el
+//      mismo tipo, normal o MagSafe) que la funda del carrito. Se añaden con
+//      un toque, sin salir del carrito. Si ese modelo no tiene stock, no sale.
+// ============================================================================
+import { useState } from "react";
+import { useQuery } from "@tanstack/react-query";
+import { useServerFn } from "@tanstack/react-start";
+import { Plus, Check } from "lucide-react";
+import { toast } from "sonner";
+import { getBestSellingPublic, getProductByHandlePublic } from "@/lib/catalog.functions";
+import { getCaseStockByTypePublic } from "@/lib/case-stock.functions";
+import { isCaseItem, useCartStore, type CartItem } from "@/lib/cart";
+import { formatPrice, type ShopifyProduct } from "@/lib/shopify";
+import { AIRPODS_HANDLE, DESIGN_ATTR_KEY, RING_HANDLE } from "@/lib/combos";
+import { ComboRow } from "@/components/CombineAccessories";
+import {
+  CASE_TYPE_KEY,
+  MAGSAFE_EXTRA_CENTS,
+  MAGSAFE_VALUE,
+  MULTI_CASE_DISCOUNT_PERCENT,
+  MULTI_CASE_PROMO_ON,
+  addCentsToAmount,
+  applyPercentDiscount,
+  isCaseProduct,
+  isMagSafeAttrs,
+} from "@/lib/pricing";
+
+const PACK_SIZE = 4;
+
+function attr(item: CartItem, key: string): string | undefined {
+  return item.attributes?.find((a) => a.key === key)?.value;
+}
+
+export function CartSuggestions() {
+  const items = useCartStore((s) => s.items);
+  const cases = items.filter(isCaseItem);
+  if (cases.length === 0) return null;
+
+  // La funda más reciente del carrito (no personalizada) manda.
+  const designCase = [...cases].reverse().find(
+    (i) => !i.customDesignId && (i.product.node.ringImage || i.product.node.airpodsImage),
+  );
+  const modelCase = [...cases].reverse().find((i) => !!attr(i, "Modelo"));
+
+  return (
+    <div className="mt-8 space-y-8">
+      {designCase && <CombineInCart caseItem={designCase} items={items} />}
+      {modelCase && <PackSuggestions modelCase={modelCase} items={items} caseCount={cases.reduce((n, i) => n + i.quantity, 0)} />}
+    </div>
+  );
+}
+
+// ---------------------------------------------------------------------------
+// 1) Combínalo con tu funda
+// ---------------------------------------------------------------------------
+function CombineInCart({ caseItem, items }: { caseItem: CartItem; items: CartItem[] }) {
+  const node = caseItem.product.node;
+  const design = node.title;
+  const getFn = useServerFn(getProductByHandlePublic);
+  const { data: ringBase } = useQuery({
+    queryKey: ["combo-base", RING_HANDLE],
+    queryFn: () => getFn({ data: { handle: RING_HANDLE } }),
+    enabled: !!node.ringImage,
+    staleTime: 60_000,
+  });
+  const { data: airpodsBase } = useQuery({
+    queryKey: ["combo-base", AIRPODS_HANDLE],
+    queryFn: () => getFn({ data: { handle: AIRPODS_HANDLE } }),
+    enabled: !!node.airpodsImage,
+    staleTime: 60_000,
+  });
+
+  // Ya está en el carrito ese accesorio con este diseño → no se vuelve a sugerir.
+  const inCart = (base?: ShopifyProduct | null) => {
+    const vid = base?.node.variants.edges[0]?.node.id;
+    return !!vid && items.some((i) => i.variantId === vid && attr(i, DESIGN_ATTR_KEY) === design);
+  };
+
+  const rows: Array<{ kind: "ring" | "airpods"; image: string; base: ShopifyProduct }> = [];
+  if (node.ringImage && ringBase && !inCart(ringBase)) rows.push({ kind: "ring", image: node.ringImage, base: ringBase });
+  if (node.airpodsImage && airpodsBase && !inCart(airpodsBase))
+    rows.push({ kind: "airpods", image: node.airpodsImage, base: airpodsBase });
+  if (rows.length === 0) return null;
+
+  return (
+    <div className="rounded-2xl border border-[#f3c6d4] bg-[#fdf2f6] p-4">
+      <p className="font-display text-lg leading-tight">Combínalo con tu funda</p>
+      <p className="mb-3 text-xs text-muted-foreground">Con el mismo diseño: {design}</p>
+      <div className="space-y-2.5">
+        {rows.map((r) => (
+          <ComboRow
+            key={r.kind}
+            kind={r.kind}
+            image={r.image}
+            base={r.base}
+            design={design}
+            caseIsMagSafe={isMagSafeAttrs(caseItem.attributes)}
+          />
+        ))}
+      </div>
+    </div>
+  );
+}
+
+// ---------------------------------------------------------------------------
+// 2) Completa tu pack: fundas más vendidas para el mismo iPhone
+// ---------------------------------------------------------------------------
+function PackSuggestions({
+  modelCase,
+  items,
+  caseCount,
+}: {
+  modelCase: CartItem;
+  items: CartItem[];
+  caseCount: number;
+}) {
+  const model = attr(modelCase, "Modelo")!;
+  const magsafe = isMagSafeAttrs(modelCase.attributes);
+  const bestFn = useServerFn(getBestSellingPublic);
+  const stockFn = useServerFn(getCaseStockByTypePublic);
+
+  const { data: best = [] } = useQuery({
+    queryKey: ["best-selling"],
+    queryFn: () => bestFn() as Promise<ShopifyProduct[]>,
+    staleTime: 5 * 60_000,
+  });
+  const { data: stockByType } = useQuery({
+    queryKey: ["case-stock-by-type"],
+    queryFn: () => stockFn(),
+    staleTime: 30_000,
+  });
+
+  // Stock de ese modelo y tipo, menos las fundas de ese modelo que ya lleva.
+  const stock = Number((magsafe ? stockByType?.magsafe : stockByType?.normal)?.[model] ?? 0);
+  const alreadyInCart = items
+    .filter((i) => isCaseItem(i) && attr(i, "Modelo") === model && isMagSafeAttrs(i.attributes) === magsafe)
+    .reduce((n, i) => n + i.quantity, 0);
+  if (!stockByType || stock - alreadyInCart <= 0) return null;
+
+  const inCartIds = new Set(items.map((i) => i.product.node.id));
+  const picks = best
+    // El stock de las fundas va por modelo (ya comprobado arriba), no por diseño.
+    .filter((p) => isCaseProduct(p.node.tags) && !inCartIds.has(p.node.id) && p.node.variants.edges.length > 0)
+    .slice(0, PACK_SIZE);
+  if (picks.length === 0) return null;
+
+  const showSecondPrice = MULTI_CASE_PROMO_ON && caseCount === 1;
+
+  return (
+    <div>
+      <p className="eyebrow mb-1 text-center">Completa tu pack</p>
+      <p className="mb-3 text-center text-xs text-muted-foreground">
+        Para tu {model}
+        {magsafe ? " · MagSafe" : ""}
+        {showSecondPrice ? ` · la 2.ª funda con −${MULTI_CASE_DISCOUNT_PERCENT} %` : ""}
+      </p>
+      <div className="space-y-2.5">
+        {picks.map((p) => (
+          <PackRow key={p.node.id} product={p} model={model} magsafe={magsafe} showSecondPrice={showSecondPrice} />
+        ))}
+      </div>
+    </div>
+  );
+}
+
+function PackRow({
+  product,
+  model,
+  magsafe,
+  showSecondPrice,
+}: {
+  product: ShopifyProduct;
+  model: string;
+  magsafe: boolean;
+  showSecondPrice: boolean;
+}) {
+  const addItem = useCartStore((s) => s.addItem);
+  const [added, setAdded] = useState(false);
+  const variant = product.node.variants.edges[0]?.node;
+  if (!variant) return null;
+
+  const amount = addCentsToAmount(variant.price.amount, magsafe ? MAGSAFE_EXTRA_CENTS : 0);
+  const unitCents = Math.round(parseFloat(amount) * 100);
+  const secondCents = applyPercentDiscount(unitCents, MULTI_CASE_DISCOUNT_PERCENT);
+  const img = product.node.images.edges[0]?.node;
+
+  function add() {
+    if (!variant) return;
+    addItem({
+      product,
+      variantId: variant.id,
+      variantTitle: variant.title,
+      price: { ...variant.price, amount },
+      quantity: 1,
+      selectedOptions: variant.selectedOptions ?? [],
+      attributes: [
+        { key: "Marca", value: "iPhone" },
+        { key: "Modelo", value: model },
+        ...(magsafe ? [{ key: CASE_TYPE_KEY, value: MAGSAFE_VALUE }] : []),
+      ],
+    });
+    const fbq = (window as any).fbq;
+    if (typeof fbq === "function") {
+      fbq("track", "AddToCart", {
+        content_ids: [variant.id],
+        content_type: "product",
+        content_name: product.node.title,
+        value: Number(amount),
+        currency: variant.price.currencyCode,
+        contents: [{ id: variant.id, quantity: 1 }],
+      });
+    }
+    toast.success("Funda añadida", { description: `${product.node.title} · ${model}` });
+    setAdded(true);
+    setTimeout(() => setAdded(false), 2000);
+  }
+
+  return (
+    <div className="flex items-center gap-3 rounded-xl border border-border bg-white p-3">
+      <div className="h-20 w-16 flex-shrink-0 overflow-hidden rounded-lg bg-sand/40">
+        {img && <img src={img.url} alt={img.altText ?? product.node.title} className="h-full w-full object-cover" loading="lazy" />}
+      </div>
+      <div className="min-w-0 flex-1">
+        <p className="truncate font-medium leading-tight">{product.node.title}</p>
+        {showSecondPrice ? (
+          <p className="text-sm tabular-nums">
+            <span className="mr-1.5 text-muted-foreground line-through">{formatPrice(amount, variant.price.currencyCode)}</span>
+            <span className="font-semibold">{formatPrice(secondCents / 100, variant.price.currencyCode)}</span>
+          </p>
+        ) : (
+          <p className="text-sm tabular-nums text-muted-foreground">{formatPrice(amount, variant.price.currencyCode)}</p>
+        )}
+      </div>
+      <button
+        type="button"
+        onClick={add}
+        className="flex flex-shrink-0 items-center gap-1 rounded-full bg-black px-3.5 py-2 text-sm font-medium text-white"
+      >
+        {added ? (
+          <>
+            <Check className="h-4 w-4" /> Añadida
+          </>
+        ) : (
+          <>
+            <Plus className="h-4 w-4" /> Añadir
+          </>
+        )}
+      </button>
+    </div>
+  );
+}

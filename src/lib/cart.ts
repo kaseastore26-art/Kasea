@@ -112,7 +112,7 @@ export const useCartStore = create<CartStore>()(
 );
 
 // ---------------------------------------------------------------------------
-// Totales del carrito con la promoción de fundas (2.ª funda y siguientes −25 %)
+// Totales del carrito con la promoción de fundas (2.ª funda con descuento)
 // y, si lo hay, el código de descuento. Mismas reglas que el servidor.
 // ---------------------------------------------------------------------------
 export function isCaseItem(item: CartItem): boolean {

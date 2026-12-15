@@ -305,7 +305,7 @@ function CheckoutPage() {
       : `${formatPrice(settings.flatCents / 100, currency)} · Gratis si tu pedido lleva una funda`;
 
   // Avisos: sin funda → "añade una funda y el envío es gratis";
-  //         con 1 funda → "la 2.ª funda con −25 %".
+  //         con 1 funda → "la 2.ª funda con descuento".
   const showFreeShippingNudge = delivery === "delivery" && caseCount === 0 && shippingCents > 0 && !baleares;
   const showSecondCaseNudge = MULTI_CASE_PROMO_ON && caseCount === 1;
 
@@ -775,7 +775,7 @@ function CheckoutPage() {
               )}
               {promoCents > 0 && (
                 <div className="flex items-baseline justify-between text-espresso">
-                  <span>2.ª funda y siguientes (−{MULTI_CASE_DISCOUNT_PERCENT} %)</span>
+                  <span>2.ª funda (−{MULTI_CASE_DISCOUNT_PERCENT} %)</span>
                   <span className="tabular-nums">−{formatPrice(promoCents / 100, currency)}</span>
                 </div>
               )}

@@ -7,6 +7,7 @@ import { cartTotals, useCartStore } from "@/lib/cart";
 import { MULTI_CASE_DISCOUNT_PERCENT, MULTI_CASE_PROMO_ON } from "@/lib/pricing";
 import { formatPrice } from "@/lib/shopify";
 import { useDirectCheckout } from "@/lib/direct-checkout";
+import { CartSuggestions } from "@/components/CartSuggestions";
 
 export function CartDrawer() {
   const { items, isOpen, setOpen, updateQuantity, removeItem } = useCartStore();
@@ -124,11 +125,12 @@ export function CartDrawer() {
                   })}
 
                 </div>
+                <CartSuggestions />
               </div>
               <div className="flex-shrink-0 space-y-3 px-6 py-5 border-t bg-ivory">
                 {MULTI_CASE_PROMO_ON && totals.caseCount === 1 && (
                   <p className="rounded-md border border-gold/50 bg-secondary/40 px-3 py-2 text-xs text-espresso">
-                    ✦ Añade otra funda y llévatela con un <strong>{MULTI_CASE_DISCOUNT_PERCENT} % de descuento</strong>.
+                    ✦ Añade otra funda: <strong>la 2.ª con −{MULTI_CASE_DISCOUNT_PERCENT} %</strong>.
                   </p>
                 )}
                 <div className="flex justify-between items-baseline text-sm">
@@ -137,7 +139,7 @@ export function CartDrawer() {
                 </div>
                 {totals.promoCents > 0 && (
                   <div className="flex justify-between items-baseline text-sm text-espresso">
-                    <span>2.ª funda y siguientes (−{MULTI_CASE_DISCOUNT_PERCENT} %)</span>
+                    <span>2.ª funda (−{MULTI_CASE_DISCOUNT_PERCENT} %)</span>
                     <span className="tabular-nums">−{formatPrice(totals.promoCents / 100, currency)}</span>
                   </div>
                 )}
