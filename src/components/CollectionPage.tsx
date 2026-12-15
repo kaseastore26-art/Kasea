@@ -24,7 +24,8 @@ interface Props {
 function ProductCard({ product, collectionHandle }: { product: ShopifyProduct; collectionHandle: string }) {
   const p = product.node;
   const img = p.images.edges[0]?.node;
-  const second = p.images.edges[1]?.node;
+  // En las cuadrículas se ve siempre la foto principal (las demás, en la ficha).
+  const second = undefined as { url: string; altText?: string | null } | undefined;
 
   return (
     <div className="group relative flex flex-col">

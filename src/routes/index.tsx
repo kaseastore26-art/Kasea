@@ -469,7 +469,6 @@ function HomepageCarousel() {
 function ProductCard({ product }: { product: ShopifyProduct }) {
   const p = product.node;
   const img = p.images.edges[0]?.node;
-  const secondImg = p.images.edges[1]?.node;
 
   return (
     <Link to="/product/$handle" params={{ handle: p.handle }} className="group block">
@@ -479,18 +478,8 @@ function ProductCard({ product }: { product: ShopifyProduct }) {
             src={img.url}
             alt={img.altText ?? p.title}
             loading="lazy"
-            className="absolute inset-0 h-full w-full object-contain p-3 transition-opacity duration-700 group-hover:opacity-0 md:p-5"
+            className="absolute inset-0 h-full w-full object-contain p-3 transition-transform duration-700 group-hover:scale-105 md:p-5"
           />
-        )}
-        {secondImg ? (
-          <img
-            src={secondImg.url}
-            alt={secondImg.altText ?? p.title}
-            loading="lazy"
-            className="absolute inset-0 h-full w-full object-contain p-3 md:p-5"
-          />
-        ) : (
-          <div className="absolute inset-0 bg-gradient-to-br from-sand/50 to-accent/40" />
         )}
       </div>
       <div className="flex items-baseline justify-between gap-3">
