@@ -2,8 +2,8 @@ import { createFileRoute, Link, notFound, useNavigate } from "@tanstack/react-ro
 import { useDirectCheckout } from "@/lib/direct-checkout";
 import { useQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
-import { useEffect, useMemo, useState } from "react";
-import { ArrowLeft, Shield, Truck, RotateCcw, Loader2 } from "lucide-react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { ArrowLeft, Shield, Truck, RotateCcw, Loader2, ChevronLeft, ChevronRight } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { formatPrice, isVariantAvailable, variantStockLabel, type ShopifyProduct } from "@/lib/shopify";
@@ -362,15 +362,15 @@ if (typeof fbq === "function") {
       </nav>
 
       <div className="grid md:grid-cols-2 gap-10 lg:gap-16">
-        <div className="aspect-[4/5] bg-white overflow-hidden rounded-xl">
-          {images[selectedImgIdx] && (
-            <img
-              src={images[selectedImgIdx].node.url}
-              alt={images[selectedImgIdx].node.altText ?? p.title}
-              className="w-full h-full object-contain p-4 md:p-6"
-            />
-          )}
-        </div>
+        <ProductGallery
+          key={p.id}
+          images={images.map((im: { node: { url: string; altText?: string | null } }) => ({
+            url: im.node.url,
+            alt: im.node.altText ?? p.title,
+          }))}
+          index={selectedImgIdx}
+          onChange={setSelectedImgIdx}
+        />
 
 
         <div className="md:sticky md:top-28 md:self-start">
@@ -603,6 +603,100 @@ if (typeof fbq === "function") {
             })}
           </div>
         </section>
+      )}
+    </div>
+  );
+}
+
+// ---------------------------------------------------------------------------
+// Galería de fotos: foto grande con contador "2/4", flechas (ordenador),
+// deslizar con el dedo (móvil) y miniaturas debajo. Con 1 foto, se ve como antes.
+// ---------------------------------------------------------------------------
+function ProductGallery({
+  images,
+  index,
+  onChange,
+}: {
+  images: Array<{ url: string; alt: string }>;
+  index: number;
+  onChange: (i: number) => void;
+}) {
+  const touchX = useRef<number | null>(null);
+  const total = images.length;
+  const current = Math.min(index, Math.max(0, total - 1));
+  const go = (i: number) => {
+    if (total === 0) return;
+    onChange((i + total) % total);
+  };
+
+  useEffect(() => {
+    if (index !== current) onChange(current);
+  }, [index, current, onChange]);
+
+  return (
+    <div>
+      <div
+        className="relative aspect-[4/5] bg-white overflow-hidden rounded-xl select-none"
+        onTouchStart={(e) => {
+          touchX.current = e.touches[0]?.clientX ?? null;
+        }}
+        onTouchEnd={(e) => {
+          const start = touchX.current;
+          touchX.current = null;
+          const end = e.changedTouches[0]?.clientX;
+          if (start == null || end == null || total < 2) return;
+          const dx = end - start;
+          if (Math.abs(dx) > 40) go(current + (dx < 0 ? 1 : -1));
+        }}
+      >
+        {images[current] && (
+          <img
+            src={images[current].url}
+            alt={images[current].alt}
+            className="w-full h-full object-contain p-4 md:p-6"
+            draggable={false}
+          />
+        )}
+        {total > 1 && (
+          <>
+            <span className="absolute right-3 top-3 rounded-full bg-black/70 px-2.5 py-1 text-xs font-medium tabular-nums text-white">
+              {current + 1} / {total}
+            </span>
+            <button
+              type="button"
+              onClick={() => go(current - 1)}
+              className="absolute left-2 top-1/2 hidden -translate-y-1/2 rounded-full bg-white/90 p-2 shadow md:block"
+              aria-label="Foto anterior"
+            >
+              <ChevronLeft className="h-5 w-5" />
+            </button>
+            <button
+              type="button"
+              onClick={() => go(current + 1)}
+              className="absolute right-2 top-1/2 hidden -translate-y-1/2 rounded-full bg-white/90 p-2 shadow md:block"
+              aria-label="Foto siguiente"
+            >
+              <ChevronRight className="h-5 w-5" />
+            </button>
+          </>
+        )}
+      </div>
+      {total > 1 && (
+        <div className="mt-3 flex gap-2 overflow-x-auto pb-1">
+          {images.map((im, i) => (
+            <button
+              key={im.url + i}
+              type="button"
+              onClick={() => go(i)}
+              className={`h-20 w-16 flex-shrink-0 overflow-hidden rounded-lg border-2 bg-white transition ${
+                i === current ? "border-espresso" : "border-transparent opacity-70 hover:opacity-100"
+              }`}
+              aria-label={`Ver foto ${i + 1}`}
+            >
+              <img src={im.url} alt="" className="h-full w-full object-contain" loading="lazy" />
+            </button>
+          ))}
+        </div>
       )}
     </div>
   );

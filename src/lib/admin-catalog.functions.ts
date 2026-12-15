@@ -43,6 +43,8 @@ export interface AdminProduct {
   priceCents: number;
   stock: number;
   imageUrl: string;
+  /** Fotos de la galería además de la principal (en orden). */
+  extraImages: string[];
   tags: string[];
   ringImageUrl: string;
   airpodsImageUrl: string;
@@ -61,7 +63,8 @@ export const listProductsAdmin = createServerFn({ method: "GET" })
     if (error) throw new Error(error.message);
     return ((data ?? []) as any[]).map((p): AdminProduct => {
       const variant = [...(p.product_variants ?? [])].sort((a, b) => a.position - b.position)[0];
-      const image = [...(p.product_images ?? [])].sort((a, b) => a.position - b.position)[0];
+      const sortedImages = [...(p.product_images ?? [])].sort((a, b) => a.position - b.position);
+      const image = sortedImages[0];
       return {
         id: p.id,
         handle: p.handle,
@@ -73,6 +76,7 @@ export const listProductsAdmin = createServerFn({ method: "GET" })
         priceCents: variant?.price_cents ?? 0,
         stock: variant?.stock ?? 0,
         imageUrl: image?.url ?? "",
+        extraImages: sortedImages.slice(1).map((i: { url: string }) => i.url).filter(Boolean),
         ringImageUrl: p.ring_image_url ?? "",
         airpodsImageUrl: p.airpods_image_url ?? "",
       };
@@ -87,6 +91,8 @@ const UpsertSchema = z.object({
   stock: z.number().int().nonnegative(),
   status: z.enum(["active", "draft", "archived"]).default("active"),
   imageUrl: z.string().default(""),
+  // Más fotos de la galería (después de la principal). undefined = no tocar.
+  extraImages: z.array(z.string()).max(20).optional(),
   tags: z.array(z.string()).default([]),
   // Fotos "Combínalo" (solo fundas). undefined = no tocar.
   ringImageUrl: z.string().optional(),
@@ -144,12 +150,22 @@ export const upsertProduct = createServerFn({ method: "POST" })
       if (error) throw new Error(error.message);
     }
 
-    // Imagen (una): reemplazar.
+    // Fotos: la principal (posición 0) y, detrás, las de la galería.
+    let extras = data.extraImages;
+    if (extras === undefined) {
+      const { data: existing } = await supabase
+        .from("product_images")
+        .select("url, position")
+        .eq("product_id", productId)
+        .order("position", { ascending: true });
+      extras = ((existing ?? []) as Array<{ url: string; position: number }>).slice(1).map((r) => r.url);
+    }
+    const urls = [data.imageUrl.trim(), ...extras.map((u) => u.trim())].filter(Boolean);
     await supabase.from("product_images").delete().eq("product_id", productId);
-    if (data.imageUrl.trim()) {
+    if (urls.length > 0) {
       const { error } = await supabase
         .from("product_images")
-        .insert({ product_id: productId, url: data.imageUrl.trim(), alt: data.title, position: 0 });
+        .insert(urls.map((url, i) => ({ product_id: productId, url, alt: data.title, position: i })));
       if (error) throw new Error(error.message);
     }
 

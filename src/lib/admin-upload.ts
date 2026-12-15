@@ -101,3 +101,17 @@ export async function pickFile(): Promise<File | null> {
     input.click();
   });
 }
+
+/** Igual que pickFile, pero deja elegir varias fotos a la vez. */
+export async function pickFiles(): Promise<File[]> {
+  return new Promise((resolve) => {
+    const input = document.createElement("input");
+    input.type = "file";
+    input.accept = "image/*";
+    input.multiple = true;
+    input.onchange = () => {
+      resolve(Array.from(input.files ?? []));
+    };
+    input.click();
+  });
+}

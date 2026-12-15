@@ -9,7 +9,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { formatPrice } from "@/lib/shopify";
-import { uploadImage, pickFile } from "@/lib/admin-upload";
+import { uploadImage, pickFile, pickFiles } from "@/lib/admin-upload";
 import { whitenBackground, equalizeSize } from "@/lib/product-image";
 import {
   listProductsAdmin,
@@ -49,6 +49,7 @@ interface FormState {
   stock: string;
   status: "active" | "draft" | "archived";
   imageUrl: string;
+  extraImages: string[];
   isCustom: boolean;
   ringImageUrl: string;
   airpodsImageUrl: string;
@@ -62,6 +63,7 @@ const EMPTY: FormState = {
   stock: "0",
   status: "active",
   imageUrl: "",
+  extraImages: [],
   isCustom: false,
   ringImageUrl: "",
   airpodsImageUrl: "",
@@ -106,6 +108,7 @@ function AdminProductos() {
       stock: String(p.stock),
       status: p.status as FormState["status"],
       imageUrl: p.imageUrl,
+      extraImages: p.extraImages ?? [],
       isCustom: p.isCustom,
       ringImageUrl: p.ringImageUrl ?? "",
       airpodsImageUrl: p.airpodsImageUrl ?? "",
@@ -128,6 +131,34 @@ function AdminProductos() {
     } finally {
       setUploading(false);
     }
+  }
+
+  async function handleExtraUpload() {
+    const files = await pickFiles();
+    if (files.length === 0) return;
+    setUploading(true);
+    try {
+      for (const file of files) {
+        const url = await uploadImage(file, "products");
+        setForm((f) => ({ ...f, extraImages: [...f.extraImages, url] }));
+      }
+    } catch (e) {
+      toast.error("No se pudo subir la imagen", {
+        description: e instanceof Error ? e.message : undefined,
+      });
+    } finally {
+      setUploading(false);
+    }
+  }
+
+  function moveExtra(index: number, dir: -1 | 1) {
+    setForm((f) => {
+      const arr = [...f.extraImages];
+      const j = index + dir;
+      if (j < 0 || j >= arr.length) return f;
+      [arr[index], arr[j]] = [arr[j], arr[index]];
+      return { ...f, extraImages: arr };
+    });
   }
 
   async function handleComboUpload(field: "ringImageUrl" | "airpodsImageUrl") {
@@ -165,6 +196,7 @@ function AdminProductos() {
           stock: parseInt(form.stock, 10) || 0,
           status: form.status,
           imageUrl: form.imageUrl,
+          extraImages: form.extraImages,
           tags: form.category ? [form.category] : [],
           ...(formIsCase
             ? { ringImageUrl: form.ringImageUrl, airpodsImageUrl: form.airpodsImageUrl }
@@ -594,6 +626,65 @@ function AdminProductos() {
                 value={form.imageUrl}
                 onChange={(e) => setForm({ ...form, imageUrl: e.target.value })}
               />
+            </div>
+
+            <div className="rounded-lg border border-dashed p-3">
+              <Label>Más fotos (galería)</Label>
+              <p className="mt-1 text-xs text-muted-foreground">
+                Salen en la ficha del producto, detrás de la principal: puesta en el móvil, detalle, por detrás…
+                Puedes elegir varias a la vez.
+              </p>
+              {form.extraImages.length > 0 && (
+                <div className="mt-3 grid grid-cols-3 gap-2 sm:grid-cols-4">
+                  {form.extraImages.map((url, i) => (
+                    <div key={url + i} className="overflow-hidden rounded border bg-secondary">
+                      <img src={url} alt="" className="aspect-square w-full object-cover" />
+                      <div className="flex items-center justify-between px-1 py-0.5">
+                        <button
+                          type="button"
+                          onClick={() => moveExtra(i, -1)}
+                          disabled={i === 0}
+                          className="p-1 disabled:opacity-30"
+                          aria-label="Mover antes"
+                        >
+                          <ArrowUp className="h-3.5 w-3.5 -rotate-90" />
+                        </button>
+                        <span className="text-[11px] text-muted-foreground">{i + 2}</span>
+                        <button
+                          type="button"
+                          onClick={() => moveExtra(i, 1)}
+                          disabled={i === form.extraImages.length - 1}
+                          className="p-1 disabled:opacity-30"
+                          aria-label="Mover después"
+                        >
+                          <ArrowDown className="h-3.5 w-3.5 -rotate-90" />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setForm((f) => ({ ...f, extraImages: f.extraImages.filter((_, k) => k !== i) }))
+                          }
+                          className="p-1 text-destructive"
+                          aria-label="Quitar foto"
+                        >
+                          <Trash2 className="h-3.5 w-3.5" />
+                        </button>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={handleExtraUpload}
+                disabled={uploading}
+                className="mt-3 gap-1"
+              >
+                {uploading ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Plus className="h-3.5 w-3.5" />}
+                Añadir foto
+              </Button>
             </div>
 
             {formIsCase && (
