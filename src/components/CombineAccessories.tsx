@@ -137,7 +137,7 @@ export function ComboRow({
           <select
             value={model}
             onChange={(e) => setModel(e.target.value)}
-            className="mt-1.5 w-full rounded-lg border border-border bg-white px-2 py-1.5 text-sm"
+            className="mt-1.5 w-full rounded-lg border border-border bg-white px-2 py-1.5 text-[16px] leading-tight md:text-sm"
             aria-label="Modelo de AirPods"
           >
             <option value="">Elige tu modelo</option>

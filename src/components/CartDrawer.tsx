@@ -134,11 +134,14 @@ export function CartDrawer() {
                 </div>
                 <CartSuggestions />
               </div>
-              <div className="flex-shrink-0 space-y-3 px-6 py-5 border-t bg-ivory">
-                <div className="flex justify-between items-baseline text-sm">
-                  <span className="text-muted-foreground">Subtotal</span>
-                  <span className="tabular-nums">{formatPrice(subtotal, currency)}</span>
-                </div>
+              <div className="flex-shrink-0 space-y-2.5 px-6 py-4 border-t bg-ivory">
+                {/* El subtotal solo sale cuando hay descuentos que explicar. */}
+                {(totals.promoCents > 0 || totals.giftCents > 0) && (
+                  <div className="flex justify-between items-baseline text-sm">
+                    <span className="text-muted-foreground">Subtotal</span>
+                    <span className="tabular-nums">{formatPrice(subtotal, currency)}</span>
+                  </div>
+                )}
                 {totals.promoCents > 0 && (
                   <div className="flex justify-between items-baseline text-sm text-espresso">
                     <span>2.ª funda (−{MULTI_CASE_DISCOUNT_PERCENT} %)</span>
@@ -151,15 +154,14 @@ export function CartDrawer() {
                     <span className="tabular-nums">−{formatPrice(totals.giftCents / 100, currency)}</span>
                   </div>
                 )}
-                <div className="flex justify-between items-baseline pt-2 border-t">
+                <div
+                  className={`flex justify-between items-baseline ${
+                    totals.promoCents > 0 || totals.giftCents > 0 ? "pt-2 border-t" : ""
+                  }`}
+                >
                   <span className="text-sm eyebrow">Total</span>
                   <span className="text-xl font-display tabular-nums">{formatPrice(total, currency)}</span>
                 </div>
-                <p className="text-xs text-muted-foreground">
-                  {totals.caseCount > 0
-                    ? "Envío gratis: tu pedido lleva una funda."
-                    : "Añade una funda y el envío es gratis."}
-                </p>
                 <Button
                   onClick={payNow}
                   disabled={paying}
@@ -169,7 +171,8 @@ export function CartDrawer() {
                   Finalizar compra · {formatPrice(total, currency)}
                 </Button>
                 <p className="text-center text-[11px] text-muted-foreground">
-                  Apple Pay, PayPal o tarjeta · envío a domicilio 24/48 h
+                  {totals.caseCount > 0 ? "Envío gratis 24/48 h" : "Envío a domicilio 24/48 h"} · Apple Pay, PayPal o
+                  tarjeta
                 </p>
                 <div className="flex items-center justify-center gap-4 text-xs text-muted-foreground">
                   <button

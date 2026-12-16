@@ -233,7 +233,7 @@ export function GiftProtector({ items, caseCount }: { items: CartItem[]; caseCou
           <select
             value={model}
             onChange={(e) => setModel(e.target.value)}
-            className="mt-1.5 w-full max-w-[11rem] rounded-lg border border-border bg-white px-2 py-1 text-xs"
+            className="mt-1.5 w-full max-w-[11rem] rounded-lg border border-border bg-white px-2 py-1 text-[16px] leading-tight md:text-xs"
             aria-label="Modelo de iPhone para el protector"
           >
             <option value="">Elige tu modelo</option>

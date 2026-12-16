@@ -198,14 +198,16 @@ function PackSuggestions({
     .join(" · ");
 
   return (
-    <div>
-      <p className="eyebrow mb-1 text-center">Completa tu pack</p>
+    // Zona separada de lo que ya está en la bolsa: tarjetas pequeñas en fila
+    // que se deslizan de lado (escaparate), no filas como las del pedido.
+    <div className="border-t border-border pt-6">
+      <p className="font-display text-lg leading-tight">Añade otra a tu pack</p>
       {subtitle ? (
-        <p className="mb-3 text-center text-xs text-muted-foreground">{subtitle}</p>
+        <p className="mb-3 text-xs text-muted-foreground">{subtitle}</p>
       ) : (
         <div className="mb-3" />
       )}
-      <div className="space-y-2.5">
+      <div className="-mx-6 flex snap-x snap-mandatory gap-3 overflow-x-auto px-6 pb-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
         {picks.map((p) => (
           <PackRow
             key={p.node.id}
@@ -292,63 +294,68 @@ function PackRow({
     setTimeout(() => setAdded(false), 2000);
   }
 
+  // Los desplegables van a 16 px en el móvil: con menos, el iPhone hace zoom
+  // a toda la página al tocarlos.
+  const selectCls =
+    "w-full rounded-md border border-border bg-white px-2 py-1 text-[16px] leading-tight md:text-xs";
+
   return (
-    <div className="flex items-center gap-3 rounded-xl border border-border bg-white p-3">
-      <div className="h-20 w-16 flex-shrink-0 overflow-hidden rounded-lg bg-sand/40">
+    <div className="flex w-[11.5rem] flex-shrink-0 snap-start flex-col rounded-lg border border-border bg-white p-2.5">
+      <div className="mb-2 aspect-[4/5] w-full overflow-hidden rounded-md bg-sand/40">
         {img && <img src={img.url} alt={img.altText ?? product.node.title} className="h-full w-full object-cover" loading="lazy" />}
       </div>
-      <div className="min-w-0 flex-1">
-        <p className="truncate font-medium leading-tight">{product.node.title}</p>
-        {showSecondPrice ? (
-          <p className="text-sm tabular-nums">
-            <span className="mr-1.5 text-muted-foreground line-through">{formatPrice(amount, variant.price.currencyCode)}</span>
-            <span className="font-semibold">{formatPrice(secondCents / 100, variant.price.currencyCode)}</span>
-          </p>
-        ) : (
-          <p className="text-sm tabular-nums text-muted-foreground">{formatPrice(amount, variant.price.currencyCode)}</p>
-        )}
-        <div className="mt-1.5 flex gap-1.5">
-          <select
-            value={model}
-            onChange={(e) => setModel(e.target.value)}
-            className="min-w-0 flex-1 rounded-lg border border-border bg-white px-2 py-1 text-xs"
-            aria-label={`Modelo de iPhone para ${product.node.title}`}
-          >
-            {models.map((m) => (
-              <option key={m} value={m}>
-                {m}
-              </option>
-            ))}
-          </select>
-          <select
-            value={magsafe ? "magsafe" : "normal"}
-            onChange={(e) => setMagsafe(e.target.value === "magsafe")}
-            className="w-[5.5rem] flex-shrink-0 rounded-lg border border-border bg-white px-2 py-1 text-xs"
-            aria-label={`Tipo de funda para ${product.node.title}`}
-          >
-            <option value="normal">Normal</option>
-            <option value="magsafe">MagSafe</option>
-          </select>
-        </div>
+      <p className="truncate text-sm font-medium leading-tight">{product.node.title}</p>
+      {showSecondPrice ? (
+        <p className="mb-2 text-sm tabular-nums">
+          <span className="mr-1.5 text-xs text-muted-foreground line-through">
+            {formatPrice(amount, variant.price.currencyCode)}
+          </span>
+          <span className="font-semibold">{formatPrice(secondCents / 100, variant.price.currencyCode)}</span>
+        </p>
+      ) : (
+        <p className="mb-2 text-sm tabular-nums text-muted-foreground">{formatPrice(amount, variant.price.currencyCode)}</p>
+      )}
+      <div className="mt-auto space-y-1.5">
+        <select
+          value={model}
+          onChange={(e) => setModel(e.target.value)}
+          className={selectCls}
+          aria-label={`Modelo de iPhone para ${product.node.title}`}
+        >
+          {models.map((m) => (
+            <option key={m} value={m}>
+              {m}
+            </option>
+          ))}
+        </select>
+        <select
+          value={magsafe ? "magsafe" : "normal"}
+          onChange={(e) => setMagsafe(e.target.value === "magsafe")}
+          className={selectCls}
+          aria-label={`Tipo de funda para ${product.node.title}`}
+        >
+          <option value="normal">Normal</option>
+          <option value="magsafe">MagSafe</option>
+        </select>
+        <button
+          type="button"
+          onClick={add}
+          disabled={soldOut}
+          className="flex w-full items-center justify-center gap-1 rounded-full border border-espresso px-3 py-1.5 text-sm font-medium text-espresso transition-colors hover:bg-espresso hover:text-ivory disabled:border-border disabled:text-muted-foreground disabled:hover:bg-transparent"
+        >
+          {soldOut ? (
+            "Agotado"
+          ) : added ? (
+            <>
+              <Check className="h-4 w-4" /> Añadida
+            </>
+          ) : (
+            <>
+              <Plus className="h-4 w-4" /> Añadir
+            </>
+          )}
+        </button>
       </div>
-      <button
-        type="button"
-        onClick={add}
-        disabled={soldOut}
-        className="flex flex-shrink-0 items-center gap-1 rounded-full bg-black px-3.5 py-2 text-sm font-medium text-white disabled:bg-neutral-300"
-      >
-        {soldOut ? (
-          "Agotado"
-        ) : added ? (
-          <>
-            <Check className="h-4 w-4" /> Añadida
-          </>
-        ) : (
-          <>
-            <Plus className="h-4 w-4" /> Añadir
-          </>
-        )}
-      </button>
     </div>
   );
 }
