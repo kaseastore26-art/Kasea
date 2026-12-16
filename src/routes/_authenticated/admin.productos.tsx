@@ -1,8 +1,25 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { useState } from "react";
-import { Plus, Pencil, Trash2, Loader2, Upload, Package, ImageOff, ArrowUp, ArrowDown, Search, Maximize2 } from "lucide-react";
+import { useState, type ReactNode } from "react";
+import {
+  DndContext,
+  KeyboardSensor,
+  PointerSensor,
+  closestCenter,
+  useSensor,
+  useSensors,
+  type DragEndEvent,
+} from "@dnd-kit/core";
+import {
+  SortableContext,
+  arrayMove,
+  sortableKeyboardCoordinates,
+  useSortable,
+  verticalListSortingStrategy,
+} from "@dnd-kit/sortable";
+import { CSS } from "@dnd-kit/utilities";
+import { Plus, Pencil, Trash2, Loader2, Upload, Package, ImageOff, ArrowUp, ArrowDown, Search, Maximize2, GripVertical } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -34,6 +51,67 @@ async function normalizeImageToWhite(url: string): Promise<File> {
 const ACCESSORY_TAGS = ["accesorios", "colgantes", "protectores", "cargadores", "otros", "anillos", "airpods"];
 const isCaseRow = (p: { isCustom: boolean; tags?: string[] | null }) =>
   !p.isCustom && !(p.tags ?? []).some((t) => ACCESSORY_TAGS.includes(String(t).trim().toLowerCase()));
+
+// Pestañas para ver los productos por tipo (en vez de todos mezclados).
+const KIND_TABS: Array<{ key: string; label: string }> = [
+  { key: "all", label: "Todos" },
+  { key: "fundas", label: "Fundas" },
+  { key: "personalizadas", label: "Personalizadas" },
+  { key: "anillos", label: "Anillos" },
+  { key: "airpods", label: "AirPods" },
+  { key: "protectores", label: "Protectores" },
+  { key: "cargadores", label: "Cargadores" },
+  { key: "colgantes", label: "Cuerdas" },
+  { key: "accesorios", label: "Accesorios" },
+  { key: "otros", label: "Otros" },
+];
+function productKind(p: { isCustom: boolean; tags?: string[] | null }): string {
+  if (p.isCustom) return "personalizadas";
+  const tag = (p.tags ?? []).map((t) => String(t).trim().toLowerCase()).find((t) => ACCESSORY_TAGS.includes(t));
+  return tag ?? "fundas";
+}
+const KIND_STORAGE_KEY = "kasea_admin_products_tab";
+
+/** Fila de la tabla que se puede arrastrar (por el asa ⋮⋮ de la izquierda). */
+function SortableRow({
+  id,
+  disabled,
+  children,
+}: {
+  id: string;
+  disabled: boolean;
+  children: (handle: ReactNode) => ReactNode;
+}) {
+  const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id, disabled });
+  const style = {
+    transform: CSS.Translate.toString(transform),
+    transition,
+    position: "relative" as const,
+    zIndex: isDragging ? 10 : undefined,
+  };
+  const handle = (
+    <button
+      type="button"
+      {...attributes}
+      {...listeners}
+      disabled={disabled}
+      className="flex h-8 w-6 cursor-grab items-center justify-center rounded text-muted-foreground hover:bg-secondary active:cursor-grabbing disabled:cursor-not-allowed disabled:opacity-30"
+      aria-label="Arrastrar para mover"
+      title={disabled ? "Borra la búsqueda para poder arrastrar" : "Arrastra para mover"}
+    >
+      <GripVertical className="h-4 w-4" />
+    </button>
+  );
+  return (
+    <tr
+      ref={setNodeRef}
+      style={style}
+      className={`border-b last:border-0 hover:bg-secondary/20 ${isDragging ? "bg-white shadow-lg" : ""}`}
+    >
+      {children(handle)}
+    </tr>
+  );
+}
 
 export const Route = createFileRoute("/_authenticated/admin/productos")({
   component: AdminProductos,
@@ -88,7 +166,31 @@ function AdminProductos() {
   const [search, setSearch] = useState("");
   const norm = (t: string) => t.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim();
   const q = norm(search);
-  const shown = q ? products.filter((p) => norm(p.title).includes(q) || norm(p.handle).includes(q)) : products;
+  // Pestaña elegida (se recuerda en este navegador).
+  const [kind, setKindState] = useState<string>(() => {
+    try {
+      return (typeof window !== "undefined" && window.localStorage.getItem(KIND_STORAGE_KEY)) || "all";
+    } catch {
+      return "all";
+    }
+  });
+  const setKind = (k: string) => {
+    setKindState(k);
+    try {
+      window.localStorage.setItem(KIND_STORAGE_KEY, k);
+    } catch {
+      /* sin almacenamiento: no pasa nada */
+    }
+  };
+  const kindCounts = products.reduce<Record<string, number>>((acc, p) => {
+    const k = productKind(p);
+    acc[k] = (acc[k] ?? 0) + 1;
+    return acc;
+  }, {});
+  // Si la pestaña guardada ya no tiene productos, se ven todos.
+  const activeKind = kind !== "all" && !(kindCounts[kind] > 0) ? "all" : kind;
+  const byKind = activeKind === "all" ? products : products.filter((p) => productKind(p) === activeKind);
+  const shown = q ? byKind.filter((p) => norm(p.title).includes(q) || norm(p.handle).includes(q)) : byKind;
 
   const [open, setOpen] = useState(false);
   const [form, setForm] = useState<FormState>(EMPTY);
@@ -215,10 +317,15 @@ function AdminProductos() {
     }
   }
 
+  // Sube/baja dentro de lo que se ve (p. ej. dentro de "Anillos"): se cambia
+  // de sitio con el anterior/siguiente de la misma pestaña.
   async function move(index: number, dir: "up" | "down") {
     const arr = products.map((p) => p.id);
-    const j = dir === "up" ? index - 1 : index + 1;
-    if (j < 0 || j >= arr.length) return;
+    const visibleIdx = shown.findIndex((p) => p.id === arr[index]);
+    const neighbor = shown[dir === "up" ? visibleIdx - 1 : visibleIdx + 1];
+    if (visibleIdx === -1 || !neighbor) return;
+    const j = arr.indexOf(neighbor.id);
+    if (j < 0) return;
     [arr[index], arr[j]] = [arr[j], arr[index]];
     setReordering(true);
     try {
@@ -227,6 +334,39 @@ function AdminProductos() {
     } catch (e) {
       toast.error("No se pudo reordenar", { description: e instanceof Error ? e.message : undefined });
     } finally {
+      setReordering(false);
+    }
+  }
+
+  // Arrastrar: se reordena lo que se ve (la pestaña elegida) y el resto de
+  // productos se queda en su sitio.
+  const sensors = useSensors(
+    useSensor(PointerSensor, { activationConstraint: { distance: 5 } }),
+    useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }),
+  );
+  async function handleDragEnd(e: DragEndEvent) {
+    const { active, over } = e;
+    if (!over || active.id === over.id) return;
+    const shownIds = shown.map((p) => p.id);
+    const from = shownIds.indexOf(String(active.id));
+    const to = shownIds.indexOf(String(over.id));
+    if (from < 0 || to < 0) return;
+    const newShown = arrayMove(shownIds, from, to);
+    const full = products.map((p) => p.id);
+    const slots = shownIds.map((id) => full.indexOf(id)).sort((a, b) => a - b);
+    slots.forEach((slot, k) => {
+      full[slot] = newShown[k];
+    });
+    // Se ve el cambio al instante mientras se guarda.
+    const byId = new Map(products.map((p) => [p.id, p]));
+    qc.setQueryData(["admin-products"], full.map((id) => byId.get(id)).filter(Boolean));
+    setReordering(true);
+    try {
+      await orderFn({ data: { orderedIds: full } });
+    } catch (err) {
+      toast.error("No se pudo reordenar", { description: err instanceof Error ? err.message : undefined });
+    } finally {
+      await qc.invalidateQueries({ queryKey: ["admin-products"] });
       setReordering(false);
     }
   }
@@ -378,23 +518,44 @@ function AdminProductos() {
         </div>
       ) : (
         <>
+        <div className="mb-3 flex flex-wrap gap-1.5">
+          {KIND_TABS.filter((t) => t.key === "all" || (kindCounts[t.key] ?? 0) > 0).map((t) => {
+            const count = t.key === "all" ? products.length : kindCounts[t.key] ?? 0;
+            const active = activeKind === t.key;
+            return (
+              <button
+                key={t.key}
+                type="button"
+                onClick={() => setKind(t.key)}
+                className={`rounded-full border px-3 py-1.5 text-xs font-medium transition-colors ${
+                  active
+                    ? "border-espresso bg-espresso text-ivory"
+                    : "border-border bg-background text-foreground/80 hover:bg-secondary"
+                }`}
+              >
+                {t.label} <span className={active ? "opacity-70" : "text-muted-foreground"}>{count}</span>
+              </button>
+            );
+          })}
+        </div>
         <div className="relative mb-4 max-w-md">
           <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
           <Input
             id="p-search"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            placeholder="Buscar funda por nombre…"
+            placeholder="Buscar por nombre…"
             className="pl-9"
           />
         </div>
         {shown.length === 0 && (
-          <p className="mb-4 text-sm text-muted-foreground">Ninguna funda se llama así. Prueba con otra palabra.</p>
+          <p className="mb-4 text-sm text-muted-foreground">Nada con ese nombre en esta pestaña. Prueba con otra palabra o pulsa "Todos".</p>
         )}
         <div className="overflow-x-auto rounded-lg border">
           <table className="w-full text-sm">
             <thead className="border-b bg-secondary/40 text-left text-xs uppercase tracking-wide text-muted-foreground">
               <tr>
+                <th className="w-8 p-3" aria-label="Mover" />
                 <th className="p-3">Producto</th>
                 <th className="p-3">Precio</th>
                 <th className="p-3">Stock</th>
@@ -402,11 +563,17 @@ function AdminProductos() {
                 <th className="p-3 text-right">Acciones</th>
               </tr>
             </thead>
+            <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={handleDragEnd}>
+            <SortableContext items={shown.map((p) => p.id)} strategy={verticalListSortingStrategy}>
             <tbody>
               {shown.map((p) => {
                 const index = products.indexOf(p);
+                const visibleIndex = shown.indexOf(p);
                 return (
-                <tr key={p.id} className="border-b last:border-0 hover:bg-secondary/20">
+                <SortableRow key={p.id} id={p.id} disabled={!!q || reordering}>
+                  {(handle) => (
+                  <>
+                  <td className="py-3 pl-2 pr-0">{handle}</td>
                   <td className="p-3">
                     <div className="flex items-center gap-3">
                       <div className="h-12 w-12 flex-shrink-0 overflow-hidden rounded bg-secondary">
@@ -453,7 +620,7 @@ function AdminProductos() {
                       <Button
                         variant="ghost"
                         size="icon"
-                        disabled={index === 0 || reordering || !!q}
+                        disabled={visibleIndex === 0 || reordering || !!q}
                         onClick={() => move(index, "up")}
                         aria-label="Subir"
                       >
@@ -462,7 +629,7 @@ function AdminProductos() {
                       <Button
   variant="ghost"
   size="icon"
-  disabled={index === products.length - 1 || reordering || !!q}
+  disabled={visibleIndex === shown.length - 1 || reordering || !!q}
   onClick={() => move(index, "down")}
   aria-label="Bajar"
 >
@@ -510,10 +677,14 @@ function AdminProductos() {
                       </Button>
                     </div>
                   </td>
-                </tr>
+                  </>
+                  )}
+                </SortableRow>
                 );
               })}
             </tbody>
+            </SortableContext>
+            </DndContext>
           </table>
         </div>
         </>
