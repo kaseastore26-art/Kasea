@@ -6,10 +6,10 @@
 //      mismo tipo, normal o MagSafe) que la funda del carrito. Se añaden con
 //      un toque, sin salir del carrito. Si ese modelo no tiene stock, no sale.
 // ============================================================================
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
-import { Plus, Check } from "lucide-react";
+import { Plus, Check, ChevronLeft, ChevronRight } from "lucide-react";
 import { toast } from "sonner";
 import { getBestSellingPublic, getProductByHandlePublic } from "@/lib/catalog.functions";
 import { getCaseStockByTypePublic } from "@/lib/case-stock.functions";
@@ -159,6 +159,13 @@ function PackSuggestions({
   const magsafe = isMagSafeAttrs(modelCase.attributes);
   const bestFn = useServerFn(getBestSellingPublic);
   const stockFn = useServerFn(getCaseStockByTypePublic);
+  // Fila de tarjetas: en el ordenador se pasa con flechas; en el móvil, con el dedo.
+  const rowRef = useRef<HTMLDivElement>(null);
+  const scrollRow = (dir: -1 | 1) => {
+    const el = rowRef.current;
+    if (!el) return;
+    el.scrollBy({ left: dir * Math.max(200, el.clientWidth * 0.8), behavior: "smooth" });
+  };
 
   const { data: best = [] } = useQuery({
     queryKey: ["best-selling"],
@@ -207,7 +214,27 @@ function PackSuggestions({
       ) : (
         <div className="mb-3" />
       )}
-      <div className="-mx-6 flex snap-x snap-mandatory gap-3 overflow-x-auto px-6 pb-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+      <div className="relative">
+        <button
+          type="button"
+          onClick={() => scrollRow(-1)}
+          className="absolute -left-3 top-1/3 z-10 hidden h-9 w-9 items-center justify-center rounded-full border border-border bg-white text-espresso shadow-sm hover:bg-secondary md:flex"
+          aria-label="Ver fundas anteriores"
+        >
+          <ChevronLeft className="h-5 w-5" />
+        </button>
+        <button
+          type="button"
+          onClick={() => scrollRow(1)}
+          className="absolute -right-3 top-1/3 z-10 hidden h-9 w-9 items-center justify-center rounded-full border border-border bg-white text-espresso shadow-sm hover:bg-secondary md:flex"
+          aria-label="Ver más fundas"
+        >
+          <ChevronRight className="h-5 w-5" />
+        </button>
+      <div
+        ref={rowRef}
+        className="-mx-6 flex snap-x snap-mandatory gap-3 overflow-x-auto px-6 pb-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+      >
         {picks.map((p) => (
           <PackRow
             key={p.node.id}
@@ -220,6 +247,7 @@ function PackSuggestions({
             showSecondPrice={showSecondPrice}
           />
         ))}
+      </div>
       </div>
     </div>
   );
