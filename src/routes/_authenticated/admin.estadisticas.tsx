@@ -103,7 +103,7 @@ const ratio = (a: number, b: number) => (b > 0 ? (a / b) * 100 : 0);
 
 /** Variación respecto al periodo anterior, o null si no hay con qué comparar. */
 function delta(cur: number, prev: number): number | null {
-  if (!prev) return cur ? null : 0;
+  if (!prev) return null;
   return ((cur - prev) / prev) * 100;
 }
 
@@ -425,13 +425,14 @@ function FunnelCard({
     { label: "Van a pagar", value: funnel.begin_checkout ?? 0, prev: prevFunnel.begin_checkout ?? 0 },
     { label: "Compran", value: orders, prev: prevOrders },
   ];
-  const top = Math.max(1, steps[0].value);
+  const top = steps[0].value;
+  const noVisits = top === 0;
 
   // Paso donde más gente se pierde (para señalarlo).
   let worst = -1;
   let worstRate = 101;
   for (let i = 1; i < steps.length; i++) {
-    if (!steps[i - 1].value) continue;
+    if (noVisits || !steps[i - 1].value || steps[i].value > steps[i - 1].value) continue;
     const r = ratio(steps[i].value, steps[i - 1].value);
     if (r < worstRate) {
       worstRate = r;
@@ -444,8 +445,11 @@ function FunnelCard({
       <p className="mb-3 text-sm font-medium">Embudo de compra</p>
       <div className="space-y-2.5">
         {steps.map((s, i) => {
-          const ofTotal = ratio(s.value, top);
-          const fromPrev = i > 0 && steps[i - 1].value ? ratio(s.value, steps[i - 1].value) : null;
+          // Sin visitas apuntadas (o datos de antes de empezar a contar) no se
+          // muestran porcentajes, para no ver cosas como "1200 %".
+          const ofTotal = noVisits ? 0 : Math.min(100, ratio(s.value, top));
+          const fromPrev =
+            i > 0 && steps[i - 1].value && s.value <= steps[i - 1].value ? ratio(s.value, steps[i - 1].value) : null;
           return (
             <div key={s.label}>
               {i > 0 && fromPrev !== null && (
@@ -461,13 +465,18 @@ function FunnelCard({
                 <span>{s.label}</span>
                 <span className="tabular-nums">
                   <span className="font-medium">{num(s.value)}</span>
-                  <span className="ml-1.5 text-xs text-muted-foreground">{i === 0 ? "100 %" : pct(ofTotal)}</span>
+                  <span className="ml-1.5 text-xs text-muted-foreground">
+                    {noVisits ? "" : i === 0 ? "100 %" : pct(ofTotal)}
+                  </span>
                 </span>
               </div>
               <div className="mt-1 h-2 w-full overflow-hidden rounded-full bg-secondary">
                 <div
                   className="h-full rounded-full transition-all duration-500"
-                  style={{ width: `${s.value ? Math.max(1.5, ofTotal) : 0}%`, background: "var(--gold)" }}
+                  style={{
+                    width: `${noVisits ? 0 : s.value ? Math.max(1.5, ofTotal) : 0}%`,
+                    background: "var(--gold)",
+                  }}
                 />
               </div>
             </div>
@@ -475,7 +484,9 @@ function FunnelCard({
         })}
       </div>
       <p className="mt-3 text-[11px] text-muted-foreground">
-        Personas distintas en cada paso. "Compran" son pedidos reales.
+        {noVisits
+          ? "Las visitas se cuentan desde el 17 de diciembre. En cuanto entre gente, aquí verás en qué paso se queda."
+          : 'Personas distintas en cada paso. "Compran" son pedidos reales.'}
       </p>
     </div>
   );
