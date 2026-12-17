@@ -52,19 +52,59 @@ export const trackSiteEvent = createServerFn({ method: "POST" })
   )
   .handler(async ({ data }) => {
     try {
-      const ua = getRequest()?.headers.get("user-agent") ?? "";
-      if (!ua || BOT_RE.test(ua)) return { ok: true, skipped: true };
+      let ua = "";
+      try {
+        ua = getRequest()?.headers.get("user-agent") ?? "";
+      } catch {
+        ua = "";
+      }
+      // Solo se descartan los robots conocidos (si no llega navegador, cuenta).
+      if (ua && BOT_RE.test(ua)) return { ok: true, skipped: true };
       const db = await adminClient();
-      await db.from("site_events").insert({
+      const { error } = await db.from("site_events").insert({
         session_id: data.sessionId,
         event: data.event,
         path: data.path ?? null,
         product_handle: data.productHandle ?? null,
       });
-    } catch {
+      if (error) {
+        console.error("[estadisticas] no se pudo guardar:", error.message);
+        return { ok: false };
+      }
+    } catch (e) {
       // Las estadísticas nunca deben romper la tienda.
+      console.error("[estadisticas] error:", e instanceof Error ? e.message : e);
+      return { ok: false };
     }
     return { ok: true };
+  });
+
+// ---------------------------------------------------------------------------
+// Admin: comprobar que el contador de visitas funciona (guarda y borra una
+// prueba). Devuelve el error exacto si algo falla.
+// ---------------------------------------------------------------------------
+export const checkStatsTracking = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }) => {
+    await assertAdmin(context as unknown as AuthedContext);
+    const db = await adminClient();
+    const sid = `prueba-admin-${Date.now()}`;
+    const { error: insErr } = await db
+      .from("site_events")
+      .insert({ session_id: sid, event: "page_view", path: "/__prueba-admin" });
+    if (insErr) return { ok: false, step: "guardar", message: insErr.message };
+    const { count, error: cntErr } = await db
+      .from("site_events")
+      .select("id", { count: "exact", head: true })
+      .neq("path", "/__prueba-admin");
+    await db.from("site_events").delete().eq("session_id", sid);
+    if (cntErr) return { ok: false, step: "leer", message: cntErr.message };
+    const { error: rpcErr } = await db.rpc("site_funnel", {
+      p_from: new Date(Date.now() - 86_400_000).toISOString(),
+      p_to: new Date().toISOString(),
+    });
+    if (rpcErr) return { ok: false, step: "resumen", message: rpcErr.message };
+    return { ok: true, total: count ?? 0 };
   });
 
 // ---------------------------------------------------------------------------

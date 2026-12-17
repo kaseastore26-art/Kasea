@@ -11,7 +11,7 @@ import { useServerFn } from "@tanstack/react-start";
 import { useQuery } from "@tanstack/react-query";
 import { useMemo, useState } from "react";
 import { ArrowDownRight, ArrowUpRight, Info, Loader2, RefreshCw } from "lucide-react";
-import { getStats } from "@/lib/stats.functions";
+import { checkStatsTracking, getStats } from "@/lib/stats.functions";
 
 export const Route = createFileRoute("/_authenticated/admin/estadisticas")({
   component: AdminEstadisticas,
@@ -257,6 +257,8 @@ function AdminEstadisticas() {
           </div>
 
           <TopProducts top={data.top} />
+
+          <TrackingCheck />
 
           <p className="text-xs text-muted-foreground">
             Ventas y pedidos: pedidos pagados, enviados o entregados (sin cancelados ni reembolsados), con envío
@@ -523,6 +525,47 @@ function TopProducts({ top }: { top: Array<{ title: string; units: number; cents
             ))}
           </tbody>
         </table>
+      )}
+    </div>
+  );
+}
+
+// ---------------------------------------------------------------------------
+// Comprobar el contador de visitas (diagnóstico)
+// ---------------------------------------------------------------------------
+function TrackingCheck() {
+  const checkFn = useServerFn(checkStatsTracking);
+  const [state, setState] = useState<"idle" | "busy" | { ok: boolean; text: string }>("idle");
+
+  async function run() {
+    setState("busy");
+    try {
+      const r: any = await checkFn();
+      setState(
+        r.ok
+          ? {
+              ok: true,
+              text: `El contador funciona. Visitas y pasos guardados hasta ahora: ${num(r.total)}. (Tu navegador no cuenta: prueba desde otro móvil.)`,
+            }
+          : { ok: false, text: `Falla al ${r.step}: ${r.message}` },
+      );
+    } catch (e) {
+      setState({ ok: false, text: e instanceof Error ? e.message : "Error desconocido" });
+    }
+  }
+
+  return (
+    <div className="flex flex-wrap items-center gap-3 rounded-lg border border-dashed p-3 text-xs">
+      <button
+        type="button"
+        onClick={run}
+        disabled={state === "busy"}
+        className="rounded-md border px-3 py-1.5 font-medium hover:bg-secondary disabled:opacity-50"
+      >
+        {state === "busy" ? "Comprobando…" : "Comprobar contador de visitas"}
+      </button>
+      {typeof state === "object" && (
+        <span className={state.ok ? "text-emerald-700" : "text-red-700"}>{state.text}</span>
       )}
     </div>
   );
