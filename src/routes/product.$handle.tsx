@@ -3,6 +3,7 @@ import { useDirectCheckout } from "@/lib/direct-checkout";
 import { useQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { useEffect, useMemo, useRef, useState } from "react";
+import { CHRISTMAS_NOTE, showChristmasNote } from "@/lib/delivery";
 import { ArrowLeft, Shield, Truck, RotateCcw, Loader2, ChevronLeft, ChevronRight } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -565,6 +566,9 @@ if (typeof fbq === "function") {
               <Truck className="h-3.5 w-3.5" strokeWidth={1.75} />
               {useCaseModelStock ? "Envío gratis · " : ""}Recíbelo en 24/48 h
             </p>
+            {showChristmasNote() && (
+              <p className="text-center text-xs text-muted-foreground">🎄 {CHRISTMAS_NOTE}</p>
+            )}
           </div>
 
           {useCaseModelStock && (p.ringImage || p.airpodsImage) && (

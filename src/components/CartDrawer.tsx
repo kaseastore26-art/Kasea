@@ -8,6 +8,7 @@ import { MULTI_CASE_DISCOUNT_PERCENT } from "@/lib/pricing";
 import { formatPrice } from "@/lib/shopify";
 import { useDirectCheckout } from "@/lib/direct-checkout";
 import { CartSuggestions } from "@/components/CartSuggestions";
+import { CHRISTMAS_NOTE, showChristmasNote } from "@/lib/delivery";
 import { DeliveryCountdown, GiftProtector, RewardsProgress, useGiftAutoRemove } from "@/components/CartRewards";
 
 export function CartDrawer() {
@@ -66,6 +67,9 @@ export function CartDrawer() {
             <>
               <div className="flex-1 overflow-y-auto px-6 py-4">
                 <div className="mb-5 space-y-3">
+                  {showChristmasNote() && (
+                    <p className="text-center text-xs text-muted-foreground">🎄 {CHRISTMAS_NOTE}</p>
+                  )}
                   <DeliveryCountdown />
                   <RewardsProgress caseCount={totals.caseCount} />
                   <GiftProtector items={items} caseCount={totals.caseCount} />

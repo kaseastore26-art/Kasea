@@ -96,3 +96,15 @@ export function formatMinutes(total: number): string {
   const m = total % 60;
   return h > 0 ? `${h} h ${m} min` : `${m} min`;
 }
+
+/**
+ * Aviso suave de Navidad (sin prometer ninguna fecha de entrega):
+ * "¿Es un regalo? Haz tu pedido con tiempo y tenlo listo para Navidad."
+ * Se ve del 15 de noviembre al 24 de diciembre.
+ */
+export const CHRISTMAS_NOTE = "¿Es un regalo? Haz tu pedido con tiempo y tenlo listo para Navidad.";
+export function showChristmasNote(now = new Date()): boolean {
+  const m = now.getMonth();
+  const d = now.getDate();
+  return (m === 10 && d >= 15) || (m === 11 && d <= 24);
+}

@@ -431,7 +431,7 @@ export const createCheckoutSession = createServerFn({ method: "POST" })
               {
                 shipping_rate_data: {
                   type: "fixed_amount",
-                  display_name: "Envío a domicilio · 24/48 h",
+                  display_name: ship === 0 ? "Envío gratis · 24/48 h" : "Envío a domicilio · 24/48 h",
                   fixed_amount: { amount: ship, currency: "eur" },
                   delivery_estimate: {
                     minimum: { unit: "business_day", value: 1 },

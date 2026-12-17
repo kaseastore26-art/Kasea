@@ -325,25 +325,25 @@ function PackRow({
   // Los desplegables van a 16 px en el móvil: con menos, el iPhone hace zoom
   // a toda la página al tocarlos.
   const selectCls =
-    "w-full rounded-md border border-border bg-white px-2 py-1 text-[16px] leading-tight md:text-xs";
+    "w-full rounded-md border border-border bg-white px-1.5 py-0.5 text-[16px] leading-tight md:text-xs";
 
   return (
-    <div className="flex w-[11.5rem] flex-shrink-0 snap-start flex-col rounded-lg border border-border bg-white p-2.5">
-      <div className="mb-2 aspect-[4/5] w-full overflow-hidden rounded-md bg-sand/40">
-        {img && <img src={img.url} alt={img.altText ?? product.node.title} className="h-full w-full object-cover" loading="lazy" />}
+    <div className="flex w-[9.5rem] flex-shrink-0 snap-start flex-col rounded-lg border border-border bg-white p-2">
+      <div className="mb-1.5 flex h-24 w-full items-center justify-center overflow-hidden rounded-md bg-white">
+        {img && <img src={img.url} alt={img.altText ?? product.node.title} className="h-full w-auto object-contain" loading="lazy" />}
       </div>
-      <p className="truncate text-sm font-medium leading-tight">{product.node.title}</p>
+      <p className="truncate text-[13px] font-medium leading-tight">{product.node.title}</p>
       {showSecondPrice ? (
-        <p className="mb-2 text-sm tabular-nums">
-          <span className="mr-1.5 text-xs text-muted-foreground line-through">
+        <p className="mb-1.5 text-[13px] tabular-nums">
+          <span className="mr-1 text-[11px] text-muted-foreground line-through">
             {formatPrice(amount, variant.price.currencyCode)}
           </span>
           <span className="font-semibold">{formatPrice(secondCents / 100, variant.price.currencyCode)}</span>
         </p>
       ) : (
-        <p className="mb-2 text-sm tabular-nums text-muted-foreground">{formatPrice(amount, variant.price.currencyCode)}</p>
+        <p className="mb-1.5 text-[13px] tabular-nums text-muted-foreground">{formatPrice(amount, variant.price.currencyCode)}</p>
       )}
-      <div className="mt-auto space-y-1.5">
+      <div className="mt-auto space-y-1">
         <select
           value={model}
           onChange={(e) => setModel(e.target.value)}
@@ -369,7 +369,7 @@ function PackRow({
           type="button"
           onClick={add}
           disabled={soldOut}
-          className="flex w-full items-center justify-center gap-1 rounded-full border border-espresso px-3 py-1.5 text-sm font-medium text-espresso transition-colors hover:bg-espresso hover:text-ivory disabled:border-border disabled:text-muted-foreground disabled:hover:bg-transparent"
+          className="flex w-full items-center justify-center gap-1 rounded-full border border-espresso px-2 py-1 text-[13px] font-medium text-espresso transition-colors hover:bg-espresso hover:text-ivory disabled:border-border disabled:text-muted-foreground disabled:hover:bg-transparent"
         >
           {soldOut ? (
             "Agotado"

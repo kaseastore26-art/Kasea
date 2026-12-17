@@ -26,13 +26,7 @@ import {
   type ShippingSettings,
 } from "@/lib/pricing";
 import { provinceFromPostalCode } from "@/lib/provinces";
-
-// Aviso de Navidad: se muestra hasta el 25 de diciembre (sin prometer fecha de entrega).
-function showChristmasNote(now = new Date()) {
-  const m = now.getMonth();
-  const d = now.getDate();
-  return (m === 10 && d >= 15) || (m === 11 && d <= 24);
-}
+import { CHRISTMAS_NOTE, showChristmasNote } from "@/lib/delivery";
 
 export const Route = createFileRoute("/checkout/")({
   head: () => ({
@@ -339,7 +333,7 @@ function CheckoutPage() {
       <h1 className="font-display text-4xl md:text-5xl">Finalizar compra</h1>
       {showChristmasNote() && (
         <p className="mt-3 text-sm text-muted-foreground">
-          🎄 ¿Es un regalo? Haz tu pedido con tiempo y tenlo listo para Navidad.
+          🎄 {CHRISTMAS_NOTE}
         </p>
       )}
 
