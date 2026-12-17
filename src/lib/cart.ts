@@ -11,6 +11,7 @@
 // para que los componentes (CartDrawer, etc.) sigan funcionando igual.
 // ============================================================================
 import { create } from "zustand";
+import { trackSite } from "./site-tracking";
 import { persist, createJSONStorage } from "zustand/middleware";
 import type { ShopifyProduct } from "./shopify";
 import { applyPercentDiscount, isCaseProduct, isScreenProtector, promoTotals } from "./pricing";
@@ -66,6 +67,7 @@ export const useCartStore = create<CartStore>()(
       setOpen: (open) => set({ isOpen: open }),
 
       addItem: (item) => {
+        trackSite("add_to_cart", { productHandle: item.product?.node?.handle });
         const lineId = itemKey(item.variantId, item.attributes);
         const items = get().items;
         const existing = items.find((i) => i.lineId === lineId);

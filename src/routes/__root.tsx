@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import {
+import { useRouterState,
   Outlet,
   Link,
   createRootRouteWithContext,
@@ -18,6 +18,7 @@ import { SiteFooter } from "@/components/SiteFooter";
 import { BackButton } from "@/components/BackButton";
 import { CookieConsent } from "@/components/CookieConsent";
 import { PromoPopup } from "@/components/PromoPopup";
+import { trackSite } from "@/lib/site-tracking";
 import { SITE_URL } from "@/lib/seo";
 
 function NotFoundComponent() {
@@ -148,6 +149,12 @@ function RootShell({ children }: { children: ReactNode }) {
 }
 
 function AppInner() {
+  // Estadísticas propias: una "vista" cada vez que cambia la página.
+  const pathname = useRouterState({ select: (s) => s.location.pathname });
+  useEffect(() => {
+    trackSite("page_view", { path: pathname });
+  }, [pathname]);
+
   return (
     <div className="flex min-h-screen flex-col">
       <AnnouncementBar />

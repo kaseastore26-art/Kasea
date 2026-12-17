@@ -4,6 +4,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { CHRISTMAS_NOTE, showChristmasNote } from "@/lib/delivery";
+import { trackSite } from "@/lib/site-tracking";
 import { ArrowLeft, Shield, Truck, RotateCcw, Loader2, ChevronLeft, ChevronRight } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -113,6 +114,11 @@ function ProductPage() {
   const [caseType, setCaseType] = useState<"normal" | "magsafe">("normal");
 
   const variant = p.variants.edges[variantIdx]?.node;
+
+// Estadísticas propias: alguien abre esta ficha.
+useEffect(() => {
+  trackSite("view_product", { productHandle: p.handle });
+}, [p.handle]);
 
 useEffect(() => {
   const fbq = (window as any).fbq;

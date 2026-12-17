@@ -7,6 +7,7 @@ import { useServerFn } from "@tanstack/react-start";
 import { toast } from "sonner";
 import { createCheckoutSession } from "@/lib/checkout.functions";
 import { useCartStore } from "@/lib/cart";
+import { trackSite } from "@/lib/site-tracking";
 
 export function useDirectCheckout() {
   const start = useServerFn(createCheckoutSession);
@@ -16,6 +17,7 @@ export function useDirectCheckout() {
     const items = useCartStore.getState().items;
     if (!items.length || loading) return;
     setLoading(true);
+    trackSite("begin_checkout");
 
     // Píxel de Meta: "Pago iniciado".
     try {

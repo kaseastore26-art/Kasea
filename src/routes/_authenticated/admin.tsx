@@ -1,9 +1,11 @@
 import { createFileRoute, Outlet, Link, useNavigate, redirect } from "@tanstack/react-router";
-import { LogOut, Image, Package, LayoutDashboard, LayoutGrid, Receipt, Settings, UserCog, Type, Percent, Printer, ShoppingCart } from "lucide-react";
+import { LogOut, Image, Package, LayoutDashboard, LayoutGrid, Receipt, Settings, UserCog, Type, Percent, Printer, ShoppingCart, BarChart3 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { supabase } from "@/integrations/supabase/client";
 import { checkIsAdmin } from "@/lib/admin.functions";
 import { toast } from "sonner";
+import { useEffect } from "react";
+import { excludeThisBrowserFromStats } from "@/lib/site-tracking";
 
 export const Route = createFileRoute("/_authenticated/admin")({
   head: () => ({ meta: [{ name: "robots", content: "noindex, nofollow" }] }),
@@ -30,6 +32,10 @@ export const Route = createFileRoute("/_authenticated/admin")({
 
 function AdminLayout() {
   const navigate = useNavigate();
+  // Este navegador es vuestro: no cuenta en las estadísticas.
+  useEffect(() => {
+    excludeThisBrowserFromStats();
+  }, []);
   async function handleSignOut() {
     await supabase.auth.signOut();
     toast.success("Sesión cerrada");
@@ -75,6 +81,12 @@ function AdminLayout() {
           >
   📱 Stock de fundas
 </Link>
+          <Link
+            to="/admin/estadisticas"
+            className="inline-flex items-center gap-2 rounded-md border px-3 py-2 text-sm hover:bg-secondary aria-[current=page]:bg-primary aria-[current=page]:text-primary-foreground"
+          >
+            <BarChart3 className="h-4 w-4" /> Estadísticas
+          </Link>
           <Link
             to="/admin/pedidos"
             className="inline-flex items-center gap-2 rounded-md border px-3 py-2 text-sm hover:bg-secondary aria-[current=page]:bg-primary aria-[current=page]:text-primary-foreground"

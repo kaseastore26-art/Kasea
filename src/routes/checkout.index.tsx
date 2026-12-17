@@ -27,6 +27,7 @@ import {
 } from "@/lib/pricing";
 import { provinceFromPostalCode } from "@/lib/provinces";
 import { CHRISTMAS_NOTE, showChristmasNote } from "@/lib/delivery";
+import { trackSite } from "@/lib/site-tracking";
 
 export const Route = createFileRoute("/checkout/")({
   head: () => ({
@@ -180,6 +181,7 @@ function CheckoutPage() {
     }
 
     setLoading(true);
+    trackSite("begin_checkout");
 
     try {
       const res = await startCheckout({
@@ -234,6 +236,7 @@ function CheckoutPage() {
     }
 
     setLoading(true);
+    trackSite("begin_checkout");
 
     try {
       const res = await startCash({
