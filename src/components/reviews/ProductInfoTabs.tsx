@@ -1,9 +1,10 @@
 // Pestañas desplegables de la ficha de las fundas:
-// Descripción · Por qué elegirnos · vídeo "Cómo son nuestras fundas" · Envío y devoluciones.
+// Descripción · Por qué elegirnos · Preguntas frecuentes · vídeo · Envío, devoluciones y pago seguro.
 // Los textos y el vídeo se cambian en Admin → Textos. Una pestaña vacía no sale.
 import { useState, type ReactNode } from "react";
 import { Minus, Plus } from "lucide-react";
 import { useSiteContent } from "@/hooks/useSiteContent";
+import { RichText, parseFaq } from "@/components/RichText";
 
 function Tab({ title, children, onOpen }: { title: string; children: ReactNode; onOpen?: () => void }) {
   const [open, setOpen] = useState(false);
@@ -31,16 +32,19 @@ function Tab({ title, children, onOpen }: { title: string; children: ReactNode; 
   );
 }
 
-function Paragraphs({ text }: { text: string }) {
+function FaqList({ text }: { text: string }) {
+  const items = parseFaq(text);
   return (
-    <div className="space-y-3">
-      {text
-        .split(/\n+/)
-        .map((t) => t.trim())
-        .filter(Boolean)
-        .map((t, i) => (
-          <p key={i}>{t}</p>
-        ))}
+    <div className="divide-y divide-[#EBE3D6]">
+      {items.map((f, i) => (
+        <details key={i} className="group py-3 first:pt-0 last:pb-0">
+          <summary className="flex cursor-pointer list-none items-start justify-between gap-3 font-medium text-foreground [&::-webkit-details-marker]:hidden">
+            {f.q}
+            <Plus className="mt-0.5 h-4 w-4 flex-shrink-0 text-gold transition-transform group-open:rotate-45" strokeWidth={1.75} />
+          </summary>
+          <p className="mt-2 whitespace-pre-line">{f.a}</p>
+        </details>
+      ))}
     </div>
   );
 }
@@ -49,22 +53,28 @@ export function ProductInfoTabs({ description }: { description?: string | null }
   const c = useSiteContent();
   const [loadVideo, setLoadVideo] = useState(false);
   const desc = (description ?? "").trim();
-  const why = (c.why_us_text ?? "").trim();
-  const ship = (c.shipping_returns_text ?? "").trim();
+  const why = (c.product_why_us ?? "").trim();
+  const faq = (c.product_faq ?? "").trim();
+  const ship = (c.product_shipping ?? "").trim();
   const video = (c.product_video_url ?? "").trim();
 
-  if (!desc && !why && !ship && !video) return null;
+  if (!desc && !why && !faq && !ship && !video) return null;
 
   return (
     <section className="mx-auto mt-14 max-w-3xl space-y-3 md:mt-20">
       {desc && (
         <Tab title="Descripción">
-          <Paragraphs text={desc} />
+          <RichText text={desc} />
         </Tab>
       )}
       {why && (
         <Tab title="Por qué elegirnos">
-          <Paragraphs text={why} />
+          <RichText text={why} />
+        </Tab>
+      )}
+      {faq && parseFaq(faq).length > 0 && (
+        <Tab title="Preguntas frecuentes">
+          <FaqList text={faq} />
         </Tab>
       )}
       {video && (
@@ -84,8 +94,8 @@ export function ProductInfoTabs({ description }: { description?: string | null }
         </Tab>
       )}
       {ship && (
-        <Tab title="Envío y devoluciones">
-          <Paragraphs text={ship} />
+        <Tab title="Envío, devoluciones y pago seguro">
+          <RichText text={ship} />
         </Tab>
       )}
     </section>

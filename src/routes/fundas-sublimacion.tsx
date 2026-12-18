@@ -1,5 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { CollectionPage } from "@/components/CollectionPage";
+import { CollectionAbout } from "@/components/CollectionAbout";
 import { seo } from "@/lib/seo";
 import { getProductsPublic } from "@/lib/catalog.functions";
 import type { ShopifyProduct } from "@/lib/shopify";
@@ -26,6 +27,7 @@ export const Route = createFileRoute("/fundas-sublimacion")({
 function FundasSublimacionPage() {
   const { products } = Route.useLoaderData();
   return (
+    <>
     <CollectionPage
       initialProducts={products}
       collectionHandle="fundas-sublimacion"
@@ -35,5 +37,7 @@ function FundasSublimacionPage() {
       title="Fundas para iPhone"
       intro="Convierte tu funda en una pieza única. Ideales para personalizar con fotografías, ilustraciones o diseños propios."
     />
+    <CollectionAbout />
+    </>
   );
 }

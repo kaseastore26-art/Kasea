@@ -1,0 +1,294 @@
+// Bloques nuevos de la portada:
+//   DuoCategories  "Belleza que protege" y "¿No ves la funda que quieres?", uno al lado del otro.
+//   BestSellers    "Los más vendidos": las 8 fundas que más se venden (cambia solo con las ventas).
+//   HomeReviews    opiniones REALES publicadas desde Admin → Opiniones (no sale si no hay).
+import { useRef } from "react";
+import { Link } from "@tanstack/react-router";
+import { useQuery } from "@tanstack/react-query";
+import { useServerFn } from "@tanstack/react-start";
+import { ArrowRight, BadgeCheck, ChevronLeft, ChevronRight } from "lucide-react";
+import { getBestSellingPublic } from "@/lib/catalog.functions";
+import { ACCESSORY_TAGS } from "@/lib/pricing";
+import { formatPrice, type ShopifyProduct } from "@/lib/shopify";
+import { useCategoryImages, pickCategoryImage } from "@/hooks/useCategoryImages";
+import { CardStars } from "@/components/reviews/CardStars";
+import { Stars } from "@/components/reviews/Stars";
+import { fmtRating, useReviews } from "@/components/reviews/useReviews";
+
+// ---------------------------------------------------------------------------
+// Dos bloques uno al lado del otro (también en el móvil)
+// ---------------------------------------------------------------------------
+export function DuoCategories({ customImage }: { customImage: string }) {
+  const { data: overrides } = useCategoryImages();
+  const casesImage = pickCategoryImage(
+    overrides,
+    "sublimacion",
+    "/brand/fundas-movil.png",
+    "Mujer llevando una funda Kasea",
+  ).url;
+
+  const cards = [
+    {
+      to: "/fundas-sublimacion" as const,
+      image: casesImage,
+      alt: "Mujer llevando una funda Kasea",
+      eyebrow: "Diseños exclusivos",
+      title: "Belleza que protege.",
+      text: "Finas, ligeras y resistentes. Diseños que no verás en otro sitio.",
+      cta: "Ver fundas",
+    },
+    {
+      to: "/personalizar" as const,
+      image: customImage,
+      alt: "Funda Kasea personalizada con la foto de un perro",
+      eyebrow: "Personalizadas",
+      title: "¿No ves la funda que quieres?",
+      text: "Hazla con tu foto o tu diseño, o escríbenos y la diseñamos por ti.",
+      cta: "Personalizar",
+    },
+  ];
+
+  return (
+    <section className="border-b border-border/60 bg-background">
+      <div className="container-luxe py-10 md:py-16">
+        <div className="grid grid-cols-2 gap-3 md:gap-8">
+          {cards.map((c) => (
+            <Link key={c.to} to={c.to} className="group flex flex-col">
+              <div className="aspect-[3/4] overflow-hidden rounded-xl bg-secondary">
+                <img
+                  src={c.image}
+                  alt={c.alt}
+                  loading="lazy"
+                  width={800}
+                  height={1000}
+                  className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-[1.03]"
+                />
+              </div>
+              <div className="mt-3 flex flex-1 flex-col md:mt-6">
+                <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-muted-foreground md:text-xs">
+                  {c.eyebrow}
+                </p>
+                <h2 className="mt-1 font-display text-xl leading-tight md:mt-2 md:text-5xl">{c.title}</h2>
+                <p className="mt-2 hidden text-base leading-relaxed text-foreground/75 md:block">{c.text}</p>
+                <span className="mt-3 inline-flex w-full items-center justify-center gap-2 bg-foreground px-3 py-3 text-[11px] font-semibold uppercase tracking-[0.14em] text-background transition-all group-hover:opacity-90 md:mt-6 md:w-auto md:self-start md:px-7 md:py-4 md:text-sm">
+                  {c.cta}
+                  <ArrowRight className="h-3.5 w-3.5 md:h-4 md:w-4" strokeWidth={1.5} />
+                </span>
+              </div>
+            </Link>
+          ))}
+        </div>
+      </div>
+    </section>
+  );
+}
+
+// ---------------------------------------------------------------------------
+// Los más vendidos
+// ---------------------------------------------------------------------------
+function RowArrows({ onPrev, onNext }: { onPrev: () => void; onNext: () => void }) {
+  return (
+    <div className="hidden gap-2 md:flex">
+      <button
+        type="button"
+        onClick={onPrev}
+        aria-label="Anteriores"
+        className="flex h-10 w-10 items-center justify-center rounded-full border border-border bg-background hover:bg-secondary"
+      >
+        <ChevronLeft className="h-4 w-4" />
+      </button>
+      <button
+        type="button"
+        onClick={onNext}
+        aria-label="Siguientes"
+        className="flex h-10 w-10 items-center justify-center rounded-full border border-border bg-background hover:bg-secondary"
+      >
+        <ChevronRight className="h-4 w-4" />
+      </button>
+    </div>
+  );
+}
+
+export function BestSellers() {
+  const bestFn = useServerFn(getBestSellingPublic);
+  const { data: best = [], isLoading } = useQuery({
+    queryKey: ["best-selling"],
+    queryFn: () => bestFn() as Promise<ShopifyProduct[]>,
+    staleTime: 5 * 60_000,
+  });
+  const top = best.filter((p) => !(p.node.tags ?? []).some((t) => ACCESSORY_TAGS.includes(t))).slice(0, 8);
+
+  return (
+    <section className="border-b border-border/60 bg-background">
+      <div className="container-luxe py-14 md:py-20">
+        <div className="mb-8 flex items-end justify-between gap-4">
+          <div>
+            <h2 className="font-display text-3xl md:text-5xl">Los más vendidos</h2>
+            <p className="mt-2 text-sm text-muted-foreground md:text-base">Las fundas favoritas de nuestros clientes</p>
+          </div>
+          <Link
+            to="/mas-vendido"
+            className="inline-flex flex-shrink-0 items-center gap-1.5 border-b border-foreground pb-0.5 text-sm font-medium"
+          >
+            Ver todas <ArrowRight className="h-4 w-4" strokeWidth={1.5} />
+          </Link>
+        </div>
+
+        {/* Móvil: fila que se pasa con el dedo. Ordenador: 4 por fila. */}
+        <div className="-mx-4 flex snap-x snap-mandatory gap-3 overflow-x-auto px-4 pb-2 md:mx-0 md:grid md:grid-cols-4 md:gap-6 md:overflow-visible md:px-0">
+          {isLoading
+            ? Array.from({ length: 4 }).map((_, i) => (
+                <div key={i} className="aspect-[4/5] w-[62%] flex-shrink-0 animate-pulse rounded-xl bg-sand/40 md:w-auto" />
+              ))
+            : top.map((p, i) => <RankedCard key={p.node.id} product={p} rank={i + 1} />)}
+        </div>
+      </div>
+    </section>
+  );
+}
+
+function RankedCard({ product, rank }: { product: ShopifyProduct; rank: number }) {
+  const p = product.node;
+  const img = p.images.edges[0]?.node;
+  return (
+    <Link
+      to="/product/$handle"
+      params={{ handle: p.handle }}
+      className="group block w-[62%] flex-shrink-0 snap-start rounded-xl border border-[#EBE3D6] bg-white p-2 md:w-auto md:p-3"
+    >
+      <div className="relative aspect-[4/5] overflow-hidden rounded-lg bg-white">
+        {img && (
+          <img
+            src={img.url}
+            alt={img.altText ?? p.title}
+            loading="lazy"
+            className="absolute inset-0 h-full w-full object-contain p-2 transition-transform duration-700 group-hover:scale-105 md:p-4"
+          />
+        )}
+        <div className="absolute left-2 top-2 flex items-center gap-1.5">
+          <span className="flex h-6 w-6 items-center justify-center rounded-full bg-espresso text-[11px] font-semibold text-white">
+            {rank}
+          </span>
+          {rank === 1 && (
+            <span className="rounded bg-gold px-2 py-1 text-[10px] font-semibold uppercase tracking-wide text-espresso">
+              El más vendido
+            </span>
+          )}
+        </div>
+      </div>
+      <div className="px-1 pb-1 pt-3">
+        <CardStars handle={p.handle} className="mb-1" />
+        <h3 className="font-display text-base leading-tight md:text-lg">{p.title}</h3>
+        <p className="mt-1 text-sm tabular-nums text-foreground/80">
+          {formatPrice(p.priceRange.minVariantPrice.amount, p.priceRange.minVariantPrice.currencyCode)}
+        </p>
+      </div>
+    </Link>
+  );
+}
+
+// ---------------------------------------------------------------------------
+// Opiniones reales (las publicadas en Admin → Opiniones)
+// ---------------------------------------------------------------------------
+function initials(name: string) {
+  return name
+    .replace(".", "")
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((w) => w[0]?.toUpperCase())
+    .join("");
+}
+
+function fmtDate(iso: string) {
+  try {
+    return new Intl.DateTimeFormat("es-ES", { day: "numeric", month: "short", year: "numeric" }).format(new Date(iso));
+  } catch {
+    return "";
+  }
+}
+
+export function HomeReviews() {
+  const { data } = useReviews();
+  const rowRef = useRef<HTMLDivElement>(null);
+  const summary = data?.summary;
+  // Las más recientes con comentario; primero las que tienen foto.
+  const list = (data?.reviews ?? [])
+    .filter((r) => r.body.trim().length > 0)
+    .sort((a, b) => Number(!!b.photo) - Number(!!a.photo) || b.date.localeCompare(a.date))
+    .slice(0, 12);
+
+  if (!summary || summary.count === 0 || list.length === 0) return null;
+
+  const scroll = (dir: -1 | 1) => {
+    const el = rowRef.current;
+    if (el) el.scrollBy({ left: dir * Math.max(260, el.clientWidth * 0.8), behavior: "smooth" });
+  };
+
+  return (
+    <section className="border-b border-border/60 bg-sand/20">
+      <div className="container-luxe py-14 md:py-20">
+        <div className="text-center">
+          <p className="text-xs font-semibold uppercase tracking-[0.2em] text-gold">Opiniones reales</p>
+          <h2 className="mt-2 font-display text-3xl md:text-5xl">Lo que dicen nuestros clientes</h2>
+          <p className="mt-3 inline-flex items-center gap-2 text-sm text-muted-foreground">
+            <Stars value={summary.avg} size={14} />
+            {fmtRating(summary.avg)} · {summary.count} {summary.count === 1 ? "opinión" : "opiniones"}
+          </p>
+        </div>
+
+        <div ref={rowRef} className="-mx-4 mt-8 flex snap-x snap-mandatory gap-4 overflow-x-auto px-4 pb-2 md:mx-0 md:px-0">
+          {list.map((r) => (
+            <article
+              key={r.id}
+              className="flex w-[80%] flex-shrink-0 snap-start flex-col rounded-xl border border-[#EBE3D6] bg-background p-5 sm:w-[46%] lg:w-[calc(25%-12px)]"
+            >
+              <div className="flex items-center gap-3">
+                <span className="flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-full bg-espresso text-xs font-semibold text-gold">
+                  {initials(r.author)}
+                </span>
+                <div className="min-w-0">
+                  <p className="truncate font-semibold leading-tight">{r.author}</p>
+                  {r.verified && (
+                    <p className="inline-flex items-center gap-1 text-xs text-green-700">
+                      <BadgeCheck className="h-3.5 w-3.5" />
+                      {r.source === "store" ? "Compra en tienda" : "Compra verificada"}
+                    </p>
+                  )}
+                </div>
+              </div>
+              <div className="mt-3 flex items-center justify-between">
+                <Stars value={r.rating} size={14} />
+                <span className="text-xs text-muted-foreground">{fmtDate(r.date)}</span>
+              </div>
+              {r.photo && (
+                <img
+                  src={r.photo}
+                  alt={`Foto de ${r.author}`}
+                  loading="lazy"
+                  className="mt-3 aspect-[4/3] w-full rounded-lg object-cover"
+                />
+              )}
+              <p className="mb-3 mt-3 line-clamp-5 text-sm leading-relaxed">{r.body}</p>
+              {r.productHandle && r.productTitle && (
+                <Link
+                  to="/product/$handle"
+                  params={{ handle: r.productHandle }}
+                  className="mt-auto block border-t border-[#EBE3D6] pt-3 text-xs text-muted-foreground hover:text-foreground"
+                >
+                  {r.productTitle}
+                </Link>
+              )}
+            </article>
+          ))}
+        </div>
+
+        {list.length > 4 && (
+          <div className="mt-6 flex justify-center">
+            <RowArrows onPrev={() => scroll(-1)} onNext={() => scroll(1)} />
+          </div>
+        )}
+      </div>
+    </section>
+  );
+}

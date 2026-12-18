@@ -26,10 +26,50 @@ export const SITE_CONTENT_DEFAULTS: SiteContent = {
   legal_shipping_company: "",
   legal_delivery_days: "",
   // Pestañas de la ficha de las fundas.
-  why_us_text:
-    "Fundas hechas por nosotros en Burjassot (Valencia) con sublimación 3D: el diseño se funde en la funda y no se borra ni se despega. Si tienes cualquier problema, te atendemos nosotros directamente.",
-  shipping_returns_text:
-    "Envío gratis en todas las fundas. Lo recibes en 24/48 h en península.\nTienes 14 días desde que lo recibes para devolverlo si no te convence. Las fundas personalizadas no tienen devolución, porque se hacen solo para ti.",
+  // (Claves nuevas: las antiguas why_us_text / shipping_returns_text ya no se usan.)
+  product_why_us: [
+    "• Diseños propios: los creamos y los hacemos nosotros, en Valencia.",
+    "• También la personalizamos con tu foto, tu mascota o tu diseño.",
+    "• Funda de dos piezas que protege de golpes y caídas del día a día.",
+    "• Cubre los bordes y la zona de las cámaras.",
+    "• Colores vivos gracias a la impresión por sublimación.",
+    "• Si tienes cualquier duda, te atendemos nosotros directamente.",
+  ].join("\n"),
+  product_faq: [
+    "¿Protege de verdad el móvil?",
+    "Sí. Es una funda de dos piezas que protege de golpes y caídas del día a día, y cubre los bordes y la zona de las cámaras.",
+    "¿El dibujo se borra con el tiempo?",
+    "El diseño se imprime por sublimación: la tinta queda dentro de la superficie de la funda, no es una pegatina ni un vinilo. Aun así, como cualquier funda que se usa a diario, con el tiempo puede notarse algo de desgaste.",
+    "¿Puedo hacerla con la foto de mi mascota?",
+    "¡Claro! En Fundas personalizadas subes la foto que quieras: tu mascota, tu pareja, tu familia o un recuerdo especial.",
+    "¿Y si mi foto no tiene buena calidad?",
+    "Si vemos que se va a ver borrosa o pixelada, te escribimos antes de hacerla para buscar otra foto o arreglarla.",
+    "¿Es compatible con MagSafe?",
+    "Tienes las dos opciones: elige Normal o MagSafe al añadir la funda al carrito.",
+    "¿Cuánto tarda en llegar?",
+    "El envío es gratis y la recibes en 24/48 h en península.",
+  ].join("\n"),
+  product_shipping: [
+    "Envío gratis en todas las fundas. La recibes en 24/48 h en península.",
+    "Tienes 14 días desde que la recibes para devolverla si no te convence. Las fundas personalizadas no tienen devolución, porque se hacen solo para ti.",
+    "Pago seguro con tarjeta, Apple Pay o PayPal. Nosotros nunca vemos ni guardamos los datos de tu tarjeta.",
+    "Si tu funda llega con algún defecto, escríbenos y lo solucionamos.",
+  ].join("\n"),
+  // Bloque "Sobre nuestras fundas" al final de la página de Fundas.
+  collection_about_text: [
+    "Tu móvil, tu estilo, tu historia",
+    "En Kasea hacemos fundas para iPhone con diseños propios y también fundas personalizadas con tu foto. Cada una la preparamos nosotros, en Valencia, cuidando cada detalle.",
+    "Diseños que no verás en otro sitio",
+    "Todos nuestros estampados los creamos nosotros y los imprimimos por sublimación, para que los colores salgan vivos y con detalle.",
+    "Protección para el día a día",
+    "Son fundas de dos piezas que protegen de golpes y caídas, y cubren los bordes y la zona de las cámaras. No tienes que elegir entre una funda bonita y una que proteja.",
+    "Hazla tuya",
+    "¿Tienes una foto especial? Tu mascota, tu pareja, tu familia, un viaje o una frase que te gusta. La convertimos en una funda hecha solo para ti.",
+    "• Diseños propios y originales.",
+    "• Fundas personalizadas con tu foto.",
+    "• Protección de bordes y cámaras.",
+    "• Envío gratis y entrega en 24/48 h.",
+  ].join("\n"),
   product_video_title: "Cómo son nuestras fundas",
   product_video_url: "",
 };
@@ -69,15 +109,27 @@ export const SITE_CONTENT_FIELDS: SiteContentField[] = [
   { key: "legal_shipping_company", label: "Legal · Empresa de envíos" },
   { key: "legal_delivery_days", label: "Legal · Plazo de entrega (días)", help: "Ej.: 3-5" },
   {
-    key: "why_us_text",
+    key: "product_why_us",
     label: "Fundas · pestaña “Por qué elegirnos”",
     multiline: true,
-    help: "Sale en la ficha de cada funda. Vacío = la pestaña no sale.",
+    help: "Una línea por punto. Empieza la línea con • para que salga como lista. Vacío = la pestaña no sale.",
   },
   {
-    key: "shipping_returns_text",
-    label: "Fundas · pestaña “Envío y devoluciones”",
+    key: "product_faq",
+    label: "Fundas · pestaña “Preguntas frecuentes”",
     multiline: true,
+    help: "Una línea con la pregunta (terminada en ?) y debajo la respuesta. Vacío = la pestaña no sale.",
+  },
+  {
+    key: "product_shipping",
+    label: "Fundas · pestaña “Envío, devoluciones y pago seguro”",
+    multiline: true,
+  },
+  {
+    key: "collection_about_text",
+    label: "Página de Fundas · bloque “Sobre nuestras fundas” (abajo del todo)",
+    multiline: true,
+    help: "Las líneas cortas sin punto final salen como subtítulo. Empieza con • para una lista. Vacío = no sale.",
   },
   {
     key: "product_video_title",
