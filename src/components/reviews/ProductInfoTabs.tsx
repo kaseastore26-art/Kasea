@@ -95,7 +95,7 @@ export function ProductInfoTabs({ description }: { description?: string | null }
       )}
       {ship && (
         <Tab title="Envío, devoluciones y pago seguro">
-          <RichText text={ship} />
+          <RichText text={ship} headings />
         </Tab>
       )}
     </section>

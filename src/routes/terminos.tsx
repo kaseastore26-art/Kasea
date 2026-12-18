@@ -97,7 +97,15 @@ function TerminosPage() {
             de desistimiento. Para ejercerlo, escribe a <strong>{email}</strong>.
           </p>
           <ul className="mt-3 list-disc space-y-1 pl-5">
-            <li>El producto debe devolverse nuevo, sin usar y en su embalaje original.</li>
+            <li>
+              Avísanos de que quieres hacer la devolución y envíanos el producto dentro de los 14 días
+              siguientes a recibirlo.
+            </li>
+            <li>
+              El producto debe estar en su estado original: sin usar, en perfectas condiciones y con su
+              embalaje original (caja, envoltorio, etc.) en perfecto estado. Una vez recibido y revisado, te
+              devolveremos el importe íntegro de la compra.
+            </li>
             <li>
               La devolución se envía por correo o mensajería. Los gastos de envío de la devolución corren a
               cargo del cliente, salvo que el producto sea defectuoso o erróneo.

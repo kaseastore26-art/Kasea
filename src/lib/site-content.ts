@@ -51,9 +51,13 @@ export const SITE_CONTENT_DEFAULTS: SiteContent = {
   ].join("\n"),
   product_shipping: [
     "Envío gratis en todas las fundas. La recibes en 24/48 h en península.",
-    "Tienes 14 días desde que la recibes para devolverla si no te convence. Las fundas personalizadas no tienen devolución, porque se hacen solo para ti.",
-    "Pago seguro con tarjeta, Apple Pay o PayPal. Nosotros nunca vemos ni guardamos los datos de tu tarjeta.",
-    "Si tu funda llega con algún defecto, escríbenos y lo solucionamos.",
+    "Devoluciones",
+    "Para hacer una devolución, avísanos de que quieres devolverlo y envíanos el producto dentro de los 14 días siguientes a recibirlo.",
+    "El producto debe estar en su estado original: sin usar, en perfectas condiciones y con su embalaje original (caja, envoltorio, etc.) en perfecto estado. Una vez recibido y revisado, te devolveremos el importe íntegro de la compra.",
+    "Los gastos de envío de la devolución corren a tu cargo.",
+    "Las fundas personalizadas no tienen devolución, porque se hacen solo para ti (salvo que lleguen con algún defecto).",
+    "Pago seguro",
+    "Paga con tarjeta, Apple Pay o PayPal. Nosotros nunca vemos ni guardamos los datos de tu tarjeta.",
   ].join("\n"),
   // Bloque "Sobre nuestras fundas" al final de la página de Fundas.
   collection_about_text: [
