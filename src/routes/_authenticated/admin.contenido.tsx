@@ -2,13 +2,14 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
-import { Loader2, Type } from "lucide-react";
+import { Loader2, Type, Upload, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { getSiteContentAdmin, updateSiteContent } from "@/lib/admin-catalog.functions";
 import { SITE_CONTENT_FIELDS, SITE_CONTENT_DEFAULTS } from "@/lib/site-content";
+import { pickVideo, uploadVideo } from "@/lib/admin-upload";
 
 export const Route = createFileRoute("/_authenticated/admin/contenido")({
   component: AdminContenido,
@@ -76,7 +77,12 @@ function AdminContenido() {
           {SITE_CONTENT_FIELDS.map((f) => (
             <div key={f.key}>
               <Label htmlFor={f.key}>{f.label}</Label>
-              {f.multiline ? (
+              {f.kind === "video" ? (
+                <VideoField
+                  value={values[f.key] ?? ""}
+                  onChange={(url) => setValues((v) => ({ ...v, [f.key]: url }))}
+                />
+              ) : f.multiline ? (
                 <textarea
                   id={f.key}
                   rows={3}
@@ -101,6 +107,51 @@ function AdminContenido() {
           </div>
         </div>
       )}
+    </div>
+  );
+}
+
+function VideoField({ value, onChange }: { value: string; onChange: (url: string) => void }) {
+  const [uploading, setUploading] = useState(false);
+
+  async function choose() {
+    const file = await pickVideo();
+    if (!file) return;
+    if (file.type === "video/quicktime") {
+      toast.warning("Es un vídeo .MOV del iPhone", {
+        description: "Puede que no se vea en algunos ordenadores. Si puedes, expórtalo en MP4 (por ejemplo desde CapCut).",
+      });
+    }
+    setUploading(true);
+    try {
+      const url = await uploadVideo(file);
+      onChange(url);
+      toast.success("Vídeo subido", { description: "Dale a “Guardar cambios” para que salga en la web." });
+    } catch (e) {
+      toast.error("No se pudo subir el vídeo", { description: e instanceof Error ? e.message : undefined });
+    } finally {
+      setUploading(false);
+    }
+  }
+
+  return (
+    <div className="mt-1 space-y-2">
+      {value ? (
+        <video src={value} controls playsInline preload="metadata" className="max-h-72 rounded-md border bg-black" />
+      ) : (
+        <p className="text-sm text-muted-foreground">Aún no hay vídeo.</p>
+      )}
+      <div className="flex flex-wrap gap-2">
+        <Button type="button" variant="outline" size="sm" onClick={choose} disabled={uploading} className="gap-2">
+          {uploading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Upload className="h-4 w-4" />}
+          {uploading ? "Subiendo… (no cierres la página)" : value ? "Cambiar vídeo" : "Subir vídeo"}
+        </Button>
+        {value && !uploading && (
+          <Button type="button" variant="outline" size="sm" onClick={() => onChange("")} className="gap-2 text-destructive hover:text-destructive">
+            <Trash2 className="h-4 w-4" /> Quitar vídeo
+          </Button>
+        )}
+      </div>
     </div>
   );
 }

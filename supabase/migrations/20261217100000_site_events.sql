@@ -48,3 +48,7 @@ revoke all on function public.site_funnel(timestamptz, timestamptz) from public,
 revoke all on function public.site_daily_sessions(timestamptz, timestamptz) from public, anon, authenticated;
 grant execute on function public.site_funnel(timestamptz, timestamptz) to service_role;
 grant execute on function public.site_daily_sessions(timestamptz, timestamptz) to service_role;
+
+-- Permisos explícitos para el servidor (el proyecto no los da solos).
+GRANT SELECT, INSERT, DELETE ON TABLE public.site_events TO service_role;
+GRANT USAGE, SELECT ON SEQUENCE public.site_events_id_seq TO service_role;

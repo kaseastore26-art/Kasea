@@ -287,8 +287,27 @@ export const updateOrderStatus = createServerFn({ method: "POST" })
       .eq("id", data.id);
     if (error) throw new Error(error.message);
 
+    // Al pasar a "Entregado": se le pide la opinión (ese correo ya le dice que
+    // su pedido está entregado). Si no hay nada que valorar o ya se le pidió,
+    // se manda el aviso normal de "entregado".
+    let reviewAsked = false;
+    if (
+      order?.email &&
+      data.status === "delivered" &&
+      data.status !== prevStatus &&
+      !order.review_requested_at
+    ) {
+      try {
+        const { adminDb, sendReviewRequestForOrder } = await import("@/lib/reviews.server");
+        reviewAsked = await sendReviewRequestForOrder(await adminDb(), order, { delivered: true });
+      } catch (e) {
+        console.error("[opiniones] al marcar entregado:", e instanceof Error ? e.message : e);
+      }
+    }
+
     // Aviso al cliente al pasar a "enviado" o "entregado" (solo en el cambio).
     if (
+      !reviewAsked &&
       order?.email &&
       data.status !== prevStatus &&
       (data.status === "fulfilled" || data.status === "delivered")
@@ -315,7 +334,7 @@ export const updateOrderStatus = createServerFn({ method: "POST" })
       }
     }
 
-    return { ok: true };
+    return { ok: true, reviewAsked };
   });
 
 // -------- Guardar el nº de seguimiento, marcar "Enviado" y avisar al cliente --------

@@ -1,4 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { CardStars } from "@/components/reviews/CardStars";
 import { useQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { ArrowRight, Shield, Truck, Lock, Package, ChevronLeft, ChevronRight } from "lucide-react";
@@ -488,6 +489,7 @@ function ProductCard({ product }: { product: ShopifyProduct }) {
           {formatPrice(p.priceRange.minVariantPrice.amount, p.priceRange.minVariantPrice.currencyCode)}
         </span>
       </div>
+      <CardStars handle={p.handle} className="mt-1" />
     </Link>
   );
 }

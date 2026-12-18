@@ -3,12 +3,13 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
-import { Loader2, ChevronDown, Package, Truck, Store, AlertTriangle, Trash2, Banknote } from "lucide-react";
+import { Loader2, ChevronDown, Package, Truck, Store, AlertTriangle, Trash2, Banknote, Star } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { formatPrice } from "@/lib/shopify";
 import { listOrdersAdmin, updateOrderStatus, deleteOrderAdmin, markOrderPaid, shipOrderWithTracking } from "@/lib/admin-catalog.functions";
 import { trackingUrl, orderPostalCode } from "@/lib/tracking";
+import { requestReviewForOrderAdmin } from "@/lib/reviews.functions";
 
 export const Route = createFileRoute("/_authenticated/admin/pedidos")({
   component: AdminPedidos,
@@ -71,11 +72,13 @@ function AdminPedidos() {
 
   async function changeStatus(id: string, status: string) {
     try {
-      await statusFn({
+      const res = await statusFn({
         data: { id, status: status as "paid" | "fulfilled" | "delivered" | "cancelled" | "refunded" },
       });
       await qc.invalidateQueries({ queryKey: ["admin-orders"] });
-      toast.success("Estado actualizado");
+      toast.success("Estado actualizado", {
+        description: res?.reviewAsked ? "Se le ha mandado el correo para que valore su pedido." : undefined,
+      });
     } catch (e) {
       toast.error("No se pudo actualizar", { description: e instanceof Error ? e.message : undefined });
     }
@@ -224,6 +227,8 @@ function AdminPedidos() {
                             </Button>
                           )}
                         </div>
+
+                        <ReviewRequestBox order={o} />
 
                         {/* Borrar este pedido (p. ej. pedidos de prueba) */}
                         <div className="mt-6 border-t pt-4">
@@ -408,6 +413,48 @@ function TrackingBox({ order }: { order: any }) {
           Ver seguimiento
         </a>
       )}
+    </div>
+  );
+}
+
+
+// "Pedir opinión": manda al cliente el correo para valorar su pedido.
+function ReviewRequestBox({ order }: { order: any }) {
+  const qc = useQueryClient();
+  const askFn = useServerFn(requestReviewForOrderAdmin);
+  const [busy, setBusy] = useState(false);
+  const [askedAt, setAskedAt] = useState<string | null>(order.review_requested_at ?? null);
+  if (!order.email || ["cancelled", "refunded"].includes(order.status)) return null;
+
+  async function ask() {
+    if (askedAt && !confirm("A este cliente ya se le pidió opinión. ¿Mandarle el correo otra vez?")) return;
+    setBusy(true);
+    try {
+      const res = await askFn({ data: { orderId: order.id } });
+      setAskedAt(res.at);
+      await qc.invalidateQueries({ queryKey: ["admin-orders"] });
+      toast.success("Correo mandado al cliente");
+    } catch (e) {
+      toast.error("No se pudo mandar", { description: e instanceof Error ? e.message : undefined });
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <div className="mt-4">
+      <label className="text-xs text-muted-foreground">Opinión del cliente</label>
+      <div className="mt-1 flex flex-wrap items-center gap-2">
+        <Button size="sm" variant="outline" className="gap-2" onClick={ask} disabled={busy}>
+          {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Star className="h-4 w-4" />}
+          {askedAt ? "Volver a pedir opinión" : "Pedir opinión"}
+        </Button>
+        <span className="text-xs text-muted-foreground">
+          {askedAt
+            ? `Pedida el ${fmtDate(askedAt)}`
+            : "Se pide sola al marcarlo como Entregado."}
+        </span>
+      </div>
     </div>
   );
 }

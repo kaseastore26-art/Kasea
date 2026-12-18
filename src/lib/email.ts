@@ -370,3 +370,95 @@ export async function sendCartReminderEmail(d: CartReminderEmailData): Promise<v
   await sendEmail(d.to, subject, buildCartReminderHtml(d));
 }
 
+
+// ---- Petición de opinión al cliente (unos días después del envío) ----
+export interface ReviewRequestEmailData {
+  to: string;
+  customerName?: string | null;
+  items: Array<{ title: string; imageUrl?: string | null }>;
+  reviewUrl: string;
+  /** Se manda al marcar el pedido como entregado. */
+  delivered?: boolean;
+}
+
+function buildReviewRequestHtml(d: ReviewRequestEmailData): string {
+  const first = (d.customerName ?? "").trim().split(/\s+/)[0];
+  const stars = [1, 2, 3, 4, 5]
+    .map(
+      (n) =>
+        `<a href="${escapeHtml(`${d.reviewUrl}&r=${n}`)}" style="text-decoration:none;font-size:34px;line-height:1;color:#c9a24a;padding:0 3px;">&#9733;</a>`,
+    )
+    .join("");
+  const rows = d.items
+    .slice(0, 4)
+    .map(
+      (it) => `
+        <tr>
+          <td style="padding:10px 0;width:64px;vertical-align:middle;">
+            ${it.imageUrl ? `<img src="${escapeHtml(it.imageUrl)}" alt="" width="52" style="display:block;width:52px;height:auto;border-radius:6px;background:#fff;">` : ""}
+          </td>
+          <td style="padding:10px 8px;vertical-align:middle;font-size:14px;">${escapeHtml(it.title)}</td>
+        </tr>`,
+    )
+    .join("");
+  return `
+  <div style="background:#f7f3ec;padding:24px 12px;">
+    <div style="font-family:Georgia,'Times New Roman',serif;max-width:520px;margin:0 auto;background:#fffdf9;color:#2b211b;padding:32px 28px;border-radius:8px;">
+      <p style="margin:0 0 6px;font-family:Arial,Helvetica,sans-serif;font-size:11px;letter-spacing:4px;text-transform:uppercase;color:#a8843f;text-align:center;">Kasea Store</p>
+      ${d.delivered ? `<p style="margin:0 0 10px;font-family:Arial,Helvetica,sans-serif;font-size:13px;color:#2e7d32;text-align:center;">&#10004; Tu pedido ya está entregado</p>` : ""}
+      <h1 style="margin:0 0 12px;font-size:26px;font-weight:normal;text-align:center;">${first ? `${escapeHtml(first)}, ¿qué` : "¿Qué"} te ha parecido tu funda?</h1>
+      <p style="margin:0 0 18px;font-family:Arial,Helvetica,sans-serif;font-size:14px;line-height:1.6;color:#5c4f45;text-align:center;">
+        Somos una tienda pequeña y cada funda la hacemos nosotros. Tu opinión nos ayuda muchísimo y ayuda a otras personas a elegir.
+      </p>
+      <table style="width:100%;border-collapse:collapse;font-family:Arial,Helvetica,sans-serif;color:#2b211b;margin:0 auto 8px;">${rows}</table>
+      <p style="margin:18px 0 6px;font-family:Arial,Helvetica,sans-serif;font-size:13px;color:#5c4f45;text-align:center;">Toca las estrellas:</p>
+      <div style="text-align:center;margin:0 0 18px;">${stars}</div>
+      <div style="text-align:center;margin:8px 0;">
+        <a href="${escapeHtml(d.reviewUrl)}" style="display:inline-block;background:#2b211b;color:#fffdf9;text-decoration:none;font-family:Arial,Helvetica,sans-serif;font-size:13px;letter-spacing:2px;text-transform:uppercase;padding:15px 30px;border-radius:2px;">Dejar mi opinión</a>
+      </div>
+      <p style="margin:16px 0 0;font-family:Arial,Helvetica,sans-serif;font-size:13px;line-height:1.6;color:#5c4f45;text-align:center;">
+        Si puedes, sube una foto de tu funda. ¿Algún problema con tu pedido? Escríbenos desde la web y lo solucionamos.
+      </p>
+    </div>
+    <p style="max-width:520px;margin:16px auto 0;font-family:Arial,Helvetica,sans-serif;font-size:11px;line-height:1.5;color:#9a8c80;text-align:center;">
+      Kasea Store · Fundas para iPhone · Te escribimos porque hiciste un pedido en kasea.es.
+    </p>
+  </div>`;
+}
+
+/** Correo al cliente pidiéndole su opinión. */
+export async function sendReviewRequestEmail(d: ReviewRequestEmailData): Promise<void> {
+  const first = (d.customerName ?? "").trim().split(/\s+/)[0];
+  const subject = first ? `${first}, ¿qué te ha parecido tu funda?` : "¿Qué te ha parecido tu funda?";
+  await sendEmail(d.to, subject, buildReviewRequestHtml(d));
+}
+
+// ---- Aviso al ADMIN: opinión nueva por revisar ----
+export interface AdminNewReviewEmailData {
+  to: string;
+  reviews: Array<{ author: string; rating: number; body: string; product: string }>;
+  panelUrl: string;
+}
+
+/** Aviso al administrador de que ha llegado una opinión (pendiente de publicar). */
+export async function sendAdminNewReviewEmail(d: AdminNewReviewEmailData): Promise<void> {
+  const rows = d.reviews
+    .map(
+      (r) => `
+      <div style="padding:12px 0;border-bottom:1px solid #eee;">
+        <div style="color:#c9a24a;font-size:16px;">${"&#9733;".repeat(r.rating)}<span style="color:#ddd;">${"&#9733;".repeat(5 - r.rating)}</span></div>
+        <div style="font-size:13px;color:#555;margin:2px 0 6px;"><strong>${escapeHtml(r.author)}</strong> · ${escapeHtml(r.product)}</div>
+        <div style="font-size:14px;">${escapeHtml(r.body || "(sin comentario)")}</div>
+      </div>`,
+    )
+    .join("");
+  const html = `
+  <div style="font-family:Arial,Helvetica,sans-serif;max-width:560px;margin:0 auto;color:#1a1a1a;">
+    <h1 style="font-size:20px;">Nueva opinión por revisar</h1>
+    <p style="color:#555;">No sale en la web hasta que la publiques.</p>
+    ${rows}
+    <p style="margin-top:20px;"><a href="${escapeHtml(d.panelUrl)}" style="display:inline-block;background:#2b211b;color:#fff;text-decoration:none;font-size:13px;padding:12px 22px;border-radius:2px;">Revisar en el panel</a></p>
+  </div>`;
+  const low = d.reviews.some((r) => r.rating <= 3);
+  await sendEmail(d.to, low ? "Opinión nueva por revisar (atención: nota baja) — Kasea" : "Opinión nueva por revisar — Kasea", html);
+}

@@ -20,6 +20,10 @@ import { listProductImageOverridesPublic } from "@/lib/admin.functions";
 import { getProductByHandlePublic, getProductsPublic } from "@/lib/catalog.functions";
 import { FavoriteButton } from "@/components/FavoriteButton";
 import { SITE_URL } from "@/lib/seo";
+import { getReviewSummariesPublic } from "@/lib/reviews.functions";
+import { ProductInfoTabs } from "@/components/reviews/ProductInfoTabs";
+import { ReviewsSection } from "@/components/reviews/ReviewsSection";
+import { RatingLink } from "@/components/reviews/RatingLink";
 
 
 // Etiquetas de accesorios: lo que no las lleva es una funda.
@@ -35,9 +39,16 @@ export const Route = createFileRoute("/product/$handle")({
   validateSearch: (search: Record<string, unknown>): { collection?: string } =>
     typeof search.collection === "string" ? { collection: search.collection } : {},
   loader: async ({ params }) => {
-    const product = await fetchProduct(params.handle);
+    // Nota de las opiniones publicadas de esta funda (para Google), a la vez
+    // que el producto para no hacer esperar.
+    const [product, rating] = await Promise.all([
+      fetchProduct(params.handle),
+      getReviewSummariesPublic()
+        .then((all) => all[params.handle] ?? null)
+        .catch(() => null as { avg: number; count: number } | null),
+    ]);
     if (!product) throw notFound();
-    return { product };
+    return { product, rating };
   },
   head: ({ loaderData, params }) => {
     if (!loaderData) {
@@ -82,6 +93,17 @@ export const Route = createFileRoute("/product/$handle")({
           image: p.images.edges.map((e) => e.node.url).filter(Boolean),
           brand: { "@type": "Brand", name: "Kasea Store" },
           url: `${SITE_URL}/product/${params.handle}`,
+          ...(loaderData.rating && loaderData.rating.count > 0
+            ? {
+                aggregateRating: {
+                  "@type": "AggregateRating",
+                  ratingValue: loaderData.rating.avg,
+                  reviewCount: loaderData.rating.count,
+                  bestRating: 5,
+                  worstRating: 1,
+                },
+              }
+            : {}),
           offers: {
             "@type": "Offer",
             price: p.priceRange.minVariantPrice.amount,
@@ -150,6 +172,8 @@ useEffect(() => {
   // Las fundas y protectores necesitan modelo de iPhone.
   // Los accesorios genéricos (accesorios, colgantes y cargadores) no.
   const productTags = p.tags ?? [];
+  // Fundas (todo lo que no es accesorio): llevan las pestañas de información.
+  const isCaseProduct = !productTags.some((t) => ACCESSORY_TAGS.includes(t));
   const isProtector = productTags.includes("protectores");
 
   // Estos protectores de cámara son exclusivos para iPhone 17/18 Pro.
@@ -386,6 +410,7 @@ if (typeof fbq === "function") {
             <h1 className="font-display text-3xl md:text-4xl leading-tight">{p.title}</h1>
             <FavoriteButton product={product} className="mt-1 h-11 w-11 flex-shrink-0" />
           </div>
+          <RatingLink handle={p.handle} />
           <p className="mt-3 text-2xl font-display">
             {variant && formatPrice(displayAmount, variant.price.currencyCode)}
           </p>
@@ -395,7 +420,8 @@ if (typeof fbq === "function") {
               : "Envío gratis"}
           </p>
 
-          {p.description && (
+          {/* En las fundas la descripción va en la pestaña "Descripción" de abajo. */}
+          {p.description && !isCaseProduct && (
             <p className="mt-6 text-muted-foreground leading-relaxed">{p.description}</p>
           )}
 
@@ -586,12 +612,16 @@ if (typeof fbq === "function") {
         </div>
       </div>
 
+      {isCaseProduct && <ProductInfoTabs description={p.description} />}
+
       {useCaseModelStock && (
         <CaseLayers
           designUrl={images[0]?.node.url}
           magsafe={isMagSafe}
         />
       )}
+
+      <ReviewsSection handle={p.handle} productTitle={p.title} />
 
       {related.length > 0 && (
         <section className="mt-24 md:mt-32">

@@ -32,6 +32,7 @@ import { Route as CheckoutIndexRouteImport } from './routes/checkout.index'
 import { Route as RecuperarBajaRouteImport } from './routes/recuperar.baja'
 import { Route as RecuperarSessionRouteImport } from './routes/recuperar.$session'
 import { Route as ProductHandleRouteImport } from './routes/product.$handle'
+import { Route as OpinionOrderIdRouteImport } from './routes/opinion.$orderId'
 import { Route as FundasPersonalizadasModeloRouteImport } from './routes/fundas-personalizadas.$modelo'
 import { Route as CheckoutExitoRouteImport } from './routes/checkout.exito'
 import { Route as ApiStripeWebhookRouteImport } from './routes/api.stripe-webhook'
@@ -46,6 +47,7 @@ import { Route as AuthenticatedAdminIndexRouteImport } from './routes/_authentic
 import { Route as AuthenticatedAdminStockFundasRouteImport } from './routes/_authenticated/admin.stock-fundas'
 import { Route as AuthenticatedAdminProductosRouteImport } from './routes/_authenticated/admin.productos'
 import { Route as AuthenticatedAdminPedidosRouteImport } from './routes/_authenticated/admin.pedidos'
+import { Route as AuthenticatedAdminOpinionesRouteImport } from './routes/_authenticated/admin.opiniones'
 import { Route as AuthenticatedAdminImprimirRouteImport } from './routes/_authenticated/admin.imprimir'
 import { Route as AuthenticatedAdminEstadisticasRouteImport } from './routes/_authenticated/admin.estadisticas'
 import { Route as AuthenticatedAdminDescuentosRouteImport } from './routes/_authenticated/admin.descuentos'
@@ -171,6 +173,11 @@ const ProductHandleRoute = ProductHandleRouteImport.update({
   path: '/product/$handle',
   getParentRoute: () => rootRouteImport,
 } as any)
+const OpinionOrderIdRoute = OpinionOrderIdRouteImport.update({
+  id: '/opinion/$orderId',
+  path: '/opinion/$orderId',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const FundasPersonalizadasModeloRoute =
   FundasPersonalizadasModeloRouteImport.update({
     id: '/fundas-personalizadas/$modelo',
@@ -243,6 +250,12 @@ const AuthenticatedAdminPedidosRoute =
   AuthenticatedAdminPedidosRouteImport.update({
     id: '/pedidos',
     path: '/pedidos',
+    getParentRoute: () => AuthenticatedAdminRoute,
+  } as any)
+const AuthenticatedAdminOpinionesRoute =
+  AuthenticatedAdminOpinionesRouteImport.update({
+    id: '/opiniones',
+    path: '/opiniones',
     getParentRoute: () => AuthenticatedAdminRoute,
   } as any)
 const AuthenticatedAdminImprimirRoute =
@@ -328,6 +341,7 @@ export interface FileRoutesByFullPath {
   '/api/stripe-webhook': typeof ApiStripeWebhookRoute
   '/checkout/exito': typeof CheckoutExitoRoute
   '/fundas-personalizadas/$modelo': typeof FundasPersonalizadasModeloRoute
+  '/opinion/$orderId': typeof OpinionOrderIdRoute
   '/product/$handle': typeof ProductHandleRoute
   '/recuperar/$session': typeof RecuperarSessionRoute
   '/recuperar/baja': typeof RecuperarBajaRoute
@@ -342,6 +356,7 @@ export interface FileRoutesByFullPath {
   '/admin/descuentos': typeof AuthenticatedAdminDescuentosRoute
   '/admin/estadisticas': typeof AuthenticatedAdminEstadisticasRoute
   '/admin/imprimir': typeof AuthenticatedAdminImprimirRoute
+  '/admin/opiniones': typeof AuthenticatedAdminOpinionesRoute
   '/admin/pedidos': typeof AuthenticatedAdminPedidosRoute
   '/admin/productos': typeof AuthenticatedAdminProductosRoute
   '/admin/stock-fundas': typeof AuthenticatedAdminStockFundasRoute
@@ -374,6 +389,7 @@ export interface FileRoutesByTo {
   '/api/stripe-webhook': typeof ApiStripeWebhookRoute
   '/checkout/exito': typeof CheckoutExitoRoute
   '/fundas-personalizadas/$modelo': typeof FundasPersonalizadasModeloRoute
+  '/opinion/$orderId': typeof OpinionOrderIdRoute
   '/product/$handle': typeof ProductHandleRoute
   '/recuperar/$session': typeof RecuperarSessionRoute
   '/recuperar/baja': typeof RecuperarBajaRoute
@@ -388,6 +404,7 @@ export interface FileRoutesByTo {
   '/admin/descuentos': typeof AuthenticatedAdminDescuentosRoute
   '/admin/estadisticas': typeof AuthenticatedAdminEstadisticasRoute
   '/admin/imprimir': typeof AuthenticatedAdminImprimirRoute
+  '/admin/opiniones': typeof AuthenticatedAdminOpinionesRoute
   '/admin/pedidos': typeof AuthenticatedAdminPedidosRoute
   '/admin/productos': typeof AuthenticatedAdminProductosRoute
   '/admin/stock-fundas': typeof AuthenticatedAdminStockFundasRoute
@@ -423,6 +440,7 @@ export interface FileRoutesById {
   '/api/stripe-webhook': typeof ApiStripeWebhookRoute
   '/checkout/exito': typeof CheckoutExitoRoute
   '/fundas-personalizadas/$modelo': typeof FundasPersonalizadasModeloRoute
+  '/opinion/$orderId': typeof OpinionOrderIdRoute
   '/product/$handle': typeof ProductHandleRoute
   '/recuperar/$session': typeof RecuperarSessionRoute
   '/recuperar/baja': typeof RecuperarBajaRoute
@@ -437,6 +455,7 @@ export interface FileRoutesById {
   '/_authenticated/admin/descuentos': typeof AuthenticatedAdminDescuentosRoute
   '/_authenticated/admin/estadisticas': typeof AuthenticatedAdminEstadisticasRoute
   '/_authenticated/admin/imprimir': typeof AuthenticatedAdminImprimirRoute
+  '/_authenticated/admin/opiniones': typeof AuthenticatedAdminOpinionesRoute
   '/_authenticated/admin/pedidos': typeof AuthenticatedAdminPedidosRoute
   '/_authenticated/admin/productos': typeof AuthenticatedAdminProductosRoute
   '/_authenticated/admin/stock-fundas': typeof AuthenticatedAdminStockFundasRoute
@@ -472,6 +491,7 @@ export interface FileRouteTypes {
     | '/api/stripe-webhook'
     | '/checkout/exito'
     | '/fundas-personalizadas/$modelo'
+    | '/opinion/$orderId'
     | '/product/$handle'
     | '/recuperar/$session'
     | '/recuperar/baja'
@@ -486,6 +506,7 @@ export interface FileRouteTypes {
     | '/admin/descuentos'
     | '/admin/estadisticas'
     | '/admin/imprimir'
+    | '/admin/opiniones'
     | '/admin/pedidos'
     | '/admin/productos'
     | '/admin/stock-fundas'
@@ -518,6 +539,7 @@ export interface FileRouteTypes {
     | '/api/stripe-webhook'
     | '/checkout/exito'
     | '/fundas-personalizadas/$modelo'
+    | '/opinion/$orderId'
     | '/product/$handle'
     | '/recuperar/$session'
     | '/recuperar/baja'
@@ -532,6 +554,7 @@ export interface FileRouteTypes {
     | '/admin/descuentos'
     | '/admin/estadisticas'
     | '/admin/imprimir'
+    | '/admin/opiniones'
     | '/admin/pedidos'
     | '/admin/productos'
     | '/admin/stock-fundas'
@@ -566,6 +589,7 @@ export interface FileRouteTypes {
     | '/api/stripe-webhook'
     | '/checkout/exito'
     | '/fundas-personalizadas/$modelo'
+    | '/opinion/$orderId'
     | '/product/$handle'
     | '/recuperar/$session'
     | '/recuperar/baja'
@@ -580,6 +604,7 @@ export interface FileRouteTypes {
     | '/_authenticated/admin/descuentos'
     | '/_authenticated/admin/estadisticas'
     | '/_authenticated/admin/imprimir'
+    | '/_authenticated/admin/opiniones'
     | '/_authenticated/admin/pedidos'
     | '/_authenticated/admin/productos'
     | '/_authenticated/admin/stock-fundas'
@@ -608,6 +633,7 @@ export interface RootRouteChildren {
   ApiStripeWebhookRoute: typeof ApiStripeWebhookRoute
   CheckoutExitoRoute: typeof CheckoutExitoRoute
   FundasPersonalizadasModeloRoute: typeof FundasPersonalizadasModeloRoute
+  OpinionOrderIdRoute: typeof OpinionOrderIdRoute
   ProductHandleRoute: typeof ProductHandleRoute
   RecuperarSessionRoute: typeof RecuperarSessionRoute
   RecuperarBajaRoute: typeof RecuperarBajaRoute
@@ -778,6 +804,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ProductHandleRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/opinion/$orderId': {
+      id: '/opinion/$orderId'
+      path: '/opinion/$orderId'
+      fullPath: '/opinion/$orderId'
+      preLoaderRoute: typeof OpinionOrderIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/fundas-personalizadas/$modelo': {
       id: '/fundas-personalizadas/$modelo'
       path: '/fundas-personalizadas/$modelo'
@@ -876,6 +909,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedAdminPedidosRouteImport
       parentRoute: typeof AuthenticatedAdminRoute
     }
+    '/_authenticated/admin/opiniones': {
+      id: '/_authenticated/admin/opiniones'
+      path: '/opiniones'
+      fullPath: '/admin/opiniones'
+      preLoaderRoute: typeof AuthenticatedAdminOpinionesRouteImport
+      parentRoute: typeof AuthenticatedAdminRoute
+    }
     '/_authenticated/admin/imprimir': {
       id: '/_authenticated/admin/imprimir'
       path: '/imprimir'
@@ -952,6 +992,7 @@ interface AuthenticatedAdminRouteChildren {
   AuthenticatedAdminDescuentosRoute: typeof AuthenticatedAdminDescuentosRoute
   AuthenticatedAdminEstadisticasRoute: typeof AuthenticatedAdminEstadisticasRoute
   AuthenticatedAdminImprimirRoute: typeof AuthenticatedAdminImprimirRoute
+  AuthenticatedAdminOpinionesRoute: typeof AuthenticatedAdminOpinionesRoute
   AuthenticatedAdminPedidosRoute: typeof AuthenticatedAdminPedidosRoute
   AuthenticatedAdminProductosRoute: typeof AuthenticatedAdminProductosRoute
   AuthenticatedAdminStockFundasRoute: typeof AuthenticatedAdminStockFundasRoute
@@ -968,6 +1009,7 @@ const AuthenticatedAdminRouteChildren: AuthenticatedAdminRouteChildren = {
   AuthenticatedAdminDescuentosRoute: AuthenticatedAdminDescuentosRoute,
   AuthenticatedAdminEstadisticasRoute: AuthenticatedAdminEstadisticasRoute,
   AuthenticatedAdminImprimirRoute: AuthenticatedAdminImprimirRoute,
+  AuthenticatedAdminOpinionesRoute: AuthenticatedAdminOpinionesRoute,
   AuthenticatedAdminPedidosRoute: AuthenticatedAdminPedidosRoute,
   AuthenticatedAdminProductosRoute: AuthenticatedAdminProductosRoute,
   AuthenticatedAdminStockFundasRoute: AuthenticatedAdminStockFundasRoute,
@@ -1032,6 +1074,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiStripeWebhookRoute: ApiStripeWebhookRoute,
   CheckoutExitoRoute: CheckoutExitoRoute,
   FundasPersonalizadasModeloRoute: FundasPersonalizadasModeloRoute,
+  OpinionOrderIdRoute: OpinionOrderIdRoute,
   ProductHandleRoute: ProductHandleRoute,
   RecuperarSessionRoute: RecuperarSessionRoute,
   RecuperarBajaRoute: RecuperarBajaRoute,

@@ -1,5 +1,5 @@
 import { createFileRoute, Outlet, Link, useNavigate, redirect } from "@tanstack/react-router";
-import { LogOut, Image, Package, LayoutDashboard, LayoutGrid, Receipt, Settings, UserCog, Type, Percent, Printer, ShoppingCart, BarChart3 } from "lucide-react";
+import { LogOut, Image, Package, LayoutDashboard, LayoutGrid, Receipt, Settings, UserCog, Type, Percent, Printer, ShoppingCart, BarChart3, Star } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { supabase } from "@/integrations/supabase/client";
 import { checkIsAdmin } from "@/lib/admin.functions";
@@ -86,6 +86,12 @@ function AdminLayout() {
             className="inline-flex items-center gap-2 rounded-md border px-3 py-2 text-sm hover:bg-secondary aria-[current=page]:bg-primary aria-[current=page]:text-primary-foreground"
           >
             <BarChart3 className="h-4 w-4" /> Estadísticas
+          </Link>
+          <Link
+            to="/admin/opiniones"
+            className="inline-flex items-center gap-2 rounded-md border px-3 py-2 text-sm hover:bg-secondary aria-[current=page]:bg-primary aria-[current=page]:text-primary-foreground"
+          >
+            <Star className="h-4 w-4" /> Opiniones
           </Link>
           <Link
             to="/admin/pedidos"

@@ -115,3 +115,32 @@ export async function pickFiles(): Promise<File[]> {
     input.click();
   });
 }
+
+// Vídeo de la ficha de producto (bucket "site-videos", máx. 50 MB).
+export const MAX_VIDEO_BYTES = 50 * 1024 * 1024;
+
+export async function uploadVideo(file: File): Promise<string> {
+  if (!file.type.startsWith("video/")) throw new Error("Elige un archivo de vídeo.");
+  if (file.size > MAX_VIDEO_BYTES) {
+    throw new Error(`El vídeo pesa ${(file.size / 1024 / 1024).toFixed(0)} MB. El máximo es 50 MB.`);
+  }
+  const ext = file.type === "video/quicktime" ? "mov" : file.type === "video/webm" ? "webm" : "mp4";
+  const path = `product/${crypto.randomUUID()}.${ext}`;
+  const { error } = await supabase.storage.from("site-videos").upload(path, file, {
+    cacheControl: "31536000",
+    upsert: false,
+    contentType: file.type,
+  });
+  if (error) throw new Error(error.message);
+  return supabase.storage.from("site-videos").getPublicUrl(path).data.publicUrl;
+}
+
+export async function pickVideo(): Promise<File | null> {
+  return new Promise((resolve) => {
+    const input = document.createElement("input");
+    input.type = "file";
+    input.accept = "video/mp4,video/quicktime,video/webm,video/*";
+    input.onchange = () => resolve(input.files?.[0] ?? null);
+    input.click();
+  });
+}

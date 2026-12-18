@@ -1,4 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { CardStars } from "@/components/reviews/CardStars";
 import { useQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { useMemo, useState } from "react";
@@ -265,6 +266,7 @@ function FundaCard({
           </span>
         </div>
       </div>
+      <CardStars handle={p.handle} className="mt-1" />
 
       <div className="mt-3">
         <Button asChild variant="outline" size="sm" className="w-full rounded-none text-[11px] tracking-[0.18em] uppercase">
