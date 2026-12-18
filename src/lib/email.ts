@@ -417,7 +417,7 @@ function buildReviewRequestHtml(d: ReviewRequestEmailData): string {
         <a href="${escapeHtml(d.reviewUrl)}" style="display:inline-block;background:#2b211b;color:#fffdf9;text-decoration:none;font-family:Arial,Helvetica,sans-serif;font-size:13px;letter-spacing:2px;text-transform:uppercase;padding:15px 30px;border-radius:2px;">Dejar mi opinión</a>
       </div>
       <p style="margin:16px 0 0;font-family:Arial,Helvetica,sans-serif;font-size:13px;line-height:1.6;color:#5c4f45;text-align:center;">
-        Si puedes, sube una foto de tu funda. ¿Algún problema con tu pedido? Escríbenos desde la web y lo solucionamos.
+        Si puedes, sube una foto con tu funda puesta. ¡Nos encanta verlas!
       </p>
     </div>
     <p style="max-width:520px;margin:16px auto 0;font-family:Arial,Helvetica,sans-serif;font-size:11px;line-height:1.5;color:#9a8c80;text-align:center;">
