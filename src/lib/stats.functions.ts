@@ -152,11 +152,16 @@ export const getStats = createServerFn({ method: "POST" })
     const fromMs = Date.parse(data.from);
     const toMs = Date.parse(data.to);
     const span = Math.max(1, toMs - fromMs);
-    const prevFrom = new Date(fromMs - span).toISOString();
+    // Periodo anterior: las mismas horas, desplazadas días enteros hacia atrás.
+    // "Hoy hasta las 15:38" se compara con "ayer hasta las 15:38" (no con la
+    // tarde de ayer), y "7 días" con los 7 días anteriores hasta la misma hora.
+    const shift = Math.ceil(span / 86_400_000) * 86_400_000;
+    const prevFrom = new Date(fromMs - shift).toISOString();
+    const prevTo = new Date(toMs - shift).toISOString();
 
     const [cur, prev] = await Promise.all([
       periodData(db, data.from, data.to),
-      periodData(db, prevFrom, data.from),
+      periodData(db, prevFrom, prevTo),
     ]);
 
     // Unidades y fundas más vendidas.
