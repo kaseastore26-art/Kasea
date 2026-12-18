@@ -4,13 +4,17 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { useState } from "react";
-import { BadgeCheck, Check, Loader2, Mail, MessageSquareReply, RotateCcw, Trash2, X } from "lucide-react";
+import { useEffect, useMemo, useState } from "react";
+import { BadgeCheck, Check, Copy, Loader2, Mail, MessageSquareReply, QrCode, RotateCcw, Store, Trash2, X } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Stars } from "@/components/reviews/Stars";
+import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import {
-  bulkRequestReviewsAdmin,
+  createStoreInviteAdmin,
+  listReviewCandidatesAdmin,
+  listStoreInvitesAdmin,
+  sendReviewRequestsAdmin,
   deleteReview,
   listReviewsAdmin,
   replyToReview,
@@ -42,13 +46,13 @@ function AdminOpiniones() {
   const listFn = useServerFn(listReviewsAdmin);
   const statusFn = useServerFn(setReviewStatus);
   const deleteFn = useServerFn(deleteReview);
-  const bulkFn = useServerFn(bulkRequestReviewsAdmin);
   const { data, isLoading } = useQuery({
     queryKey: ["admin-reviews", tab],
     queryFn: () => listFn({ data: { status: tab } }),
   });
   const [busy, setBusy] = useState<string | null>(null);
-  const [bulkBusy, setBulkBusy] = useState(false);
+  const [askOpen, setAskOpen] = useState(false);
+  const [storeOpen, setStoreOpen] = useState(false);
 
   const refresh = () => qc.invalidateQueries({ queryKey: ["admin-reviews"] });
 
@@ -79,35 +83,6 @@ function AdminOpiniones() {
     }
   }
 
-  async function bulk() {
-    setBulkBusy(true);
-    try {
-      const check = await bulkFn({ data: { dryRun: true } });
-      if (!check.count) {
-        toast.info("No hay clientes pendientes", {
-          description: "A todos los pedidos enviados ya se les ha pedido opinión.",
-        });
-        return;
-      }
-      const n = Math.min(30, check.count);
-      if (
-        !confirm(
-          `Hay ${check.count} cliente(s) con pedidos enviados a los que aún no se les ha pedido opinión.\n\n` +
-            `Se mandará el correo a ${n} ahora${check.count > n ? " (luego puedes volver a darle para el resto)" : ""}.\n\n¿Mandar?`,
-        )
-      )
-        return;
-      const res = await bulkFn({ data: { dryRun: false } });
-      toast.success(`Correo mandado a ${res.sent} cliente(s)`, {
-        description: res.remaining ? `Quedan ${res.remaining}: vuelve a darle al botón.` : undefined,
-      });
-    } catch (e) {
-      toast.error("No se pudieron mandar", { description: e instanceof Error ? e.message : undefined });
-    } finally {
-      setBulkBusy(false);
-    }
-  }
-
   const counts = data?.counts ?? { pending: 0, published: 0, rejected: 0 };
   const reviews = data?.reviews ?? [];
 
@@ -122,11 +97,17 @@ function AdminOpiniones() {
             cosas que no tengan que ver.
           </p>
         </div>
-        <Button variant="outline" onClick={bulk} disabled={bulkBusy} className="gap-2">
-          {bulkBusy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Mail className="h-4 w-4" />}
-          Pedir opinión a clientes anteriores
-        </Button>
+        <div className="flex flex-wrap gap-2">
+          <Button variant="outline" onClick={() => setAskOpen(true)} className="gap-2">
+            <Mail className="h-4 w-4" /> Pedir opinión a clientes anteriores
+          </Button>
+          <Button variant="outline" onClick={() => setStoreOpen(true)} className="gap-2">
+            <Store className="h-4 w-4" /> Opinión de cliente de tienda
+          </Button>
+        </div>
       </div>
+      <AskReviewsDialog open={askOpen} onOpenChange={setAskOpen} />
+      <StoreInviteDialog open={storeOpen} onOpenChange={setStoreOpen} />
 
       <div className="mb-5 flex flex-wrap gap-2">
         {TABS.map((t) => (
@@ -168,7 +149,7 @@ function AdminOpiniones() {
                     <span className="font-medium">{r.author_name}</span>
                     {r.verified ? (
                       <span className="inline-flex items-center gap-1 rounded bg-green-100 px-1.5 py-0.5 text-xs text-green-800">
-                        <BadgeCheck className="h-3 w-3" /> Compra verificada
+                        <BadgeCheck className="h-3 w-3" /> {r.source === "store" ? "Compra en tienda" : "Compra verificada"}
                       </span>
                     ) : (
                       <span className="rounded bg-secondary px-1.5 py-0.5 text-xs">Desde la web</span>
@@ -310,5 +291,278 @@ function ReplyBox({ review, onSaved }: { review: any; onSaved: () => void }) {
         </Button>
       </div>
     </div>
+  );
+}
+
+// ---------------------------------------------------------------------------
+// Elegir a qué clientes anteriores pedir opinión
+// ---------------------------------------------------------------------------
+function fmtDay(iso: string) {
+  try {
+    return new Intl.DateTimeFormat("es-ES", { day: "numeric", month: "short" }).format(new Date(iso));
+  } catch {
+    return "";
+  }
+}
+
+function AskReviewsDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (o: boolean) => void }) {
+  const qc = useQueryClient();
+  const listFn = useServerFn(listReviewCandidatesAdmin);
+  const sendFn = useServerFn(sendReviewRequestsAdmin);
+  const { data: list = [], isLoading } = useQuery({
+    queryKey: ["review-candidates"],
+    queryFn: () => listFn(),
+    enabled: open,
+  });
+  const [picked, setPicked] = useState<Set<string>>(new Set());
+  const [sending, setSending] = useState<{ done: number; total: number } | null>(null);
+
+  // Enviados hace menos de 3 días: puede que aún no tengan la funda.
+  const isRecent = (c: (typeof list)[number]) =>
+    c.status !== "delivered" && Date.now() - new Date(c.shippedAt ?? c.date).getTime() < 3 * 86_400_000;
+
+  useEffect(() => {
+    if (open && list.length) setPicked(new Set(list.filter((c) => !isRecent(c)).map((c) => c.orderId)));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open, list]);
+
+  const toggle = (id: string) =>
+    setPicked((p) => {
+      const n = new Set(p);
+      if (n.has(id)) n.delete(id);
+      else n.add(id);
+      return n;
+    });
+
+  async function send() {
+    const ids = list.map((c) => c.orderId).filter((id) => picked.has(id));
+    if (!ids.length) return;
+    if (!confirm(`¿Mandar el correo pidiendo opinión a ${ids.length} cliente(s)?`)) return;
+    let sent = 0;
+    setSending({ done: 0, total: ids.length });
+    try {
+      for (let i = 0; i < ids.length; i += 10) {
+        const res = await sendFn({ data: { orderIds: ids.slice(i, i + 10) } });
+        sent += res.sent;
+        setSending({ done: Math.min(i + 10, ids.length), total: ids.length });
+      }
+      toast.success(`Correo mandado a ${sent} cliente(s)`);
+      onOpenChange(false);
+    } catch (e) {
+      toast.error("Se paró a medias", {
+        description: `Se mandaron ${sent}. ${e instanceof Error ? e.message : ""}`,
+      });
+    } finally {
+      setSending(null);
+      await qc.invalidateQueries({ queryKey: ["review-candidates"] });
+      await qc.invalidateQueries({ queryKey: ["admin-orders"] });
+    }
+  }
+
+  return (
+    <Dialog open={open} onOpenChange={(o) => !sending && onOpenChange(o)}>
+      <DialogContent className="flex max-h-[90svh] max-w-2xl flex-col">
+        <DialogTitle className="font-display text-2xl">Pedir opinión a clientes anteriores</DialogTitle>
+        <p className="text-sm text-muted-foreground">
+          Clientes con pedidos enviados o entregados a los que aún no se les ha pedido. Marca a quién mandárselo. Los
+          enviados hace menos de 3 días salen sin marcar, porque puede que aún no tengan la funda.
+        </p>
+        {isLoading ? (
+          <div className="flex justify-center py-10">
+            <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
+          </div>
+        ) : list.length === 0 ? (
+          <p className="py-10 text-center text-sm text-muted-foreground">No hay clientes pendientes.</p>
+        ) : (
+          <>
+            <div className="flex flex-wrap items-center gap-2 text-sm">
+              <Button size="sm" variant="outline" onClick={() => setPicked(new Set(list.map((c) => c.orderId)))}>
+                Marcar todos
+              </Button>
+              <Button size="sm" variant="outline" onClick={() => setPicked(new Set())}>
+                Quitar todos
+              </Button>
+              <span className="ml-auto text-muted-foreground">
+                {picked.size} de {list.length} marcados
+              </span>
+            </div>
+            <div className="-mx-2 flex-1 overflow-y-auto px-2">
+              <ul className="divide-y rounded-md border">
+                {list.map((c) => (
+                  <li key={c.orderId}>
+                    <label className="flex cursor-pointer items-start gap-3 px-3 py-2.5 hover:bg-secondary/50">
+                      <input
+                        type="checkbox"
+                        className="mt-1 h-4 w-4"
+                        checked={picked.has(c.orderId)}
+                        onChange={() => toggle(c.orderId)}
+                      />
+                      <span className="min-w-0 flex-1">
+                        <span className="flex flex-wrap items-center gap-2">
+                          <span className="font-medium">{c.name}</span>
+                          <span
+                            className={`rounded px-1.5 py-0.5 text-xs ${
+                              c.status === "delivered" ? "bg-green-100 text-green-800" : "bg-secondary"
+                            }`}
+                          >
+                            {c.status === "delivered" ? "Entregado" : "Enviado"}
+                          </span>
+                          {isRecent(c) && (
+                            <span className="rounded bg-amber-100 px-1.5 py-0.5 text-xs text-amber-800">Reciente</span>
+                          )}
+                        </span>
+                        <span className="block truncate text-xs text-muted-foreground">
+                          {fmtDay(c.date)} · {c.items.join(", ") || "—"}
+                        </span>
+                      </span>
+                    </label>
+                  </li>
+                ))}
+              </ul>
+            </div>
+            <Button onClick={send} disabled={!picked.size || !!sending} className="h-11 gap-2">
+              {sending ? (
+                <>
+                  <Loader2 className="h-4 w-4 animate-spin" /> Mandando {sending.done} de {sending.total}… (no cierres)
+                </>
+              ) : (
+                <>
+                  <Mail className="h-4 w-4" /> Mandar a {picked.size} seleccionado{picked.size === 1 ? "" : "s"}
+                </>
+              )}
+            </Button>
+          </>
+        )}
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+// ---------------------------------------------------------------------------
+// Enlace / QR de un solo uso para clientes de la tienda física
+// ---------------------------------------------------------------------------
+function StoreInviteDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (o: boolean) => void }) {
+  const qc = useQueryClient();
+  const createFn = useServerFn(createStoreInviteAdmin);
+  const listFn = useServerFn(listStoreInvitesAdmin);
+  const { data: invites = [] } = useQuery({
+    queryKey: ["store-invites"],
+    queryFn: () => listFn(),
+    enabled: open,
+  });
+  const [note, setNote] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [link, setLink] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!open) {
+      setLink(null);
+      setNote("");
+    }
+  }, [open]);
+
+  async function create() {
+    setBusy(true);
+    try {
+      const res = await createFn({ data: { note: note.trim() || undefined } });
+      setLink(res.url);
+      await qc.invalidateQueries({ queryKey: ["store-invites"] });
+    } catch (e) {
+      toast.error("No se pudo crear el enlace", { description: e instanceof Error ? e.message : undefined });
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function copy(url: string) {
+    try {
+      await navigator.clipboard.writeText(url);
+      toast.success("Enlace copiado");
+    } catch {
+      toast.error("No se pudo copiar");
+    }
+  }
+
+  const waText = useMemo(
+    () =>
+      link
+        ? encodeURIComponent(`¡Hola! Gracias por tu compra en Kasea 😊 ¿Nos dejas tu opinión? Solo es un minuto: ${link}`)
+        : "",
+    [link],
+  );
+
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent className="max-h-[90svh] max-w-md overflow-y-auto">
+        <DialogTitle className="font-display text-2xl">Opinión de cliente de tienda</DialogTitle>
+        {!link ? (
+          <div className="space-y-3">
+            <p className="text-sm text-muted-foreground">
+              Crea un enlace para una clienta que ha comprado en la tienda. Sirve <strong>una sola vez</strong> y caduca
+              en 30 días. Su opinión saldrá con “Compra en tienda”.
+            </p>
+            <input
+              value={note}
+              onChange={(e) => setNote(e.target.value)}
+              maxLength={80}
+              placeholder="Nombre de la clienta (opcional, solo lo ves tú)"
+              className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm"
+            />
+            <Button onClick={create} disabled={busy} className="w-full gap-2">
+              {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <QrCode className="h-4 w-4" />} Crear enlace y QR
+            </Button>
+          </div>
+        ) : (
+          <div className="space-y-4 text-center">
+            <p className="text-sm text-muted-foreground">Que lo escanee con la cámara del móvil:</p>
+            <img
+              src={`https://api.qrserver.com/v1/create-qr-code/?size=260x260&margin=8&data=${encodeURIComponent(link)}`}
+              alt="Código QR"
+              width={260}
+              height={260}
+              className="mx-auto rounded-md border bg-white"
+            />
+            <p className="break-all rounded-md bg-secondary/60 px-3 py-2 text-xs">{link}</p>
+            <div className="grid grid-cols-2 gap-2">
+              <Button variant="outline" onClick={() => copy(link)} className="gap-2">
+                <Copy className="h-4 w-4" /> Copiar enlace
+              </Button>
+              <a href={`https://wa.me/?text=${waText}`} target="_blank" rel="noreferrer">
+                <Button variant="outline" className="w-full gap-2">
+                  Mandar por WhatsApp
+                </Button>
+              </a>
+            </div>
+            <Button variant="ghost" size="sm" onClick={() => setLink(null)}>
+              Crear otro
+            </Button>
+          </div>
+        )}
+
+        {invites.length > 0 && (
+          <div className="mt-2 border-t pt-3">
+            <p className="mb-2 text-xs font-medium text-muted-foreground">Últimos enlaces</p>
+            <ul className="space-y-1.5 text-xs">
+              {invites.map((iv) => (
+                <li key={iv.id} className="flex items-center justify-between gap-2">
+                  <span className="truncate">
+                    {fmtDay(iv.createdAt)} · {iv.note || "Sin nombre"}
+                  </span>
+                  {iv.usedAt ? (
+                    <span className="rounded bg-green-100 px-1.5 py-0.5 text-green-800">Usado</span>
+                  ) : iv.expired ? (
+                    <span className="rounded bg-secondary px-1.5 py-0.5">Caducado</span>
+                  ) : (
+                    <button onClick={() => copy(iv.url)} className="rounded border px-1.5 py-0.5 hover:bg-secondary">
+                      Sin usar · copiar
+                    </button>
+                  )}
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
+      </DialogContent>
+    </Dialog>
   );
 }

@@ -33,6 +33,7 @@ import { Route as RecuperarBajaRouteImport } from './routes/recuperar.baja'
 import { Route as RecuperarSessionRouteImport } from './routes/recuperar.$session'
 import { Route as ProductHandleRouteImport } from './routes/product.$handle'
 import { Route as OpinionOrderIdRouteImport } from './routes/opinion.$orderId'
+import { Route as OpinionTiendaInviteIdRouteImport } from './routes/opinion-tienda.$inviteId'
 import { Route as FundasPersonalizadasModeloRouteImport } from './routes/fundas-personalizadas.$modelo'
 import { Route as CheckoutExitoRouteImport } from './routes/checkout.exito'
 import { Route as ApiStripeWebhookRouteImport } from './routes/api.stripe-webhook'
@@ -176,6 +177,11 @@ const ProductHandleRoute = ProductHandleRouteImport.update({
 const OpinionOrderIdRoute = OpinionOrderIdRouteImport.update({
   id: '/opinion/$orderId',
   path: '/opinion/$orderId',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const OpinionTiendaInviteIdRoute = OpinionTiendaInviteIdRouteImport.update({
+  id: '/opinion-tienda/$inviteId',
+  path: '/opinion-tienda/$inviteId',
   getParentRoute: () => rootRouteImport,
 } as any)
 const FundasPersonalizadasModeloRoute =
@@ -341,6 +347,7 @@ export interface FileRoutesByFullPath {
   '/api/stripe-webhook': typeof ApiStripeWebhookRoute
   '/checkout/exito': typeof CheckoutExitoRoute
   '/fundas-personalizadas/$modelo': typeof FundasPersonalizadasModeloRoute
+  '/opinion-tienda/$inviteId': typeof OpinionTiendaInviteIdRoute
   '/opinion/$orderId': typeof OpinionOrderIdRoute
   '/product/$handle': typeof ProductHandleRoute
   '/recuperar/$session': typeof RecuperarSessionRoute
@@ -389,6 +396,7 @@ export interface FileRoutesByTo {
   '/api/stripe-webhook': typeof ApiStripeWebhookRoute
   '/checkout/exito': typeof CheckoutExitoRoute
   '/fundas-personalizadas/$modelo': typeof FundasPersonalizadasModeloRoute
+  '/opinion-tienda/$inviteId': typeof OpinionTiendaInviteIdRoute
   '/opinion/$orderId': typeof OpinionOrderIdRoute
   '/product/$handle': typeof ProductHandleRoute
   '/recuperar/$session': typeof RecuperarSessionRoute
@@ -440,6 +448,7 @@ export interface FileRoutesById {
   '/api/stripe-webhook': typeof ApiStripeWebhookRoute
   '/checkout/exito': typeof CheckoutExitoRoute
   '/fundas-personalizadas/$modelo': typeof FundasPersonalizadasModeloRoute
+  '/opinion-tienda/$inviteId': typeof OpinionTiendaInviteIdRoute
   '/opinion/$orderId': typeof OpinionOrderIdRoute
   '/product/$handle': typeof ProductHandleRoute
   '/recuperar/$session': typeof RecuperarSessionRoute
@@ -491,6 +500,7 @@ export interface FileRouteTypes {
     | '/api/stripe-webhook'
     | '/checkout/exito'
     | '/fundas-personalizadas/$modelo'
+    | '/opinion-tienda/$inviteId'
     | '/opinion/$orderId'
     | '/product/$handle'
     | '/recuperar/$session'
@@ -539,6 +549,7 @@ export interface FileRouteTypes {
     | '/api/stripe-webhook'
     | '/checkout/exito'
     | '/fundas-personalizadas/$modelo'
+    | '/opinion-tienda/$inviteId'
     | '/opinion/$orderId'
     | '/product/$handle'
     | '/recuperar/$session'
@@ -589,6 +600,7 @@ export interface FileRouteTypes {
     | '/api/stripe-webhook'
     | '/checkout/exito'
     | '/fundas-personalizadas/$modelo'
+    | '/opinion-tienda/$inviteId'
     | '/opinion/$orderId'
     | '/product/$handle'
     | '/recuperar/$session'
@@ -633,6 +645,7 @@ export interface RootRouteChildren {
   ApiStripeWebhookRoute: typeof ApiStripeWebhookRoute
   CheckoutExitoRoute: typeof CheckoutExitoRoute
   FundasPersonalizadasModeloRoute: typeof FundasPersonalizadasModeloRoute
+  OpinionTiendaInviteIdRoute: typeof OpinionTiendaInviteIdRoute
   OpinionOrderIdRoute: typeof OpinionOrderIdRoute
   ProductHandleRoute: typeof ProductHandleRoute
   RecuperarSessionRoute: typeof RecuperarSessionRoute
@@ -809,6 +822,13 @@ declare module '@tanstack/react-router' {
       path: '/opinion/$orderId'
       fullPath: '/opinion/$orderId'
       preLoaderRoute: typeof OpinionOrderIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/opinion-tienda/$inviteId': {
+      id: '/opinion-tienda/$inviteId'
+      path: '/opinion-tienda/$inviteId'
+      fullPath: '/opinion-tienda/$inviteId'
+      preLoaderRoute: typeof OpinionTiendaInviteIdRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/fundas-personalizadas/$modelo': {
@@ -1074,6 +1094,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiStripeWebhookRoute: ApiStripeWebhookRoute,
   CheckoutExitoRoute: CheckoutExitoRoute,
   FundasPersonalizadasModeloRoute: FundasPersonalizadasModeloRoute,
+  OpinionTiendaInviteIdRoute: OpinionTiendaInviteIdRoute,
   OpinionOrderIdRoute: OpinionOrderIdRoute,
   ProductHandleRoute: ProductHandleRoute,
   RecuperarSessionRoute: RecuperarSessionRoute,

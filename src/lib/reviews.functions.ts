@@ -10,7 +10,9 @@
 //   submitWebReview           botón "Escribir una opinión" de la ficha.
 // Admin (Admin → Opiniones / Pedidos):
 //   listReviewsAdmin, setReviewStatus, replyToReview, deleteReview,
-//   requestReviewForOrderAdmin, bulkRequestReviewsAdmin.
+//   requestReviewForOrderAdmin, listReviewCandidatesAdmin, sendReviewRequestsAdmin.
+// Tienda física: createStoreInviteAdmin, listStoreInvitesAdmin,
+//   getStoreInvite, submitStoreReview (enlace/QR de un solo uso).
 //
 // TODAS las opiniones entran como "pending": solo se ven en la web cuando el
 // admin las publica.
@@ -53,6 +55,8 @@ export interface PublicReview {
   body: string;
   photo: string | null;
   verified: boolean;
+  /** "email" (pedido web), "store" (tienda física) o "web" (sin verificar). */
+  source: string;
   productHandle: string | null;
   productTitle: string | null;
   reply: string | null;
@@ -119,7 +123,7 @@ export const getReviewsPublic = createServerFn({ method: "GET" })
       const dbc = await db();
       const { data: rows, error } = await dbc
         .from("reviews")
-        .select("id, author_name, created_at, published_at, rating, body, photo_url, verified, product_handle, product_title, reply")
+        .select("id, author_name, created_at, published_at, rating, body, photo_url, verified, source, product_handle, product_title, reply")
         .eq("status", "published")
         .order("created_at", { ascending: false })
         .limit(500);
@@ -133,6 +137,7 @@ export const getReviewsPublic = createServerFn({ method: "GET" })
         body: r.body ?? "",
         photo: r.photo_url ?? null,
         verified: !!r.verified,
+        source: r.source ?? "web",
         productHandle: r.product_handle ?? null,
         productTitle: r.product_title ?? null,
         reply: r.reply ?? null,
@@ -392,53 +397,210 @@ export const requestReviewForOrderAdmin = createServerFn({ method: "POST" })
     return { ok: true, at: new Date().toISOString() };
   });
 
-/** Pide opinión a los pedidos ya enviados/entregados a los que nunca se les pidió. */
-export const bulkRequestReviewsAdmin = createServerFn({ method: "POST" })
+/**
+ * Lista para elegir a quién pedir opinión: clientes con pedidos enviados o
+ * entregados (últimos 4 meses) a los que aún no se les ha pedido. Una fila
+ * por persona (su pedido más reciente).
+ */
+export const listReviewCandidatesAdmin = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((d: unknown) => z.object({ dryRun: z.boolean() }).parse(d))
-  .handler(async ({ data, context }) => {
+  .handler(async ({ context }) => {
     await assertAdmin(context as unknown as AuthedContext);
     const dbc = await db();
     const since = new Date(Date.now() - 120 * 86_400_000).toISOString();
     const { data: orders, error } = await dbc
       .from("orders")
-      .select("id, email, customer_name")
+      .select("id, email, customer_name, status, created_at, shipped_at, order_items(title, unit_price_cents)")
       .in("status", ["fulfilled", "delivered"])
       .is("review_requested_at", null)
       .not("email", "is", null)
       .gte("created_at", since)
       .order("created_at", { ascending: false })
-      .limit(200);
+      .limit(300);
     if (error) throw new Error(error.message);
-    // Un correo por persona aunque tenga varios pedidos.
     const seen = new Set<string>();
-    const list = ((orders ?? []) as any[]).filter((o) => {
+    const out: Array<{
+      orderId: string;
+      name: string;
+      date: string;
+      shippedAt: string | null;
+      status: string;
+      items: string[];
+    }> = [];
+    for (const o of (orders ?? []) as any[]) {
       const e = String(o.email).toLowerCase();
-      if (seen.has(e)) return false;
+      if (seen.has(e)) continue;
       seen.add(e);
-      return true;
-    });
-    if (data.dryRun) return { count: list.length, sent: 0, remaining: list.length };
+      out.push({
+        orderId: o.id,
+        name: o.customer_name || "Cliente",
+        date: o.created_at,
+        shippedAt: o.shipped_at ?? null,
+        status: o.status,
+        items: ((o.order_items ?? []) as any[])
+          .filter((it) => (it.unit_price_cents ?? 0) > 0)
+          .map((it) => it.title as string),
+      });
+    }
+    return out;
+  });
+
+/** Manda el correo de opinión a los pedidos elegidos (máx. 30 por llamada). */
+export const sendReviewRequestsAdmin = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d: unknown) => z.object({ orderIds: z.array(z.string().uuid()).min(1).max(30) }).parse(d))
+  .handler(async ({ data, context }) => {
+    await assertAdmin(context as unknown as AuthedContext);
+    const dbc = await db();
+    const { data: orders, error } = await dbc
+      .from("orders")
+      .select("id, email, customer_name, status")
+      .in("id", data.orderIds);
+    if (error) throw new Error(error.message);
     const { sendReviewRequestForOrder } = await import("@/lib/reviews.server");
     let sent = 0;
-    // Por tandas de 30 para no hacer esperar demasiado (se puede repetir).
-    const batch = list.slice(0, 30);
-    for (const o of batch) {
+    const emails = new Set<string>();
+    for (const o of (orders ?? []) as any[]) {
+      if (!o.email || ["cancelled", "refunded"].includes(o.status)) continue;
       try {
-        if (await sendReviewRequestForOrder(dbc, o)) sent++;
+        if (await sendReviewRequestForOrder(dbc, o)) {
+          sent++;
+          emails.add(String(o.email));
+        }
       } catch (e) {
-        console.error("[opiniones] envío masivo:", e instanceof Error ? e.message : e);
+        console.error("[opiniones] envío elegido:", e instanceof Error ? e.message : e);
       }
       // El servicio de correo admite pocos envíos por segundo.
       await new Promise((r) => setTimeout(r, 700));
     }
-    // Los demás pedidos de las mismas personas quedan como "ya pedido".
-    const batchEmails = new Set(batch.map((o) => String(o.email).toLowerCase()));
-    const others = ((orders ?? []) as any[])
-      .filter((o) => !batch.includes(o) && batchEmails.has(String(o.email).toLowerCase()))
-      .map((o) => o.id);
-    if (others.length) {
-      await dbc.from("orders").update({ review_requested_at: new Date().toISOString() }).in("id", others);
+    // Los otros pedidos de esas mismas personas quedan como "ya pedido".
+    if (emails.size) {
+      await dbc
+        .from("orders")
+        .update({ review_requested_at: new Date().toISOString() })
+        .in("email", [...emails])
+        .is("review_requested_at", null);
     }
-    return { count: list.length, sent, remaining: Math.max(0, list.length - batch.length) };
+    return { sent };
+  });
+
+// ===========================================================================
+// TIENDA FÍSICA: enlace / QR de un solo uso
+// ===========================================================================
+const INVITE_DAYS = 30;
+
+export const createStoreInviteAdmin = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d: unknown) => z.object({ note: z.string().trim().max(80).optional() }).parse(d ?? {}))
+  .handler(async ({ data, context }) => {
+    await assertAdmin(context as unknown as AuthedContext);
+    const dbc = await db();
+    const { data: row, error } = await dbc
+      .from("review_invites")
+      .insert({ note: data.note || null })
+      .select("id, created_at")
+      .single();
+    if (error) throw new Error(error.message);
+    const { siteUrl } = await import("@/lib/cart-reminder.server");
+    return { id: row.id as string, url: `${siteUrl()}/opinion-tienda/${row.id}` };
+  });
+
+export const listStoreInvitesAdmin = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }) => {
+    await assertAdmin(context as unknown as AuthedContext);
+    const dbc = await db();
+    const { data, error } = await dbc
+      .from("review_invites")
+      .select("id, created_at, note, used_at")
+      .order("created_at", { ascending: false })
+      .limit(15);
+    if (error) throw new Error(error.message);
+    const { siteUrl } = await import("@/lib/cart-reminder.server");
+    const limit = Date.now() - INVITE_DAYS * 86_400_000;
+    return ((data ?? []) as any[]).map((r) => ({
+      id: r.id as string,
+      createdAt: r.created_at as string,
+      note: (r.note as string | null) ?? null,
+      usedAt: (r.used_at as string | null) ?? null,
+      expired: !r.used_at && new Date(r.created_at).getTime() < limit,
+      url: `${siteUrl()}/opinion-tienda/${r.id}`,
+    }));
+  });
+
+async function readInvite(dbc: any, id: string) {
+  const { data } = await dbc.from("review_invites").select("id, created_at, used_at").eq("id", id).maybeSingle();
+  if (!data) return { ok: false as const, reason: "invalid" as const };
+  if (data.used_at) return { ok: false as const, reason: "used" as const };
+  if (new Date(data.created_at).getTime() < Date.now() - INVITE_DAYS * 86_400_000) {
+    return { ok: false as const, reason: "expired" as const };
+  }
+  return { ok: true as const };
+}
+
+export const getStoreInvite = createServerFn({ method: "GET" })
+  .inputValidator((d: unknown) => z.object({ id: z.string().uuid() }).parse(d))
+  .handler(async ({ data }) => {
+    const dbc = await db();
+    return readInvite(dbc, data.id);
+  });
+
+export const submitStoreReview = createServerFn({ method: "POST" })
+  .inputValidator((d: unknown) =>
+    z
+      .object({
+        id: z.string().uuid(),
+        handle: z.string().min(1).max(200),
+        name: z.string().trim().min(1).max(60),
+        rating: z.number().int().min(1).max(5),
+        body: z.string().trim().max(1500).default(""),
+        photo: PhotoSchema,
+      })
+      .parse(d),
+  )
+  .handler(async ({ data }) => {
+    const dbc = await db();
+    const check = await readInvite(dbc, data.id);
+    if (!check.ok) {
+      throw new Error(check.reason === "used" ? "Este enlace ya se ha usado." : "Este enlace no es válido o ha caducado.");
+    }
+    // "Gastamos" el enlace antes de guardar, para que no se use dos veces.
+    const { data: claimed } = await dbc
+      .from("review_invites")
+      .update({ used_at: new Date().toISOString() })
+      .eq("id", data.id)
+      .is("used_at", null)
+      .select("id");
+    if (!claimed?.length) throw new Error("Este enlace ya se ha usado.");
+    const { data: prod } = await dbc.from("products").select("title").eq("handle", data.handle).maybeSingle();
+    if (!prod) {
+      await dbc.from("review_invites").update({ used_at: null }).eq("id", data.id);
+      throw new Error("Elige una funda de la lista.");
+    }
+    const photo = await uploadPhoto(dbc, data.photo);
+    const { data: review, error } = await dbc
+      .from("reviews")
+      .insert({
+        product_handle: data.handle,
+        product_title: prod.title,
+        author_name: data.name,
+        rating: data.rating,
+        body: data.body,
+        photo_url: photo,
+        verified: true,
+        source: "store",
+        status: "pending",
+      })
+      .select("id")
+      .single();
+    if (error) {
+      await dbc.from("review_invites").update({ used_at: null }).eq("id", data.id);
+      throw new Error("No se pudo guardar tu opinión. Inténtalo de nuevo.");
+    }
+    await dbc.from("review_invites").update({ review_id: review.id }).eq("id", data.id);
+    const { notifyAdminNewReviews } = await import("@/lib/reviews.server");
+    await notifyAdminNewReviews(dbc, [
+      { author: data.name, rating: data.rating, body: data.body, product: `${prod.title} (tienda)` },
+    ]);
+    return { ok: true };
   });
