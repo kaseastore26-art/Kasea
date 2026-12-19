@@ -134,11 +134,11 @@ export function BestSellers() {
           </Link>
         </div>
 
-        {/* Móvil: fila que se pasa con el dedo. Ordenador: 4 por fila. */}
-        <div className="-mx-4 flex snap-x snap-mandatory gap-3 overflow-x-auto px-4 pb-2 md:mx-0 md:grid md:grid-cols-4 md:gap-6 md:overflow-visible md:px-0">
+        {/* Móvil: 2 por fila. Ordenador: 4 por fila. */}
+        <div className="grid grid-cols-2 gap-3 md:grid-cols-4 md:gap-6">
           {isLoading
             ? Array.from({ length: 4 }).map((_, i) => (
-                <div key={i} className="aspect-[4/5] w-[62%] flex-shrink-0 animate-pulse rounded-xl bg-sand/40 md:w-auto" />
+                <div key={i} className="aspect-[4/5] animate-pulse rounded-xl bg-sand/40" />
               ))
             : top.map((p, i) => <RankedCard key={p.node.id} product={p} rank={i + 1} />)}
         </div>
@@ -154,7 +154,7 @@ function RankedCard({ product, rank }: { product: ShopifyProduct; rank: number }
     <Link
       to="/product/$handle"
       params={{ handle: p.handle }}
-      className="group block w-[62%] flex-shrink-0 snap-start rounded-xl border border-[#EBE3D6] bg-white p-2 md:w-auto md:p-3"
+      className="group flex flex-col rounded-xl border border-[#EBE3D6] bg-white p-2 md:p-3"
     >
       <div className="relative aspect-[4/5] overflow-hidden rounded-lg bg-white">
         {img && (
@@ -176,12 +176,16 @@ function RankedCard({ product, rank }: { product: ShopifyProduct; rank: number }
           )}
         </div>
       </div>
-      <div className="px-1 pb-1 pt-3">
+      <div className="flex flex-1 flex-col px-1 pb-1 pt-3">
         <CardStars handle={p.handle} className="mb-1" />
         <h3 className="font-display text-base leading-tight md:text-lg">{p.title}</h3>
-        <p className="mt-1 text-sm tabular-nums text-foreground/80">
+        <p className="mt-auto pt-2 text-base font-semibold tabular-nums">
           {formatPrice(p.priceRange.minVariantPrice.amount, p.priceRange.minVariantPrice.currencyCode)}
         </p>
+        {/* Lleva a la funda para elegir el modelo de iPhone. */}
+        <span className="mt-3 flex h-10 items-center justify-center rounded-md bg-espresso text-xs font-semibold uppercase tracking-[0.12em] text-white transition-opacity group-hover:opacity-90 md:h-11 md:text-sm">
+          Elegir modelo
+        </span>
       </div>
     </Link>
   );
