@@ -101,7 +101,6 @@ export const SITE_CONTENT_FIELDS: SiteContentField[] = [
     label: "Portada · texto de introducción",
     multiline: true,
   },
-  { key: "hero_cta", label: "Portada · texto del botón principal" },
   {
     key: "legal_business_name",
     label: "Legal · Razón social o nombre y apellidos",

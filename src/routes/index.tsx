@@ -255,15 +255,7 @@ function Hero() {
           <p className="mx-auto max-w-md text-base font-medium leading-relaxed text-foreground/75">
             {content.hero_intro}
           </p>
-          <div className="mt-7 flex justify-center">
-            <Link
-              to="/mas-vendido"
-              className="inline-flex h-12 items-center gap-2 rounded-md bg-black px-7 text-sm font-semibold tracking-[0.14em] text-white uppercase shadow-soft transition-transform duration-300 hover:-translate-y-0.5"
-            >
-              {content.hero_cta}
-              <ArrowRight className="h-4 w-4" strokeWidth={1.5} />
-            </Link>
-          </div>
+
 
 
         </div>
@@ -301,15 +293,7 @@ function Hero() {
             <p className="mt-6 max-w-xl text-lg leading-relaxed text-black">
               {content.hero_intro}
             </p>
-            <div className="mt-10 flex flex-wrap gap-3">
-              <Link
-                to="/mas-vendido"
-                className="inline-flex h-12 items-center gap-2 rounded-md bg-black px-7 text-sm font-medium tracking-[0.14em] text-white uppercase transition-transform duration-300 hover:-translate-y-0.5 hover:opacity-95"
-              >
-                {content.hero_cta}
-                <ArrowRight className="h-4 w-4" strokeWidth={1.5} />
-              </Link>
-            </div>
+
 
 
           </div>
