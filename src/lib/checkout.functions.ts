@@ -48,7 +48,6 @@ async function metaTrackingMetadata(): Promise<Record<string, string>> {
 }
 import {
   DEFAULT_SHIPPING_SETTINGS,
-  CUSTOM_CASE_DISCOUNT_CENTS,
   HOME_DELIVERY_LABEL,
   NACEX_POINT_ENABLED,
   MULTI_CASE_DISCOUNT_PERCENT,
@@ -182,7 +181,7 @@ function lineBaseCents(
 ): number {
   const custom = !!v.products?.is_custom || !!item.customDesignId;
   const isCase = isCaseProduct(v.products?.tags, { custom });
-  return v.price_cents + magsafeExtraCents(item.attributes, { isCase, custom }) - (custom ? CUSTOM_CASE_DISCOUNT_CENTS : 0);
+  return v.price_cents + magsafeExtraCents(item.attributes, { isCase, custom });
 }
 
 // Stock físico por modelo de iPhone y por tipo (normal / MagSafe), compartido
