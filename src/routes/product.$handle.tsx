@@ -411,9 +411,15 @@ if (typeof fbq === "function") {
             <FavoriteButton product={product} className="mt-1 h-11 w-11 flex-shrink-0" />
           </div>
           <RatingLink handle={p.handle} />
-          <p className="mt-3 text-2xl font-display">
-            {variant && formatPrice(displayAmount, variant.price.currencyCode)}
-          </p>
+          <div className="mt-3 flex flex-wrap items-baseline gap-3">
+            <p className="text-2xl font-display">{variant && formatPrice(displayAmount, variant.price.currencyCode)}</p>
+            {variant && isCaseProduct && (
+              <>
+                <span className="text-sm text-muted-foreground line-through">{formatPrice(addCentsToAmount(displayAmount, 300), variant.price.currencyCode)}</span>
+                <span className="rounded-full bg-amber-100 px-2.5 py-1 text-xs font-semibold text-amber-900">Ahorras 3,00 €</span>
+              </>
+            )}
+          </div>
           <p className="mt-2 text-xs uppercase tracking-[0.18em] text-gold">
             {(p.tags ?? []).some((t) => ACCESSORY_TAGS.includes(t))
               ? "Envío gratis si lo añades con una funda"

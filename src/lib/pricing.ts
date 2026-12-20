@@ -207,6 +207,9 @@ export const MAGSAFE_VALUE = "MagSafe";
 /** Suplemento de la funda MagSafe de catálogo (céntimos). 500 = +5 € (19,99 → 24,99). */
 export const MAGSAFE_EXTRA_CENTS: number = 500;
 
+/** Descuento fijo de lanzamiento en fundas personalizadas: 300 = −3 €. */
+export const CUSTOM_CASE_DISCOUNT_CENTS = 300;
+
 /** Suplemento de la funda personalizada MagSafe (céntimos). 500 = +5 € (22,99 → 27,99). */
 export const MAGSAFE_EXTRA_CUSTOM_CENTS: number = 500;
 

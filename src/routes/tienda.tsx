@@ -3,6 +3,7 @@ import { CardStars } from "@/components/reviews/CardStars";
 import { useQuery } from "@tanstack/react-query";
 import { Package } from "lucide-react";
 import { formatPrice, type ShopifyProduct } from "@/lib/shopify";
+import { addCentsToAmount } from "@/lib/pricing";
 
 import { useServerFn } from "@tanstack/react-start";
 import { getProductsPublic } from "@/lib/catalog.functions";
@@ -53,7 +54,12 @@ function Card({ product }: { product: ShopifyProduct }) {
         </div>
         <div className="flex items-baseline justify-between">
           <h3 className="font-display text-lg">{p.title}</h3>
-          <span className="text-sm tabular-nums">{formatPrice(p.priceRange.minVariantPrice.amount, p.priceRange.minVariantPrice.currencyCode)}</span>
+          <div className="flex flex-wrap items-baseline justify-end gap-2">
+            <span className="text-sm tabular-nums">{formatPrice(p.priceRange.minVariantPrice.amount, p.priceRange.minVariantPrice.currencyCode)}</span>
+            {!((p.tags ?? []).some((t) => ["accesorios", "colgantes", "protectores", "cargadores", "otros", "anillos", "airpods"].includes(t))) && (
+              <><span className="text-xs text-muted-foreground line-through">{formatPrice(addCentsToAmount(p.priceRange.minVariantPrice.amount, 300), p.priceRange.minVariantPrice.currencyCode)}</span><span className="text-[10px] font-semibold text-amber-800">−3 €</span></>
+            )}
+          </div>
         </div>
         <CardStars handle={p.handle} className="mt-1" />
       </Link>

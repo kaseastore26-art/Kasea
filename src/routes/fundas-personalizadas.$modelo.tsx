@@ -7,6 +7,7 @@ import { createFileRoute, Link, notFound } from "@tanstack/react-router";
 import { ArrowRight, Camera, ImagePlus, Palette, Truck } from "lucide-react";
 import { getProductByHandlePublic, getProductsPublic } from "@/lib/catalog.functions";
 import { formatPrice, type ShopifyProduct } from "@/lib/shopify";
+import { CUSTOM_CASE_DISCOUNT_CENTS, addCentsToAmount } from "@/lib/pricing";
 import { SITE_URL, seo } from "@/lib/seo";
 import { CaseMockup } from "@/components/CaseMockup";
 import { CUSTOM_PRODUCT_HANDLE, modelFromSlug, modelSlug, relatedModels } from "@/lib/model-pages";
@@ -73,7 +74,7 @@ export const Route = createFileRoute("/fundas-personalizadas/$modelo")({
         url: `${SITE_URL}${path}`,
         offers: {
           "@type": "Offer",
-          price: price.amount,
+          price: addCentsToAmount(price.amount, -CUSTOM_CASE_DISCOUNT_CENTS),
           priceCurrency: price.currency,
           availability: "https://schema.org/InStock",
           url: `${SITE_URL}${path}`,
@@ -99,7 +100,8 @@ export const Route = createFileRoute("/fundas-personalizadas/$modelo")({
 function ModelPage() {
   const { model, price, designs } = Route.useLoaderData();
   const others = relatedModels(model);
-  const priceText = price ? formatPrice(price.amount, price.currency) : null;
+  const priceText = price ? formatPrice(addCentsToAmount(price.amount, -CUSTOM_CASE_DISCOUNT_CENTS), price.currency) : null;
+  const oldPriceText = price ? formatPrice(price.amount, price.currency) : null;
 
   const steps = [
     {
@@ -144,6 +146,8 @@ function ModelPage() {
           {priceText && (
             <p className="mt-6 flex flex-wrap items-baseline gap-x-3 gap-y-1">
               <span className="font-display text-3xl tabular-nums">{priceText}</span>
+              <span className="text-sm text-muted-foreground line-through">{oldPriceText}</span>
+              <span className="rounded-full bg-amber-100 px-2.5 py-1 text-xs font-semibold text-amber-900">Ahorras 3,00 €</span>
               <span className="text-sm text-muted-foreground">IVA incluido · Envío gratis</span>
             </p>
           )}

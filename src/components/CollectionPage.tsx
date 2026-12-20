@@ -4,6 +4,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { Package, Eye } from "lucide-react";
 import { formatPrice, type ShopifyProduct } from "@/lib/shopify";
+import { addCentsToAmount } from "@/lib/pricing";
 import { getCollectionProductsPublic, getProductsPublic } from "@/lib/catalog.functions";
 import { FavoriteButton } from "@/components/FavoriteButton";
 
@@ -58,9 +59,12 @@ function ProductCard({ product, collectionHandle }: { product: ShopifyProduct; c
       </Link>
       <div className="flex items-baseline justify-between gap-3">
         <h3 className="font-display text-lg leading-tight">{p.title}</h3>
-        <span className="whitespace-nowrap text-sm tabular-nums text-foreground/80">
-          {formatPrice(p.priceRange.minVariantPrice.amount, p.priceRange.minVariantPrice.currencyCode)}
-        </span>
+        <div className="flex flex-wrap items-baseline gap-2">
+          <span className="whitespace-nowrap text-sm tabular-nums text-foreground/80">{formatPrice(p.priceRange.minVariantPrice.amount, p.priceRange.minVariantPrice.currencyCode)}</span>
+          {!((p.tags ?? []).some((t) => ["accesorios", "colgantes", "protectores", "cargadores", "otros", "anillos", "airpods"].includes(t))) && (
+            <><span className="text-xs text-muted-foreground line-through">{formatPrice(addCentsToAmount(p.priceRange.minVariantPrice.amount, 300), p.priceRange.minVariantPrice.currencyCode)}</span><span className="text-[10px] font-semibold text-amber-800">−3 €</span></>
+          )}
+        </div>
       </div>
       <CardStars handle={p.handle} className="mt-1" />
       <div className="mt-auto pt-4">
