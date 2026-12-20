@@ -2,11 +2,13 @@
 //   DuoCategories  "Belleza que protege" y "¿No ves la funda que quieres?", uno al lado del otro.
 //   BestSellers    "Los más vendidos": las 8 fundas que más se venden (cambia solo con las ventas).
 //   HomeReviews    opiniones REALES publicadas desde Admin → Opiniones (no sale si no hay).
-import { useRef } from "react";
+import { useEffect, useRef, useState } from "react";
+import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
+import type { PublicReview } from "@/lib/reviews.functions";
 import { Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
-import { ArrowRight, BadgeCheck, ChevronLeft, ChevronRight } from "lucide-react";
+import { ArrowRight, BadgeCheck, ChevronLeft, ChevronRight, Plus } from "lucide-react";
 import { getBestSellingPublic } from "@/lib/catalog.functions";
 import { ACCESSORY_TAGS } from "@/lib/pricing";
 import { formatPrice, type ShopifyProduct } from "@/lib/shopify";
@@ -134,11 +136,11 @@ export function BestSellers() {
           </Link>
         </div>
 
-        {/* Móvil: 2 por fila. Ordenador: 4 por fila. */}
-        <div className="grid grid-cols-2 gap-3 md:grid-cols-4 md:gap-6">
+        {/* Móvil: carrusel de tarjetas grandes (se pasa con el dedo). Ordenador: 4 por fila. */}
+        <div className="-mx-4 flex snap-x snap-mandatory gap-3 overflow-x-auto px-4 pb-1 [scrollbar-width:none] md:mx-0 md:grid md:grid-cols-4 md:gap-6 md:overflow-visible md:px-0 [&::-webkit-scrollbar]:hidden">
           {isLoading
             ? Array.from({ length: 4 }).map((_, i) => (
-                <div key={i} className="aspect-[4/5] animate-pulse rounded-xl bg-sand/40" />
+                <div key={i} className="aspect-[4/5] w-[72%] flex-shrink-0 animate-pulse rounded-2xl bg-sand/40 md:w-auto" />
               ))
             : top.map((p, i) => <RankedCard key={p.node.id} product={p} rank={i + 1} />)}
         </div>
@@ -154,17 +156,24 @@ function RankedCard({ product, rank }: { product: ShopifyProduct; rank: number }
     <Link
       to="/product/$handle"
       params={{ handle: p.handle }}
-      className="group flex flex-col rounded-xl border border-[#EBE3D6] bg-white p-2 md:p-3"
+      className="group flex w-[72%] flex-shrink-0 snap-start flex-col md:w-auto md:rounded-xl md:border md:border-[#EBE3D6] md:bg-white md:p-3"
     >
-      <div className="relative aspect-[4/5] overflow-hidden rounded-lg bg-white">
+      <div className="relative aspect-[4/5] overflow-hidden rounded-2xl bg-[#F3F0EB] md:rounded-lg md:bg-white">
         {img && (
           <img
             src={img.url}
             alt={img.altText ?? p.title}
             loading="lazy"
-            className="absolute inset-0 h-full w-full object-contain p-2 transition-transform duration-700 group-hover:scale-105 md:p-4"
+            className="absolute inset-0 h-full w-full object-contain p-4 transition-transform duration-700 group-hover:scale-105"
           />
         )}
+        {/* "+" del móvil: lleva a la funda para elegir modelo. */}
+        <span
+          aria-hidden
+          className="absolute bottom-3 right-3 flex h-9 w-9 items-center justify-center rounded-full bg-white text-espresso shadow-sm md:hidden"
+        >
+          <Plus className="h-4 w-4" strokeWidth={1.75} />
+        </span>
         <div className="absolute left-2 top-2 flex items-center gap-1.5">
           <span className="flex h-6 w-6 items-center justify-center rounded-full bg-espresso text-[11px] font-semibold text-white">
             {rank}
@@ -176,14 +185,14 @@ function RankedCard({ product, rank }: { product: ShopifyProduct; rank: number }
           )}
         </div>
       </div>
-      <div className="flex flex-1 flex-col px-1 pb-1 pt-3">
+      <div className="flex flex-1 flex-col px-0.5 pb-1 pt-3 md:px-1">
         <CardStars handle={p.handle} className="mb-1" />
         <h3 className="font-display text-base leading-tight md:text-lg">{p.title}</h3>
         <p className="mt-auto pt-2 text-base font-semibold tabular-nums">
           {formatPrice(p.priceRange.minVariantPrice.amount, p.priceRange.minVariantPrice.currencyCode)}
         </p>
         {/* Lleva a la funda para elegir el modelo de iPhone. */}
-        <span className="mt-3 flex h-10 items-center justify-center rounded-md bg-espresso text-xs font-semibold uppercase tracking-[0.12em] text-white transition-opacity group-hover:opacity-90 md:h-11 md:text-sm">
+        <span className="mt-3 hidden h-10 items-center justify-center rounded-md bg-espresso md:flex text-xs font-semibold uppercase tracking-[0.12em] text-white transition-opacity group-hover:opacity-90 md:h-11 md:text-sm">
           Elegir modelo
         </span>
       </div>
@@ -215,6 +224,7 @@ function fmtDate(iso: string) {
 export function HomeReviews() {
   const { data } = useReviews();
   const rowRef = useRef<HTMLDivElement>(null);
+  const [photo, setPhoto] = useState<string | null>(null);
   const summary = data?.summary;
   // Las más recientes con comentario; primero las que tienen foto.
   const list = (data?.reviews ?? [])
@@ -241,49 +251,12 @@ export function HomeReviews() {
           </p>
         </div>
 
-        <div ref={rowRef} className="-mx-4 mt-8 flex snap-x snap-mandatory gap-4 overflow-x-auto px-4 pb-2 md:mx-0 md:px-0">
+        <div
+          ref={rowRef}
+          className="-mx-4 mt-8 flex snap-x snap-mandatory items-start gap-4 overflow-x-auto px-4 pb-2 [scrollbar-width:none] md:mx-0 md:px-0 [&::-webkit-scrollbar]:hidden"
+        >
           {list.map((r) => (
-            <article
-              key={r.id}
-              className="flex w-[80%] flex-shrink-0 snap-start flex-col rounded-xl border border-[#EBE3D6] bg-background p-5 sm:w-[46%] lg:w-[calc(25%-12px)]"
-            >
-              <div className="flex items-center gap-3">
-                <span className="flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-full bg-espresso text-xs font-semibold text-gold">
-                  {initials(r.author)}
-                </span>
-                <div className="min-w-0">
-                  <p className="truncate font-semibold leading-tight">{r.author}</p>
-                  {r.verified && (
-                    <p className="inline-flex items-center gap-1 text-xs text-green-700">
-                      <BadgeCheck className="h-3.5 w-3.5" />
-                      {r.source === "store" ? "Compra verificada en tienda" : "Compra verificada"}
-                    </p>
-                  )}
-                </div>
-              </div>
-              <div className="mt-3 flex items-center justify-between">
-                <Stars value={r.rating} size={14} />
-                <span className="text-xs text-muted-foreground">{fmtDate(r.date)}</span>
-              </div>
-              {r.photo && (
-                <img
-                  src={r.photo}
-                  alt={`Foto de ${r.author}`}
-                  loading="lazy"
-                  className="mt-3 aspect-[4/3] w-full rounded-lg object-cover"
-                />
-              )}
-              <p className="mb-3 mt-3 line-clamp-5 text-sm leading-relaxed">{r.body}</p>
-              {r.productHandle && r.productTitle && (
-                <Link
-                  to="/product/$handle"
-                  params={{ handle: r.productHandle }}
-                  className="mt-auto block border-t border-[#EBE3D6] pt-3 text-xs text-muted-foreground hover:text-foreground"
-                >
-                  {r.productTitle}
-                </Link>
-              )}
-            </article>
+            <HomeReviewCard key={r.id} r={r} onPhoto={setPhoto} />
           ))}
         </div>
 
@@ -293,6 +266,88 @@ export function HomeReviews() {
           </div>
         )}
       </div>
+
+      {/* Foto del cliente en grande */}
+      <Dialog open={!!photo} onOpenChange={(o) => !o && setPhoto(null)}>
+        <DialogContent className="max-w-2xl border-0 bg-transparent p-0 shadow-none">
+          <DialogTitle className="sr-only">Foto del cliente</DialogTitle>
+          {photo && <img src={photo} alt="Foto del cliente" className="max-h-[85svh] w-full rounded-lg object-contain" />}
+        </DialogContent>
+      </Dialog>
     </section>
+  );
+}
+
+
+// Tarjeta de opinión de la portada: "Ver más" si el texto es largo y foto que se amplía.
+function HomeReviewCard({ r, onPhoto }: { r: PublicReview; onPhoto: (url: string) => void }) {
+  const textRef = useRef<HTMLParagraphElement>(null);
+  const [open, setOpen] = useState(false);
+  const [long, setLong] = useState(false);
+
+  useEffect(() => {
+    const el = textRef.current;
+    if (el && !open) setLong(el.scrollHeight > el.clientHeight + 2);
+  }, [r.body, open]);
+
+  return (
+    <article className="flex w-[80%] flex-shrink-0 snap-start flex-col self-stretch rounded-xl border border-[#EBE3D6] bg-background p-5 sm:w-[46%] lg:w-[calc(25%-12px)]">
+      <div className="flex items-center gap-3">
+        <span className="flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-full bg-espresso text-xs font-semibold text-gold">
+          {initials(r.author)}
+        </span>
+        <div className="min-w-0">
+          <p className="truncate font-semibold leading-tight">{r.author}</p>
+          {r.verified && (
+            <p className="inline-flex items-center gap-1 text-xs text-green-700">
+              <BadgeCheck className="h-3.5 w-3.5" />
+              {r.source === "store" ? "Compra verificada en tienda" : "Compra verificada"}
+            </p>
+          )}
+        </div>
+      </div>
+      <div className="mt-3 flex items-center justify-between">
+        <Stars value={r.rating} size={14} />
+        <span className="text-xs text-muted-foreground">{fmtDate(r.date)}</span>
+      </div>
+      {r.photo && (
+        <button
+          type="button"
+          onClick={() => onPhoto(r.photo!)}
+          className="mt-3 block overflow-hidden rounded-lg"
+          aria-label={`Ver en grande la foto de ${r.author}`}
+        >
+          <img
+            src={r.photo}
+            alt={`Foto de ${r.author}`}
+            loading="lazy"
+            className="aspect-[4/3] w-full object-cover transition-transform duration-500 hover:scale-105"
+          />
+        </button>
+      )}
+      <p ref={textRef} className={`mt-3 text-sm leading-relaxed ${open ? "" : "line-clamp-5"}`}>
+        {r.body}
+      </p>
+      {(long || open) && (
+        <button
+          type="button"
+          onClick={() => setOpen((v) => !v)}
+          className="mt-1 self-start text-xs font-semibold underline underline-offset-2"
+        >
+          {open ? "Ver menos" : "Ver más"}
+        </button>
+      )}
+      {r.productHandle && r.productTitle && (
+        <div className="mt-auto pt-4">
+          <Link
+            to="/product/$handle"
+            params={{ handle: r.productHandle }}
+            className="block border-t border-[#EBE3D6] pt-3 text-xs text-muted-foreground hover:text-foreground"
+          >
+            {r.productTitle}
+          </Link>
+        </div>
+      )}
+    </article>
   );
 }
