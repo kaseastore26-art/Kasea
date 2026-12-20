@@ -818,7 +818,9 @@ function PersonalizarPage() {
   const { data: customProduct } = useQuery({
     queryKey: ["custom-product", CUSTOM_PRODUCT_HANDLE],
     queryFn: () => fetchCustom({ data: { handle: CUSTOM_PRODUCT_HANDLE } }),
-    staleTime: 5 * 60_000,
+    // El precio puede cambiar desde el administrador; no reutilizar un precio antiguo.
+    staleTime: 0,
+    refetchOnMount: "always",
   });
   // Stock físico por modelo (el mismo que usan las fundas de catálogo).
   // Normal y MagSafe tienen stock por separado.
@@ -835,7 +837,7 @@ function PersonalizarPage() {
   const priceInfo = customProduct?.node?.variants?.edges?.[0]?.node?.price;
   const extraCents = isMagSafe ? MAGSAFE_EXTRA_CUSTOM_CENTS : 0;
   const priceText = priceInfo
-    ? formatPrice(addCentsToAmount(priceInfo.amount, extraCents - CUSTOM_CASE_DISCOUNT_CENTS), priceInfo.currencyCode)
+    ? formatPrice(addCentsToAmount(priceInfo.amount, extraCents), priceInfo.currencyCode)
     : null;
 
   async function addDesignToCart() {
@@ -923,7 +925,7 @@ function PersonalizarPage() {
         },
         variantId: variant.id,
         variantTitle: variant.title,
-        price: { ...variant.price, amount: addCentsToAmount(variant.price.amount, extraCents - CUSTOM_CASE_DISCOUNT_CENTS) },
+        price: { ...variant.price, amount: addCentsToAmount(variant.price.amount, extraCents) },
         quantity: 1,
         customDesignId: designId,
         selectedOptions: [{ name: "Modelo", value: model }],
@@ -960,7 +962,7 @@ function PersonalizarPage() {
         <div className="mt-5 flex flex-wrap items-baseline gap-x-4 gap-y-1">
           <div className="flex items-baseline gap-3">
             <p className="font-display text-3xl tabular-nums">{priceText}</p>
-            <span className="text-sm text-muted-foreground line-through">{formatPrice(addCentsToAmount(priceInfo!.amount, extraCents), priceInfo!.currencyCode)}</span>
+            <span className="text-sm text-muted-foreground line-through">{formatPrice(addCentsToAmount(priceInfo!.amount, extraCents + CUSTOM_CASE_DISCOUNT_CENTS), priceInfo!.currencyCode)}</span>
             <span className="rounded-full bg-amber-100 px-2.5 py-1 text-xs font-semibold text-amber-900">Ahorras 3,00 €</span>
           </div>
           <p className="text-sm text-muted-foreground">IVA incluido · Envío gratis</p>
