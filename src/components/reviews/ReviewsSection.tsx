@@ -187,7 +187,7 @@ export function ReviewsSection({ handle, productTitle }: { handle: string; produ
       )}
 
       <p className="mt-6 text-xs text-muted-foreground">
-        Revisamos todas las opiniones antes de publicarlas. Las marcadas con “Compra verificada” o “Compra en tienda”
+        Revisamos todas las opiniones antes de publicarlas. Las marcadas con “Compra verificada”
         son de clientes que han comprado en Kasea, en la web o en nuestra tienda.
       </p>
 
@@ -219,7 +219,7 @@ function ReviewCard({
       <div className="mt-2 flex items-center justify-between gap-2 rounded bg-secondary/70 px-2.5 py-1.5">
         {r.verified ? (
           <span className="inline-flex items-center gap-1 text-xs">
-            <BadgeCheck className="h-3.5 w-3.5" /> {r.source === "store" ? "Compra en tienda" : "Compra verificada"}
+            <BadgeCheck className="h-3.5 w-3.5" /> {r.source === "store" ? "Compra verificada en tienda" : "Compra verificada"}
           </span>
         ) : (
           <span className="text-xs text-muted-foreground">Valoración: {r.rating}/5</span>

@@ -149,7 +149,7 @@ function AdminOpiniones() {
                     <span className="font-medium">{r.author_name}</span>
                     {r.verified ? (
                       <span className="inline-flex items-center gap-1 rounded bg-green-100 px-1.5 py-0.5 text-xs text-green-800">
-                        <BadgeCheck className="h-3 w-3" /> {r.source === "store" ? "Compra en tienda" : "Compra verificada"}
+                        <BadgeCheck className="h-3 w-3" /> {r.source === "store" ? "Compra verificada en tienda" : "Compra verificada"}
                       </span>
                     ) : (
                       <span className="rounded bg-secondary px-1.5 py-0.5 text-xs">Desde la web</span>
@@ -499,7 +499,7 @@ function StoreInviteDialog({ open, onOpenChange }: { open: boolean; onOpenChange
           <div className="space-y-3">
             <p className="text-sm text-muted-foreground">
               Crea un enlace para una clienta que ha comprado en la tienda. Sirve <strong>una sola vez</strong> y caduca
-              en 30 días. Su opinión saldrá con “Compra en tienda”.
+              en 30 días. Su opinión saldrá con “Compra verificada en tienda”.
             </p>
             <input
               value={note}

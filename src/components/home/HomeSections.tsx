@@ -256,7 +256,7 @@ export function HomeReviews() {
                   {r.verified && (
                     <p className="inline-flex items-center gap-1 text-xs text-green-700">
                       <BadgeCheck className="h-3.5 w-3.5" />
-                      {r.source === "store" ? "Compra en tienda" : "Compra verificada"}
+                      {r.source === "store" ? "Compra verificada en tienda" : "Compra verificada"}
                     </p>
                   )}
                 </div>
