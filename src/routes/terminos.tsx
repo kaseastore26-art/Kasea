@@ -126,8 +126,24 @@ function TerminosPage() {
           </p>
         </section>
 
+        <section id="opiniones" className="scroll-mt-28">
+          <h2 className="mb-2 font-display text-xl text-foreground">8. Opiniones de clientes</h2>
+          <p>
+            Las opiniones que ves en la web las escriben nuestros clientes. Las marcadas con{" "}
+            <strong>"Compra verificada"</strong> son de personas que han comprado en kasea.es (les pedimos su
+            opinión por correo después de su pedido) y las marcadas con{" "}
+            <strong>"Compra verificada en tienda"</strong>, de clientes de nuestra tienda física. Las que no
+            llevan esa marca se han escrito desde la web sin un pedido asociado.
+          </p>
+          <p className="mt-2">
+            Revisamos las opiniones antes de publicarlas solo para quitar spam, insultos o contenido que no tenga
+            que ver con el producto. Publicamos tanto las positivas como las negativas, y no pagamos ni damos
+            nada a cambio de una opinión.
+          </p>
+        </section>
+
         <section>
-          <h2 className="mb-2 font-display text-xl text-foreground">8. Legislación y resolución de conflictos</h2>
+          <h2 className="mb-2 font-display text-xl text-foreground">9. Legislación y resolución de conflictos</h2>
           <p>
             Estas condiciones se rigen por la legislación española. Puedes acudir a la plataforma de
             resolución de litigios en línea de la UE:{" "}

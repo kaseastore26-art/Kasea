@@ -187,8 +187,10 @@ export function ReviewsSection({ handle, productTitle }: { handle: string; produ
       )}
 
       <p className="mt-6 text-xs text-muted-foreground">
-        Revisamos todas las opiniones antes de publicarlas. Las marcadas con “Compra verificada”
-        son de clientes que han comprado en Kasea, en la web o en nuestra tienda.
+        “Compra verificada”: clientes que han comprado en kasea.es o en nuestra tienda.{" "}
+        <Link to="/terminos" hash="opiniones" className="underline underline-offset-2 hover:text-foreground">
+          ⓘ Sobre las opiniones
+        </Link>
       </p>
 
       <WriteReviewDialog open={writeOpen} onOpenChange={setWriteOpen} handle={handle} productTitle={productTitle} />
