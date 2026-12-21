@@ -5,7 +5,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { Link } from "@tanstack/react-router";
-import { Eye, Flame, Gift, Package, RotateCcw, ShieldCheck, Truck } from "lucide-react";
+import { Eye, Flame, Gift, Heart, Package, RotateCcw, ShieldCheck, Truck } from "lucide-react";
 import type { ReactNode } from "react";
 import { getProductSocialProof } from "@/lib/social-proof.functions";
 import { deliveryPromise } from "@/lib/delivery";
@@ -54,8 +54,11 @@ export function ProductPerks({ handle }: { handle: string }) {
       <Line icon={<Truck className={icon} strokeWidth={1.75} />}>
         <strong className="font-medium">Envío gratis</strong> · Recíbela en 24/48 h
       </Line>
+      <Line icon={<Heart className={icon} strokeWidth={1.75} />}>
+        Diseñada y hecha por nosotros en España
+      </Line>
       <Line icon={<RotateCcw className={icon} strokeWidth={1.75} />}>
-        ¿No te convence? Devuélvela en 14 días
+        Tu compra protegida · 14 días de devolución
         <Link to="/terminos" className="text-muted-foreground underline-offset-2 hover:underline">
           *
         </Link>
