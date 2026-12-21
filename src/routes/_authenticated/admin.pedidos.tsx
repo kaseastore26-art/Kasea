@@ -23,6 +23,16 @@ const STATUS_LABEL: Record<string, string> = {
   refunded: "Reembolsado",
 };
 
+// Colores por estado: etiqueta y raya a la izquierda de cada pedido.
+const STATUS_STYLE: Record<string, { badge: string; bar: string }> = {
+  paid: { badge: "bg-amber-100 text-amber-900 border-amber-300", bar: "border-l-amber-400" },
+  fulfilled: { badge: "bg-sky-100 text-sky-900 border-sky-300", bar: "border-l-sky-500" },
+  delivered: { badge: "bg-emerald-100 text-emerald-900 border-emerald-300", bar: "border-l-emerald-500" },
+  cancelled: { badge: "bg-red-100 text-red-800 border-red-300", bar: "border-l-red-500" },
+  refunded: { badge: "bg-zinc-100 text-zinc-700 border-zinc-300", bar: "border-l-zinc-400" },
+};
+const STATUS_STYLE_DEFAULT = { badge: "bg-secondary text-foreground border-border", bar: "border-l-border" };
+
 function fmtDate(iso: string): string {
   try {
     return new Intl.DateTimeFormat("es-ES", { dateStyle: "medium", timeStyle: "short" }).format(
@@ -126,7 +136,12 @@ function AdminPedidos() {
             const isOpen = expanded === o.id;
             const address = o.shipping_address?.address ?? o.shipping_address ?? null;
             return (
-              <div key={o.id} className="rounded-lg border bg-card">
+              <div
+                key={o.id}
+                className={`rounded-lg border border-l-[6px] bg-card ${(STATUS_STYLE[o.status] ?? STATUS_STYLE_DEFAULT).bar} ${
+                  o.status === "cancelled" || o.status === "refunded" ? "opacity-70" : ""
+                }`}
+              >
                 <button
                   onClick={() => setExpanded(isOpen ? null : o.id)}
                   className="flex w-full items-center justify-between gap-4 p-4 text-left"
@@ -154,15 +169,17 @@ function AdminPedidos() {
                       {formatPrice((o.total_cents ?? 0) / 100, o.currency || "EUR")}
                     </span>
                     {o.payment_status === "pending" ? (
-                      <span className="rounded bg-amber-100 px-2 py-0.5 text-xs text-amber-800">
-                        Efectivo · Pendiente
+                      <span className="rounded bg-orange-500 px-2 py-0.5 text-xs font-medium text-white">
+                        Pago pendiente
                       </span>
                     ) : o.payment_method === "cash" ? (
                       <span className="rounded bg-green-100 px-2 py-0.5 text-xs text-green-800">
                         Efectivo · Pagado
                       </span>
                     ) : null}
-                    <span className="rounded bg-secondary px-2 py-0.5 text-xs">
+                    <span
+                      className={`rounded border px-2 py-0.5 text-xs font-medium ${(STATUS_STYLE[o.status] ?? STATUS_STYLE_DEFAULT).badge}`}
+                    >
                       {STATUS_LABEL[o.status] ?? o.status}
                     </span>
                     <ChevronDown className={`h-4 w-4 transition-transform ${isOpen ? "rotate-180" : ""}`} />

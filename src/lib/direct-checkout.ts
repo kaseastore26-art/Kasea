@@ -1,7 +1,8 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 // Del carrito directamente a la pantalla de pago de Stripe (envío a domicilio).
 // Stripe pide ahí correo, nombre, dirección y teléfono, junto con el pago.
-// Recoger en tienda y los códigos de descuento siguen en /checkout.
+// Recoger en tienda sigue en /checkout. Si hay un código (p. ej. el de la
+// ruleta) se manda; si ya no vale, se paga sin él en vez de bloquear la compra.
 import { useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { toast } from "sonner";
@@ -13,7 +14,7 @@ export function useDirectCheckout() {
   const start = useServerFn(createCheckoutSession);
   const [loading, setLoading] = useState(false);
 
-  const go = async () => {
+  const go = async (discountCode?: string | null) => {
     const items = useCartStore.getState().items;
     if (!items.length || loading) return;
     setLoading(true);
@@ -38,8 +39,9 @@ export function useDirectCheckout() {
     }
 
     try {
-      const res = await start({
-        data: {
+      const send = (code?: string | null) =>
+        start({
+          data: {
           items: items.map((i) => ({
             variantId: i.variantId,
             quantity: i.quantity,
@@ -48,8 +50,14 @@ export function useDirectCheckout() {
           })),
           deliveryMethod: "delivery",
           origin: window.location.origin,
-        },
-      });
+          ...(code ? { discountCode: code } : {}),
+          },
+        });
+      let res = await send(discountCode);
+      if ("error" in res && discountCode && /código/i.test(res.error ?? "")) {
+        toast.message("Tu código de descuento ya no es válido. Puedes pagar sin él.");
+        res = await send(null);
+      }
       if ("url" in res) {
         window.location.href = res.url;
         return; // se queda "cargando" mientras abre Stripe

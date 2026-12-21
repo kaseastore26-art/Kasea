@@ -7,6 +7,7 @@ import { cartTotals, useCartStore } from "@/lib/cart";
 import { MULTI_CASE_DISCOUNT_PERCENT } from "@/lib/pricing";
 import { formatPrice } from "@/lib/shopify";
 import { useDirectCheckout } from "@/lib/direct-checkout";
+import { useWheelDiscount } from "@/lib/wheel-discount";
 import { CartSuggestions } from "@/components/CartSuggestions";
 import { CHRISTMAS_NOTE, showChristmasNote } from "@/lib/delivery";
 import { DeliveryCountdown, GiftProtector, RewardsProgress, useGiftAutoRemove } from "@/components/CartRewards";
@@ -18,7 +19,9 @@ export function CartDrawer() {
   const totalItems = items.reduce((s, i) => s + i.quantity, 0);
   const currency = items[0]?.price.currencyCode ?? "EUR";
   // Subtotal calculado con las líneas locales: sube/baja al instante.
-  const totals = cartTotals(items);
+  // Descuento de la ruleta (si tiene uno sin caducar): se ve aquí y va al pago.
+  const wheel = useWheelDiscount(isOpen && items.length > 0);
+  const totals = cartTotals(items, wheel?.percent ?? 0);
   const subtotal = totals.subtotalCents / 100;
   const total = totals.totalCents / 100;
   useGiftAutoRemove(items, totals.caseCount);
@@ -140,10 +143,18 @@ export function CartDrawer() {
               </div>
               <div className="flex-shrink-0 space-y-2.5 px-6 py-4 border-t bg-ivory">
                 {/* El subtotal solo sale cuando hay descuentos que explicar. */}
-                {(totals.promoCents > 0 || totals.giftCents > 0) && (
+                {(totals.promoCents > 0 || totals.giftCents > 0 || !!wheel) && (
                   <div className="flex justify-between items-baseline text-sm">
                     <span className="text-muted-foreground">Subtotal</span>
                     <span className="tabular-nums">{formatPrice(subtotal, currency)}</span>
+                  </div>
+                )}
+                {wheel && totals.codeDiscountCents > 0 && (
+                  <div className="flex justify-between items-baseline text-sm text-emerald-700">
+                    <span>
+                      Descuento ruleta {wheel.code} · −{wheel.percent} %
+                    </span>
+                    <span className="tabular-nums">−{formatPrice(totals.codeDiscountCents / 100, currency)}</span>
                   </div>
                 )}
                 {totals.promoCents > 0 && (
@@ -160,14 +171,14 @@ export function CartDrawer() {
                 )}
                 <div
                   className={`flex justify-between items-baseline ${
-                    totals.promoCents > 0 || totals.giftCents > 0 ? "pt-2 border-t" : ""
+                    totals.promoCents > 0 || totals.giftCents > 0 || wheel ? "pt-2 border-t" : ""
                   }`}
                 >
                   <span className="text-sm eyebrow">Total</span>
                   <span className="text-xl font-display tabular-nums">{formatPrice(total, currency)}</span>
                 </div>
                 <Button
-                  onClick={payNow}
+                  onClick={() => payNow(wheel?.code ?? null)}
                   disabled={paying}
                   className="w-full h-12 rounded-none bg-espresso text-ivory hover:bg-espresso/90 tracking-wide"
                 >

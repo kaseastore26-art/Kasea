@@ -106,11 +106,15 @@ export const spinWheel = createServerFn({ method: "POST" })
     }
     const db = await adminDb();
 
-    const { data: existing } = await db
+    const { data: existing, error: readErr } = await db
       .from("newsletter_subscribers")
       .select("id")
       .eq("email", email)
       .maybeSingle();
+    if (readErr) {
+      console.error("[ruleta] no se pudo leer suscriptores:", readErr.message);
+      return { ok: false as const, reason: "error" as const };
+    }
     if (existing) return { ok: false as const, reason: "already" as const };
 
     const index = pickPrizeIndex();
@@ -119,7 +123,13 @@ export const spinWheel = createServerFn({ method: "POST" })
     const expires = new Date(
       Date.now() + (isDiscount ? WHEEL_CODE_MINUTES * 60_000 : GIFT_DAYS * 86_400_000),
     );
-    const code = isDiscount ? await createDiscountCode(db, email, prize.percent, expires) : randomCode("REGALO");
+    let code: string;
+    try {
+      code = isDiscount ? await createDiscountCode(db, email, prize.percent, expires) : randomCode("REGALO");
+    } catch (e) {
+      console.error("[ruleta] no se pudo crear el código:", e instanceof Error ? e.message : e);
+      return { ok: false as const, reason: "error" as const };
+    }
 
     const { error } = await db.from("newsletter_subscribers").insert({
       email,
@@ -129,7 +139,9 @@ export const spinWheel = createServerFn({ method: "POST" })
     });
     if (error) {
       // Dos clics a la vez con el mismo correo: el segundo choca con el índice único.
-      return { ok: false as const, reason: "already" as const };
+      if ((error as { code?: string }).code === "23505") return { ok: false as const, reason: "already" as const };
+      console.error("[ruleta] no se pudo guardar el suscriptor:", error.message);
+      return { ok: false as const, reason: "error" as const };
     }
 
     try {

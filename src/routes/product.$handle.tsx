@@ -1,5 +1,6 @@
 import { createFileRoute, Link, notFound, useNavigate } from "@tanstack/react-router";
 import { useDirectCheckout } from "@/lib/direct-checkout";
+import { readWheelCode } from "@/lib/wheel-discount";
 import { useQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -326,7 +327,7 @@ useEffect(() => {
       if (openCheckout) {
         useCartStore.getState().setOpen(false); // sin abrir la bolsa
         if (pickup) goPickup();
-        else await payNow();
+        else await payNow(readWheelCode()?.code ?? null);
       }
       return;
     }
@@ -364,7 +365,7 @@ if (typeof fbq === "function") {
       // "Recoger en tienda": a nuestra página con la recogida ya marcada.
       useCartStore.getState().setOpen(false);
       if (pickup) goPickup();
-      else await payNow();
+      else await payNow(readWheelCode()?.code ?? null);
     }
   };
 
