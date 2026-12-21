@@ -71,6 +71,12 @@ function PrivacidadPage() {
               cada correo.
             </li>
             <li>
+              Si te apuntas a nuestras novedades, elegir qué ofertas enviarte según tu actividad en nuestra web
+              (fundas que miras, lo que añades a la bolsa, si llegas a pagar y tus pedidos), para mandarte cosas que
+              te interesen — tu consentimiento. Solo se une a tu correo a partir de que te apuntas, y lo guardamos
+              mientras sigas suscrito/a. Si te das de baja, dejamos de usarlo.
+            </li>
+            <li>
               Pedirte tu opinión sobre la funda que has comprado — interés legítimo.
             </li>
             <li>Analítica web (Google Analytics) — tu consentimiento.</li>

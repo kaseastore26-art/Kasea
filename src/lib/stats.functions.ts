@@ -47,6 +47,7 @@ export const trackSiteEvent = createServerFn({ method: "POST" })
         event: z.enum(SITE_EVENTS),
         path: z.string().max(300).optional(),
         productHandle: z.string().max(200).optional(),
+        visitorId: z.string().min(8).max(64).optional(),
       })
       .parse(d),
   )
@@ -66,6 +67,7 @@ export const trackSiteEvent = createServerFn({ method: "POST" })
         event: data.event,
         path: data.path ?? null,
         product_handle: data.productHandle ?? null,
+        ...(data.visitorId ? { visitor_id: data.visitorId } : {}),
       });
       if (error) {
         console.error("[estadisticas] no se pudo guardar:", error.message);

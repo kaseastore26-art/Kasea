@@ -47,6 +47,33 @@ function sessionId(): string | null {
   }
 }
 
+// Id del visitante: SOLO existe si ha jugado a la ruleta y aceptado (ver
+// SpinWheel). Sirve para unir lo que hace en la web con su correo y hacer
+// segmentos. Sin él, todo sigue siendo anónimo.
+const VID_KEY = "kasea_vid";
+
+export function getVisitorId(): string | null {
+  try {
+    return window.localStorage.getItem(VID_KEY);
+  } catch {
+    return null;
+  }
+}
+
+export function setVisitorId(id: string) {
+  try {
+    window.localStorage.setItem(VID_KEY, id);
+  } catch {
+    /* sin almacenamiento */
+  }
+}
+
+/** Id de la visita actual (para unir lo de esta visita al jugar a la ruleta). */
+export function currentSessionId(): string | null {
+  if (typeof window === "undefined") return null;
+  return sessionId();
+}
+
 // Evita apuntar dos veces lo mismo seguido (p. ej. React montando dos veces).
 let last = { key: "", at: 0 };
 
@@ -64,7 +91,13 @@ export function trackSite(event: SiteEvent, extra: { path?: string; productHandl
   last = { key, at: now };
 
   trackSiteEvent({
-    data: { sessionId: sid, event, path: path.slice(0, 300), productHandle: extra.productHandle },
+    data: {
+      sessionId: sid,
+      event,
+      path: path.slice(0, 300),
+      productHandle: extra.productHandle,
+      ...(getVisitorId() ? { visitorId: getVisitorId()! } : {}),
+    },
   }).catch(() => {
     /* sin estadística, sin problema */
   });

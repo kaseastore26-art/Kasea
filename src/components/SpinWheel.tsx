@@ -6,6 +6,7 @@ import { Link } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { Check, Copy, Loader2, X } from "lucide-react";
 import { spinWheel, WHEEL_CODE_MINUTES, WHEEL_PRIZES } from "@/lib/newsletter.functions";
+import { currentSessionId, getVisitorId, setVisitorId } from "@/lib/site-tracking";
 
 const SEG = 360 / WHEEL_PRIZES.length;
 // Tonos suaves de la web: marfil, nude rosado y arena, con filos dorados finos.
@@ -162,7 +163,15 @@ export function SpinWheelCard({ onClose, onWon }: { onClose: () => void; onWon: 
     if (!consent) return setError("Marca la casilla para poder mandarte tu premio.");
     setBusy(true);
     try {
-      const res = await fn({ data: { email: email.trim(), consent: true, website } });
+      const visitorId =
+        getVisitorId() ??
+        (typeof crypto !== "undefined" && "randomUUID" in crypto
+          ? crypto.randomUUID()
+          : `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 12)}`);
+      const sessionId = currentSessionId();
+      const res = await fn({
+        data: { email: email.trim(), consent: true, website, visitorId, ...(sessionId ? { sessionId } : {}) },
+      });
       if (!res.ok) {
         setBusy(false);
         return setError(
@@ -170,6 +179,7 @@ export function SpinWheelCard({ onClose, onWon }: { onClose: () => void; onWon: 
         );
       }
       onWon();
+      setVisitorId(visitorId);
       // Gira 6 vueltas y se para en el centro (más o menos) de la porción premiada.
       const jitter = (Math.random() - 0.5) * SEG * 0.6;
       const target = 360 * 6 + (360 - (res.index * SEG + SEG / 2)) + jitter;
@@ -301,7 +311,7 @@ export function SpinWheelCard({ onClose, onWon }: { onClose: () => void; onWon: 
                   className="mt-0.5 h-4 w-4 flex-shrink-0 accent-[#2a211c]"
                 />
                 <span>
-                  Acepto recibir novedades y ofertas de Kasea por correo. Tranquilo/a, nada de spam.{" "}
+                  Acepto recibir novedades y ofertas de Kasea por correo, elegidas según lo que mire en la web. Tranquilo/a, nada de spam.{" "}
                   <Link to="/privacidad" className="underline underline-offset-2" onClick={onClose}>
                     Privacidad
                   </Link>

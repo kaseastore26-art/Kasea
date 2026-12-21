@@ -96,6 +96,8 @@ export const spinWheel = createServerFn({ method: "POST" })
         consent: z.literal(true),
         /** Campo trampa: solo lo rellenan los robots. */
         website: z.string().max(200).optional(),
+        visitorId: z.string().min(8).max(64).optional(),
+        sessionId: z.string().min(8).max(64).optional(),
       })
       .parse(d),
   )
@@ -136,12 +138,23 @@ export const spinWheel = createServerFn({ method: "POST" })
       source: "ruleta",
       discount_code: code,
       prize: prize.label,
+      ...(data.visitorId ? { visitor_id: data.visitorId } : {}),
     });
     if (error) {
       // Dos clics a la vez con el mismo correo: el segundo choca con el índice único.
       if ((error as { code?: string }).code === "23505") return { ok: false as const, reason: "already" as const };
       console.error("[ruleta] no se pudo guardar el suscriptor:", error.message);
       return { ok: false as const, reason: "error" as const };
+    }
+
+    // Lo que ha hecho en esta visita (antes de jugar) también queda unido a su correo.
+    if (data.visitorId && data.sessionId) {
+      const { error: linkErr } = await db
+        .from("site_events")
+        .update({ visitor_id: data.visitorId })
+        .eq("session_id", data.sessionId)
+        .is("visitor_id", null);
+      if (linkErr) console.error("[ruleta] no se pudo unir la visita:", linkErr.message);
     }
 
     try {
@@ -185,9 +198,33 @@ export const unsubscribeNewsletter = createServerFn({ method: "POST" })
     return { ok: true };
   });
 
+export type SubscriberRow = {
+  email: string;
+  createdAt: string;
+  source: string;
+  code: string | null;
+  prize: string | null;
+  codeUsed: boolean;
+  /** El código de descuento caducó sin usarse. */
+  codeExpired: boolean;
+  unsubscribed: boolean;
+  /** Pedidos válidos (no cancelados ni reembolsados). */
+  orders: number;
+  spentCents: number;
+  lastOrderAt: string | null;
+  /** Modelos de iPhone de sus pedidos. */
+  models: string[];
+  /** Añadió algo al carrito (desde que se apuntó). */
+  addedToCart: boolean;
+  /** Llegó a la pantalla de pago (o la dejó a medias en Stripe). */
+  reachedPayment: boolean;
+  /** Colecciones de las fundas que ha mirado. */
+  viewedCollections: string[];
+};
+
 export const listSubscribersAdmin = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
-  .handler(async ({ context }) => {
+  .handler(async ({ context }): Promise<SubscriberRow[]> => {
     const ctx = context as unknown as { supabase: any; userId: string };
     const { data: role } = await ctx.supabase
       .from("user_roles")
@@ -197,26 +234,124 @@ export const listSubscribersAdmin = createServerFn({ method: "GET" })
       .maybeSingle();
     if (!role) throw new Error("Forbidden");
     const db = await adminDb();
-    const { data, error } = await db
+    let subsRes = await db
       .from("newsletter_subscribers")
-      .select("email, created_at, source, discount_code, prize, unsubscribed_at")
+      .select("email, created_at, source, discount_code, prize, unsubscribed_at, visitor_id")
       .order("created_at", { ascending: false })
       .limit(5000);
-    if (error) throw new Error(error.message);
-    const rows = (data ?? []) as any[];
+    if (subsRes.error) {
+      // Por si aún no existe la columna visitor_id.
+      subsRes = await db
+        .from("newsletter_subscribers")
+        .select("email, created_at, source, discount_code, prize, unsubscribed_at")
+        .order("created_at", { ascending: false })
+        .limit(5000);
+    }
+    if (subsRes.error) throw new Error(subsRes.error.message);
+    const rows = (subsRes.data ?? []) as any[];
+    if (!rows.length) return [];
+
+    // Códigos de la ruleta: usados / caducados.
     const codes = rows.map((r) => r.discount_code).filter(Boolean);
     const used = new Set<string>();
+    const expired = new Set<string>();
     if (codes.length) {
-      const { data: dc } = await db.from("discount_codes").select("code, used_count").in("code", codes);
-      for (const c of (dc ?? []) as any[]) if (c.used_count > 0) used.add(c.code);
+      const { data: dc } = await db.from("discount_codes").select("code, used_count, expires_at").in("code", codes);
+      for (const c of (dc ?? []) as any[]) {
+        if (c.used_count > 0) used.add(c.code);
+        else if (c.expires_at && new Date(c.expires_at).getTime() < Date.now()) expired.add(c.code);
+      }
     }
-    return rows.map((r) => ({
-      email: r.email as string,
-      createdAt: r.created_at as string,
-      source: r.source as string,
-      code: (r.discount_code as string | null) ?? null,
-      prize: (r.prize as string | null) ?? null,
-      codeUsed: r.discount_code ? used.has(r.discount_code) : false,
-      unsubscribed: !!r.unsubscribed_at,
-    }));
+
+    // Pedidos por correo.
+    const emails = new Set(rows.map((r) => String(r.email).toLowerCase()));
+    const ordersByEmail = new Map<string, { n: number; cents: number; last: string; models: Set<string> }>();
+    {
+      const { data: orders } = await db
+        .from("orders")
+        .select("email, created_at, status, total_cents, order_items(attributes)")
+        .not("email", "is", null)
+        .not("status", "in", "(cancelled,refunded)")
+        .order("created_at", { ascending: false })
+        .limit(10000);
+      for (const o of (orders ?? []) as any[]) {
+        const e = String(o.email ?? "").trim().toLowerCase();
+        if (!emails.has(e)) continue;
+        const cur = ordersByEmail.get(e) ?? { n: 0, cents: 0, last: o.created_at, models: new Set<string>() };
+        cur.n += 1;
+        cur.cents += Number(o.total_cents ?? 0);
+        if (o.created_at > cur.last) cur.last = o.created_at;
+        for (const it of (o.order_items ?? []) as any[]) {
+          const m = (Array.isArray(it.attributes) ? it.attributes : []).find((a: any) => a?.key === "Modelo")?.value;
+          if (m) cur.models.add(String(m));
+        }
+        ordersByEmail.set(e, cur);
+      }
+    }
+
+    // Pagos a medias en Stripe (tabla de "A medias").
+    const abandoned = new Set<string>();
+    {
+      const { data: ab, error: abErr } = await db.from("abandoned_checkouts").select("email").limit(10000);
+      if (!abErr) for (const a of (ab ?? []) as any[]) abandoned.add(String(a.email ?? "").trim().toLowerCase());
+    }
+
+    // Actividad en la web (solo de quien jugó a la ruleta y aceptó).
+    const vids = rows.map((r) => r.visitor_id).filter(Boolean) as string[];
+    const activity = new Map<string, { cart: boolean; pay: boolean; handles: Set<string> }>();
+    if (vids.length) {
+      const { data: ev } = await db
+        .from("site_events")
+        .select("visitor_id, event, product_handle")
+        .in("visitor_id", vids)
+        .in("event", ["view_product", "add_to_cart", "begin_checkout"])
+        .limit(50000);
+      for (const e of (ev ?? []) as any[]) {
+        const cur = activity.get(e.visitor_id) ?? { cart: false, pay: false, handles: new Set<string>() };
+        if (e.event === "add_to_cart") cur.cart = true;
+        if (e.event === "begin_checkout") cur.pay = true;
+        if (e.event === "view_product" && e.product_handle) cur.handles.add(e.product_handle);
+        activity.set(e.visitor_id, cur);
+      }
+    }
+    // Fundas → colecciones.
+    const allHandles = [...new Set([...activity.values()].flatMap((a) => [...a.handles]))];
+    const collectionsByHandle = new Map<string, string[]>();
+    if (allHandles.length) {
+      const { data: prods } = await db
+        .from("products")
+        .select("handle, product_collections(collections(title))")
+        .in("handle", allHandles);
+      for (const p of (prods ?? []) as any[]) {
+        collectionsByHandle.set(
+          p.handle,
+          ((p.product_collections ?? []) as any[]).map((c) => c?.collections?.title).filter(Boolean),
+        );
+      }
+    }
+
+    return rows.map((r) => {
+      const e = String(r.email).toLowerCase();
+      const o = ordersByEmail.get(e);
+      const a = r.visitor_id ? activity.get(r.visitor_id) : undefined;
+      const viewed = new Set<string>();
+      for (const h of a?.handles ?? []) for (const c of collectionsByHandle.get(h) ?? []) viewed.add(c);
+      return {
+        email: r.email as string,
+        createdAt: r.created_at as string,
+        source: r.source as string,
+        code: (r.discount_code as string | null) ?? null,
+        prize: (r.prize as string | null) ?? null,
+        codeUsed: r.discount_code ? used.has(r.discount_code) : false,
+        codeExpired: r.discount_code ? expired.has(r.discount_code) : false,
+        unsubscribed: !!r.unsubscribed_at,
+        orders: o?.n ?? 0,
+        spentCents: o?.cents ?? 0,
+        lastOrderAt: o?.last ?? null,
+        models: o ? [...o.models] : [],
+        addedToCart: !!a?.cart,
+        reachedPayment: !!a?.pay || abandoned.has(e),
+        viewedCollections: [...viewed].sort(),
+      };
+    });
   });
