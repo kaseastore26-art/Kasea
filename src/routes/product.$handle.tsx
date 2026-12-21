@@ -24,6 +24,7 @@ import { getReviewSummariesPublic } from "@/lib/reviews.functions";
 import { ProductInfoTabs } from "@/components/reviews/ProductInfoTabs";
 import { ReviewsSection } from "@/components/reviews/ReviewsSection";
 import { RatingLink } from "@/components/reviews/RatingLink";
+import { DeliveryAndPayment, LOW_STOCK_THRESHOLD, LowStockBar, ProductPerks } from "@/components/ProductPerks";
 
 
 // Etiquetas de accesorios: lo que no las lleva es una funda.
@@ -420,11 +421,16 @@ if (typeof fbq === "function") {
               </>
             )}
           </div>
-          <p className="mt-2 text-xs uppercase tracking-[0.18em] text-gold">
-            {(p.tags ?? []).some((t) => ACCESSORY_TAGS.includes(t))
-              ? "Envío gratis si lo añades con una funda"
-              : "Envío gratis"}
-          </p>
+          {useCaseModelStock ? (
+            /* Ventajas y datos reales (personas viendo, vendidas…) */
+            <ProductPerks handle={p.handle} />
+          ) : (
+            <p className="mt-2 text-xs uppercase tracking-[0.18em] text-gold">
+              {(p.tags ?? []).some((t) => ACCESSORY_TAGS.includes(t))
+                ? "Envío gratis si lo añades con una funda"
+                : "Envío gratis"}
+            </p>
+          )}
 
           {/* En las fundas la descripción va en la pestaña "Descripción" de abajo. */}
           {p.description && !isCaseProduct && (
@@ -522,7 +528,10 @@ if (typeof fbq === "function") {
   </p>
 )}
 
-{(!useCaseModelStock || !caseStockLoading) && selectedModel && effectiveModelStock > 0 && (
+{useCaseModelStock && !caseStockLoading && selectedModel && effectiveModelStock > 0 && effectiveModelStock <= LOW_STOCK_THRESHOLD && (
+  <LowStockBar stock={effectiveModelStock} />
+)}
+{(!useCaseModelStock || !caseStockLoading) && selectedModel && effectiveModelStock > 0 && !(useCaseModelStock && effectiveModelStock <= LOW_STOCK_THRESHOLD) && (
   <p className="mt-2 text-xs text-muted-foreground">
     {effectiveModelStock} {effectiveModelStock === 1 ? "unidad disponible" : "unidades disponibles"}
   </p>
@@ -600,10 +609,14 @@ if (typeof fbq === "function") {
                 <>Añadir{variant ? ` · ${formatPrice(displayAmount, variant.price.currencyCode)}` : ""}</>
               )}
             </Button>
-            <p className="flex items-center justify-center gap-1.5 text-center text-xs font-medium text-foreground">
-              <Truck className="h-3.5 w-3.5" strokeWidth={1.75} />
-              {useCaseModelStock ? "Envío gratis · " : ""}Recíbelo en 24/48 h
-            </p>
+            {useCaseModelStock ? (
+              <DeliveryAndPayment />
+            ) : (
+              <p className="flex items-center justify-center gap-1.5 text-center text-xs font-medium text-foreground">
+                <Truck className="h-3.5 w-3.5" strokeWidth={1.75} />
+                Recíbelo en 24/48 h
+              </p>
+            )}
             {showChristmasNote() && (
               <p className="text-center text-xs text-muted-foreground">🎄 {CHRISTMAS_NOTE}</p>
             )}
