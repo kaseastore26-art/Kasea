@@ -6,10 +6,13 @@ import { CheckCircle2, Package, Loader2, Store } from "lucide-react";
 import { useCartStore } from "@/lib/cart";
 import { getOrderBySession } from "@/lib/orders.functions";
 import { addStoredOrder, statusLabel, toneClasses, formatCents } from "@/lib/orders-local";
+import { PostPurchaseOffers } from "@/components/PostPurchaseOffers";
 
 export const Route = createFileRoute("/checkout/exito")({
-  validateSearch: (search: Record<string, unknown>): { session_id?: string } =>
-    typeof search.session_id === "string" ? { session_id: search.session_id } : {},
+  validateSearch: (search: Record<string, unknown>): { session_id?: string; oferta?: string } => ({
+    ...(typeof search.session_id === "string" ? { session_id: search.session_id } : {}),
+    ...(typeof search.oferta === "string" ? { oferta: search.oferta } : {}),
+  }),
   head: () => ({
     meta: [
       { title: "¡Gracias por tu compra! — Kasea Store" },
@@ -20,7 +23,7 @@ export const Route = createFileRoute("/checkout/exito")({
 });
 
 function CheckoutSuccessPage() {
-  const { session_id } = Route.useSearch();
+  const { session_id, oferta } = Route.useSearch();
   const clearCart = useCartStore((s) => s.clearCart);
   const getOrder = useServerFn(getOrderBySession);
   const attempts = useRef(0);
@@ -114,6 +117,13 @@ function CheckoutSuccessPage() {
 
   return (
     <div className="container-luxe py-20 md:py-24">
+      {/* Ofertas después de pagar (solo pedidos recién hechos; el servidor decide). */}
+      {order && session_id && <PostPurchaseOffers sessionId={session_id} startAtStep2={oferta === "ok"} />}
+      {oferta === "ok" && (
+        <p className="mx-auto mb-8 max-w-md rounded-lg border border-emerald-300 bg-emerald-50 p-3 text-center text-sm text-emerald-800">
+          ¡Listo! Hemos añadido la funda a tu pedido. Va en el mismo paquete.
+        </p>
+      )}
       <div className="text-center">
         <CheckCircle2 className="mx-auto h-16 w-16 text-espresso" strokeWidth={1.25} />
         <h1 className="mt-6 font-display text-4xl md:text-5xl">

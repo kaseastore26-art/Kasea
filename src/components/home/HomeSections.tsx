@@ -45,7 +45,7 @@ export function DuoCategories({ customImage }: { customImage: string }) {
       alt: "Funda Kasea personalizada con la foto de un perro",
       eyebrow: "Personalizadas",
       title: "¿No ves la funda que quieres?",
-      text: "Hazla con tu foto o tu diseño, o escríbenos y la diseñamos por ti.",
+      text: "Sube tu foto, colócala a tu gusto y crea una funda única en un momento.",
       cta: "Personalizar",
     },
   ];

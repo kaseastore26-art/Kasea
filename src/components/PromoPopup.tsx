@@ -1,11 +1,13 @@
 // ============================================================================
 // Popup de la promoción de fundas.
-//   - Al entrar en la web: "Envío gratis en todas las fundas" (una vez por visita).
+//   - Al entrar en la web (a los 8 s): la RULETA (correo → premio). Si la
+//     cierra, no vuelve a salir en 5 días; si juega, no vuelve a salir.
 //   - En /checkout, si el pedido no lleva ninguna funda: "añade una funda y el
 //     envío es gratis". Si la promo de la 2.ª funda está encendida y lleva UNA
 //     funda, le recuerda el descuento de la segunda.
 // ============================================================================
 import { useEffect, useRef, useState, type ReactNode } from "react";
+import { SpinWheelCard } from "@/components/SpinWheel";
 import { Link, useRouterState } from "@tanstack/react-router";
 import { X } from "lucide-react";
 import { isCaseItem, useCartStore } from "@/lib/cart";
@@ -19,7 +21,28 @@ const STORAGE_KEY: Record<Kind, string> = {
   "sin-funda": "kasea_popup_sin_funda",
 };
 
-const DELAY_MS: Record<Kind, number> = { entrada: 1800, segunda: 900, "sin-funda": 900 };
+const DELAY_MS: Record<Kind, number> = { entrada: 8000, segunda: 900, "sin-funda": 900 };
+
+// Ventana de novedades: se recuerda entre visitas (localStorage).
+const NEWS_KEY = "kasea_news_popup";
+const NEWS_SNOOZE_DAYS = 5;
+function newsBlocked(): boolean {
+  try {
+    const v = localStorage.getItem(NEWS_KEY);
+    if (!v) return false;
+    if (v === "subscribed") return true;
+    return Date.now() - Number(v) < NEWS_SNOOZE_DAYS * 86_400_000;
+  } catch {
+    return false;
+  }
+}
+function newsRemember(value: "subscribed" | "snooze") {
+  try {
+    localStorage.setItem(NEWS_KEY, value === "subscribed" ? "subscribed" : String(Date.now()));
+  } catch {
+    /* nada */
+  }
+}
 
 // Páginas donde nunca debe salir.
 const EXCLUDED = /^\/(admin|auth|nueva-contrasena|checkout\/exito)/;
@@ -59,6 +82,7 @@ export function PromoPopup() {
         kind = "entrada";
       }
       if (kind && alreadySeen(kind)) kind = null;
+      if (kind === "entrada" && newsBlocked()) kind = null;
     }
 
     if (kind) {
@@ -77,6 +101,7 @@ export function PromoPopup() {
   const close = () => {
     if (!open) return;
     markSeen(open);
+    if (open === "entrada" && !newsBlocked()) newsRemember("snooze");
     setVisible(false);
     setTimeout(() => setOpen(null), 350);
   };
@@ -94,6 +119,25 @@ export function PromoPopup() {
 
   if (!open) return null;
 
+  // Ruleta de bienvenida
+  if (open === "entrada") {
+    return (
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="kasea-promo-title"
+        onClick={(e) => {
+          if (e.target === e.currentTarget) close();
+        }}
+        className={`fixed inset-0 z-[100] flex items-center justify-center overflow-y-auto bg-black/55 p-4 backdrop-blur-sm transition-opacity duration-300 ${
+          visible ? "opacity-100" : "opacity-0"
+        }`}
+      >
+        <SpinWheelCard onClose={close} onWon={() => newsRemember("subscribed")} />
+      </div>
+    );
+  }
+
   const pct = `${MULTI_CASE_DISCOUNT_PERCENT} %`;
   const content: {
     eyebrow: string;
@@ -103,15 +147,7 @@ export function PromoPopup() {
     cta: string;
     dismiss: string;
   } =
-    open === "entrada"
-      ? {
-          eyebrow: "Kasea Store",
-          big: "Envío gratis",
-          title: "en todas las fundas",
-          cta: "Ver fundas",
-          dismiss: "Ahora no",
-        }
-      : open === "segunda"
+    open === "segunda"
         ? {
             eyebrow: "Antes de pagar",
             big: `−${pct}`,
@@ -203,3 +239,4 @@ export function PromoPopup() {
     </div>
   );
 }
+

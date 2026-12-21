@@ -76,6 +76,8 @@ async function stripeGet(path: string, secret: string): Promise<any> {
 async function handleExpiredSession(event: any, stripeKey: string): Promise<Response> {
   try {
     const session: any = event.data?.object ?? {};
+    // Pago rápido de una oferta después de pagar: no es un "pedido a medias".
+    if (session.metadata?.upsell_order_id) return new Response("ok (oferta sin pagar)", { status: 200 });
     const cust = sessionCustomer(session);
     const email: string = cust.email ?? "";
     if (!email || !session.id) return new Response("ok (sin correo)", { status: 200 });
@@ -173,6 +175,54 @@ async function handleExpiredSession(event: any, stripeKey: string): Promise<Resp
   }
 }
 
+// ----------------------------------------------------------------------------
+// Oferta después de pagar pagada con el pago rápido de Stripe (cuando no había
+// tarjeta guardada o el banco pidió confirmar): se añade al pedido original.
+// ----------------------------------------------------------------------------
+async function handleUpsellSession(session: any, stripeKey: string): Promise<Response> {
+  const S = await import("@/lib/upsell.server");
+  const db = await S.admin();
+  const md = session.metadata ?? {};
+  const { data: orderRow } = await db.from("orders").select("stripe_session_id").eq("id", md.upsell_order_id).maybeSingle();
+  const order = orderRow ? await S.loadOrderBySession(orderRow.stripe_session_id) : null;
+  if (!order) {
+    console.error("[webhook] oferta pagada sin pedido original:", session.id);
+    return new Response("ok (pedido no encontrado)", { status: 200 });
+  }
+  const li = await stripeGet(
+    `/v1/checkout/sessions/${session.id}/line_items?expand[]=data.price.product&limit=10`,
+    stripeKey,
+  );
+  const rows = (li?.data ?? []) as any[];
+  for (let i = 0; i < rows.length; i++) {
+    const product = rows[i]?.price?.product ?? {};
+    let attributes: Array<{ key: string; value: string }> = [];
+    try {
+      if (product?.metadata?.attrs) attributes = JSON.parse(product.metadata.attrs);
+    } catch {
+      /* sin atributos */
+    }
+    const unit = Number(rows[i]?.price?.unit_amount ?? 0);
+    const r = await S.applyUpsell({
+      ref: `${session.id}_${i}`,
+      order,
+      offerId: md.upsell_offer_id || null,
+      productId: md.upsell_product_id || null,
+      item: {
+        variant_id: product?.metadata?.variant_id ?? "",
+        product_handle: md.upsell_handle ?? "",
+        title: String(product?.name ?? "Funda"),
+        unit_price_cents: unit,
+        quantity: Number(rows[i]?.quantity ?? 1),
+        attributes,
+      },
+      paymentNote: `OFERTA AÑADIDA DESPUÉS DE PAGAR — pagada aparte (${(unit / 100).toFixed(2)} €), va en el MISMO paquete que el pedido`,
+    });
+    if (!r.ok) return new Response("Error añadiendo la oferta", { status: 500 }); // Stripe reintentará
+  }
+  return new Response("ok (oferta añadida)", { status: 200 });
+}
+
 export const Route = createFileRoute("/api/stripe-webhook")({
   server: {
     handlers: {
@@ -212,6 +262,11 @@ export const Route = createFileRoute("/api/stripe-webhook")({
         const session: any = event.data?.object ?? {};
         if (session.payment_status && session.payment_status !== "paid") {
           return new Response("ok (pago aún no completado)", { status: 200 });
+        }
+
+        // Pago rápido de una funda añadida DESPUÉS de pagar: va al mismo pedido.
+        if (session.metadata?.upsell_order_id) {
+          return await handleUpsellSession(session, stripeKey);
         }
 
         // Líneas de la sesión, con el producto expandido para leer su metadata.

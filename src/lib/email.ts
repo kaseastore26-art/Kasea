@@ -462,3 +462,50 @@ export async function sendAdminNewReviewEmail(d: AdminNewReviewEmailData): Promi
   const low = d.reviews.some((r) => r.rating <= 3);
   await sendEmail(d.to, low ? "Opinión nueva por revisar (atención: nota baja) — Kasea" : "Opinión nueva por revisar — Kasea", html);
 }
+
+// ---- Premio de la ruleta (bienvenida a las novedades) ----
+export interface WheelPrizeEmailData {
+  to: string;
+  code: string;
+  prize: string;
+  isDiscount: boolean;
+  expires: Date;
+  shopUrl: string;
+  whatsappUrl: string;
+  unsubscribeUrl: string;
+}
+
+/** Correo con el premio de la ruleta y su código. */
+export async function sendWheelPrizeEmail(d: WheelPrizeEmailData): Promise<void> {
+  const when = new Intl.DateTimeFormat("es-ES", {
+    timeZone: "Europe/Madrid",
+    ...(d.isDiscount ? { hour: "2-digit", minute: "2-digit" } : { day: "numeric", month: "long" }),
+  }).format(d.expires);
+  const how = d.isDiscount
+    ? `Escríbelo al pagar, en "Código de descuento". <strong>Caduca hoy a las ${escapeHtml(when)}</strong> y sirve para un solo pedido.`
+    : `Haz tu pedido y escríbenos por WhatsApp con este código: te añadimos tu regalo en el mismo paquete. Válido hasta el ${escapeHtml(when)}.`;
+  const cta = d.isDiscount
+    ? `<a href="${escapeHtml(d.shopUrl)}" style="display:inline-block;background:#2b211b;color:#fffdf9;text-decoration:none;font-family:Arial,Helvetica,sans-serif;font-size:13px;letter-spacing:2px;text-transform:uppercase;padding:15px 30px;border-radius:2px;">Usar mi descuento</a>`
+    : `<a href="${escapeHtml(d.whatsappUrl)}" style="display:inline-block;background:#25D366;color:#ffffff;text-decoration:none;font-family:Arial,Helvetica,sans-serif;font-size:13px;letter-spacing:2px;text-transform:uppercase;padding:15px 30px;border-radius:2px;">Pedir mi regalo por WhatsApp</a>`;
+  const html = `
+  <div style="background:#f7f3ec;padding:24px 12px;">
+    <div style="font-family:Georgia,'Times New Roman',serif;max-width:520px;margin:0 auto;background:#fffdf9;color:#2b211b;padding:36px 28px;border-radius:8px;text-align:center;">
+      <p style="margin:0 0 6px;font-family:Arial,Helvetica,sans-serif;font-size:11px;letter-spacing:4px;text-transform:uppercase;color:#a8843f;">Kasea Store</p>
+      <h1 style="margin:0 0 8px;font-size:26px;font-weight:normal;">¡Te ha tocado!</h1>
+      <p style="margin:0 0 20px;font-size:22px;color:#a8843f;">${escapeHtml(d.prize)}</p>
+      <div style="display:inline-block;border:2px dashed #c9a24a;padding:14px 26px;margin:0 0 10px;">
+        <span style="font-family:'Courier New',monospace;font-size:24px;letter-spacing:3px;font-weight:bold;color:#2b211b;">${escapeHtml(d.code)}</span>
+      </div>
+      <p style="margin:0 0 24px;font-family:Arial,Helvetica,sans-serif;font-size:13px;line-height:1.6;color:#5c4f45;">${how}</p>
+      ${cta}
+      <p style="margin:24px 0 0;font-family:Arial,Helvetica,sans-serif;font-size:13px;line-height:1.6;color:#5c4f45;">
+        Gracias por apuntarte. Te escribiremos de vez en cuando con diseños nuevos y ofertas. Nada de spam.
+      </p>
+    </div>
+    <p style="max-width:520px;margin:16px auto 0;font-family:Arial,Helvetica,sans-serif;font-size:11px;line-height:1.5;color:#9a8c80;text-align:center;">
+      Recibes este correo porque has jugado a la ruleta de kasea.es y aceptaste recibir novedades.
+      <a href="${escapeHtml(d.unsubscribeUrl)}" style="color:#9a8c80;">Darme de baja</a>
+    </p>
+  </div>`;
+  await sendEmail(d.to, `Te ha tocado: ${d.prize} · Kasea`, html);
+}

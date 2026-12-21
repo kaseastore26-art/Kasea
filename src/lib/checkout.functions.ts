@@ -418,6 +418,17 @@ export const createCheckoutSession = createServerFn({ method: "POST" })
       // Bizum, Klarna…). El webhook solo da el pedido por pagado cuando
       // payment_status = "paid" (también en pagos asíncronos).
       line_items: lineItems,
+      // Ofertas después de pagar: Stripe guarda la tarjeta (también Apple Pay y
+      // Google Pay) para poder añadir una funda al pedido con un clic. Solo en
+      // tarjeta, para no esconder PayPal, Bizum ni Klarna.
+      customer_creation: "always",
+      payment_method_options: { card: { setup_future_usage: "off_session" } },
+      custom_text: {
+        submit: {
+          message:
+            "Guardamos tu tarjeta de forma segura con Stripe para que, si quieres, puedas añadir una oferta a este pedido con un clic. Nunca te cobraremos nada que no pidas.",
+        },
+      },
       // Si el correo ya lo escribió en nuestra página, Stripe no lo vuelve a pedir.
       ...(/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(data.customerEmail ?? "").trim())
         ? { customer_email: String(data.customerEmail).trim() }

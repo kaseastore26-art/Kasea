@@ -51,7 +51,7 @@ function PrivacidadPage() {
           <h2 className="mb-2 font-display text-xl text-foreground">2. Qué datos tratamos</h2>
           <p>
             Para gestionar tus pedidos: nombre, correo electrónico, teléfono y, en envíos a domicilio,
-            la dirección de entrega. Para analítica web (solo si aceptas cookies): datos de navegación
+            la dirección de entrega. Si te apuntas a las novedades: tu correo electrónico. Para analítica web (solo si aceptas cookies): datos de navegación
             de forma agregada.
           </p>
         </section>
@@ -64,6 +64,14 @@ function PrivacidadPage() {
             <li>
               Si empiezas un pedido y no terminas el pago, enviarte un único correo recordándotelo — interés
               legítimo. Puedes darte de baja desde el enlace "No quiero más avisos" de ese correo.
+            </li>
+            <li>
+              Si te apuntas a nuestras novedades (por ejemplo, jugando a la ruleta de la web), enviarte correos con diseños nuevos y ofertas — tu
+              consentimiento. Puedes darte de baja en cualquier momento desde el enlace "Darme de baja" de
+              cada correo.
+            </li>
+            <li>
+              Pedirte tu opinión sobre la funda que has comprado — interés legítimo.
             </li>
             <li>Analítica web (Google Analytics) — tu consentimiento.</li>
             <li>Obligaciones fiscales y contables — obligación legal.</li>

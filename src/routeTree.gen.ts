@@ -34,6 +34,7 @@ import { Route as RecuperarSessionRouteImport } from './routes/recuperar.$sessio
 import { Route as ProductHandleRouteImport } from './routes/product.$handle'
 import { Route as OpinionOrderIdRouteImport } from './routes/opinion.$orderId'
 import { Route as OpinionTiendaInviteIdRouteImport } from './routes/opinion-tienda.$inviteId'
+import { Route as NovedadesBajaRouteImport } from './routes/novedades.baja'
 import { Route as FundasPersonalizadasModeloRouteImport } from './routes/fundas-personalizadas.$modelo'
 import { Route as CheckoutExitoRouteImport } from './routes/checkout.exito'
 import { Route as ApiStripeWebhookRouteImport } from './routes/api.stripe-webhook'
@@ -45,6 +46,7 @@ import { Route as AccesoriosAnillosRouteImport } from './routes/accesorios.anill
 import { Route as AccesoriosAirpodsRouteImport } from './routes/accesorios.airpods'
 import { Route as AuthenticatedAdminRouteImport } from './routes/_authenticated/admin'
 import { Route as AuthenticatedAdminIndexRouteImport } from './routes/_authenticated/admin.index'
+import { Route as AuthenticatedAdminSuscriptoresRouteImport } from './routes/_authenticated/admin.suscriptores'
 import { Route as AuthenticatedAdminStockFundasRouteImport } from './routes/_authenticated/admin.stock-fundas'
 import { Route as AuthenticatedAdminProductosRouteImport } from './routes/_authenticated/admin.productos'
 import { Route as AuthenticatedAdminPedidosRouteImport } from './routes/_authenticated/admin.pedidos'
@@ -184,6 +186,11 @@ const OpinionTiendaInviteIdRoute = OpinionTiendaInviteIdRouteImport.update({
   path: '/opinion-tienda/$inviteId',
   getParentRoute: () => rootRouteImport,
 } as any)
+const NovedadesBajaRoute = NovedadesBajaRouteImport.update({
+  id: '/novedades/baja',
+  path: '/novedades/baja',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const FundasPersonalizadasModeloRoute =
   FundasPersonalizadasModeloRouteImport.update({
     id: '/fundas-personalizadas/$modelo',
@@ -240,6 +247,12 @@ const AuthenticatedAdminIndexRoute = AuthenticatedAdminIndexRouteImport.update({
   path: '/',
   getParentRoute: () => AuthenticatedAdminRoute,
 } as any)
+const AuthenticatedAdminSuscriptoresRoute =
+  AuthenticatedAdminSuscriptoresRouteImport.update({
+    id: '/suscriptores',
+    path: '/suscriptores',
+    getParentRoute: () => AuthenticatedAdminRoute,
+  } as any)
 const AuthenticatedAdminStockFundasRoute =
   AuthenticatedAdminStockFundasRouteImport.update({
     id: '/stock-fundas',
@@ -347,6 +360,7 @@ export interface FileRoutesByFullPath {
   '/api/stripe-webhook': typeof ApiStripeWebhookRoute
   '/checkout/exito': typeof CheckoutExitoRoute
   '/fundas-personalizadas/$modelo': typeof FundasPersonalizadasModeloRoute
+  '/novedades/baja': typeof NovedadesBajaRoute
   '/opinion-tienda/$inviteId': typeof OpinionTiendaInviteIdRoute
   '/opinion/$orderId': typeof OpinionOrderIdRoute
   '/product/$handle': typeof ProductHandleRoute
@@ -367,6 +381,7 @@ export interface FileRoutesByFullPath {
   '/admin/pedidos': typeof AuthenticatedAdminPedidosRoute
   '/admin/productos': typeof AuthenticatedAdminProductosRoute
   '/admin/stock-fundas': typeof AuthenticatedAdminStockFundasRoute
+  '/admin/suscriptores': typeof AuthenticatedAdminSuscriptoresRoute
   '/admin/': typeof AuthenticatedAdminIndexRoute
 }
 export interface FileRoutesByTo {
@@ -396,6 +411,7 @@ export interface FileRoutesByTo {
   '/api/stripe-webhook': typeof ApiStripeWebhookRoute
   '/checkout/exito': typeof CheckoutExitoRoute
   '/fundas-personalizadas/$modelo': typeof FundasPersonalizadasModeloRoute
+  '/novedades/baja': typeof NovedadesBajaRoute
   '/opinion-tienda/$inviteId': typeof OpinionTiendaInviteIdRoute
   '/opinion/$orderId': typeof OpinionOrderIdRoute
   '/product/$handle': typeof ProductHandleRoute
@@ -416,6 +432,7 @@ export interface FileRoutesByTo {
   '/admin/pedidos': typeof AuthenticatedAdminPedidosRoute
   '/admin/productos': typeof AuthenticatedAdminProductosRoute
   '/admin/stock-fundas': typeof AuthenticatedAdminStockFundasRoute
+  '/admin/suscriptores': typeof AuthenticatedAdminSuscriptoresRoute
   '/admin': typeof AuthenticatedAdminIndexRoute
 }
 export interface FileRoutesById {
@@ -448,6 +465,7 @@ export interface FileRoutesById {
   '/api/stripe-webhook': typeof ApiStripeWebhookRoute
   '/checkout/exito': typeof CheckoutExitoRoute
   '/fundas-personalizadas/$modelo': typeof FundasPersonalizadasModeloRoute
+  '/novedades/baja': typeof NovedadesBajaRoute
   '/opinion-tienda/$inviteId': typeof OpinionTiendaInviteIdRoute
   '/opinion/$orderId': typeof OpinionOrderIdRoute
   '/product/$handle': typeof ProductHandleRoute
@@ -468,6 +486,7 @@ export interface FileRoutesById {
   '/_authenticated/admin/pedidos': typeof AuthenticatedAdminPedidosRoute
   '/_authenticated/admin/productos': typeof AuthenticatedAdminProductosRoute
   '/_authenticated/admin/stock-fundas': typeof AuthenticatedAdminStockFundasRoute
+  '/_authenticated/admin/suscriptores': typeof AuthenticatedAdminSuscriptoresRoute
   '/_authenticated/admin/': typeof AuthenticatedAdminIndexRoute
 }
 export interface FileRouteTypes {
@@ -500,6 +519,7 @@ export interface FileRouteTypes {
     | '/api/stripe-webhook'
     | '/checkout/exito'
     | '/fundas-personalizadas/$modelo'
+    | '/novedades/baja'
     | '/opinion-tienda/$inviteId'
     | '/opinion/$orderId'
     | '/product/$handle'
@@ -520,6 +540,7 @@ export interface FileRouteTypes {
     | '/admin/pedidos'
     | '/admin/productos'
     | '/admin/stock-fundas'
+    | '/admin/suscriptores'
     | '/admin/'
   fileRoutesByTo: FileRoutesByTo
   to:
@@ -549,6 +570,7 @@ export interface FileRouteTypes {
     | '/api/stripe-webhook'
     | '/checkout/exito'
     | '/fundas-personalizadas/$modelo'
+    | '/novedades/baja'
     | '/opinion-tienda/$inviteId'
     | '/opinion/$orderId'
     | '/product/$handle'
@@ -569,6 +591,7 @@ export interface FileRouteTypes {
     | '/admin/pedidos'
     | '/admin/productos'
     | '/admin/stock-fundas'
+    | '/admin/suscriptores'
     | '/admin'
   id:
     | '__root__'
@@ -600,6 +623,7 @@ export interface FileRouteTypes {
     | '/api/stripe-webhook'
     | '/checkout/exito'
     | '/fundas-personalizadas/$modelo'
+    | '/novedades/baja'
     | '/opinion-tienda/$inviteId'
     | '/opinion/$orderId'
     | '/product/$handle'
@@ -620,6 +644,7 @@ export interface FileRouteTypes {
     | '/_authenticated/admin/pedidos'
     | '/_authenticated/admin/productos'
     | '/_authenticated/admin/stock-fundas'
+    | '/_authenticated/admin/suscriptores'
     | '/_authenticated/admin/'
   fileRoutesById: FileRoutesById
 }
@@ -645,6 +670,7 @@ export interface RootRouteChildren {
   ApiStripeWebhookRoute: typeof ApiStripeWebhookRoute
   CheckoutExitoRoute: typeof CheckoutExitoRoute
   FundasPersonalizadasModeloRoute: typeof FundasPersonalizadasModeloRoute
+  NovedadesBajaRoute: typeof NovedadesBajaRoute
   OpinionTiendaInviteIdRoute: typeof OpinionTiendaInviteIdRoute
   OpinionOrderIdRoute: typeof OpinionOrderIdRoute
   ProductHandleRoute: typeof ProductHandleRoute
@@ -831,6 +857,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof OpinionTiendaInviteIdRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/novedades/baja': {
+      id: '/novedades/baja'
+      path: '/novedades/baja'
+      fullPath: '/novedades/baja'
+      preLoaderRoute: typeof NovedadesBajaRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/fundas-personalizadas/$modelo': {
       id: '/fundas-personalizadas/$modelo'
       path: '/fundas-personalizadas/$modelo'
@@ -906,6 +939,13 @@ declare module '@tanstack/react-router' {
       path: '/'
       fullPath: '/admin/'
       preLoaderRoute: typeof AuthenticatedAdminIndexRouteImport
+      parentRoute: typeof AuthenticatedAdminRoute
+    }
+    '/_authenticated/admin/suscriptores': {
+      id: '/_authenticated/admin/suscriptores'
+      path: '/suscriptores'
+      fullPath: '/admin/suscriptores'
+      preLoaderRoute: typeof AuthenticatedAdminSuscriptoresRouteImport
       parentRoute: typeof AuthenticatedAdminRoute
     }
     '/_authenticated/admin/stock-fundas': {
@@ -1016,6 +1056,7 @@ interface AuthenticatedAdminRouteChildren {
   AuthenticatedAdminPedidosRoute: typeof AuthenticatedAdminPedidosRoute
   AuthenticatedAdminProductosRoute: typeof AuthenticatedAdminProductosRoute
   AuthenticatedAdminStockFundasRoute: typeof AuthenticatedAdminStockFundasRoute
+  AuthenticatedAdminSuscriptoresRoute: typeof AuthenticatedAdminSuscriptoresRoute
   AuthenticatedAdminIndexRoute: typeof AuthenticatedAdminIndexRoute
 }
 
@@ -1033,6 +1074,7 @@ const AuthenticatedAdminRouteChildren: AuthenticatedAdminRouteChildren = {
   AuthenticatedAdminPedidosRoute: AuthenticatedAdminPedidosRoute,
   AuthenticatedAdminProductosRoute: AuthenticatedAdminProductosRoute,
   AuthenticatedAdminStockFundasRoute: AuthenticatedAdminStockFundasRoute,
+  AuthenticatedAdminSuscriptoresRoute: AuthenticatedAdminSuscriptoresRoute,
   AuthenticatedAdminIndexRoute: AuthenticatedAdminIndexRoute,
 }
 
@@ -1094,6 +1136,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiStripeWebhookRoute: ApiStripeWebhookRoute,
   CheckoutExitoRoute: CheckoutExitoRoute,
   FundasPersonalizadasModeloRoute: FundasPersonalizadasModeloRoute,
+  NovedadesBajaRoute: NovedadesBajaRoute,
   OpinionTiendaInviteIdRoute: OpinionTiendaInviteIdRoute,
   OpinionOrderIdRoute: OpinionOrderIdRoute,
   ProductHandleRoute: ProductHandleRoute,

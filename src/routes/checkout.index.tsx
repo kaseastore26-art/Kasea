@@ -136,6 +136,26 @@ function CheckoutPage() {
       }
     : DEFAULT_SHIPPING_SETTINGS;
 
+  // Código de la ruleta: si lo ganó hace poco y no ha caducado, se aplica solo.
+  useEffect(() => {
+    let saved: { code: string; expiresAt: string } | null = null;
+    try {
+      saved = JSON.parse(localStorage.getItem("kasea_wheel_code") || "null");
+    } catch {
+      saved = null;
+    }
+    if (!saved?.code || new Date(saved.expiresAt).getTime() < Date.now()) return;
+    checkDiscount({ data: { code: saved.code } })
+      .then((res) => {
+        if (!("error" in res)) {
+          setDiscount((d) => d ?? res);
+          toast.success(`Tu descuento de la ruleta (−${res.percent} %) ya está aplicado`);
+        }
+      })
+      .catch(() => {});
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
   const applyCode = async () => {
     const code = codeInput.trim();
     if (!code) return;
