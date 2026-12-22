@@ -4,6 +4,7 @@
 //
 //   Pantalla 1: una funda parecida a la comprada con −15 % durante 5 minutos.
 //   Pantalla 2: 4 fundas (2 parecidas + más vendidas) con −20 % durante 3 min.
+//               SOLO si ha comprado la de la pantalla 1.
 //
 // Seguridad y honestidad:
 //   - El session_id del pedido (token largo, solo lo tiene el comprador) hace
@@ -70,11 +71,14 @@ export const getUpsellOffer = createServerFn({ method: "POST" })
     let offer = list.find((o) => o.step === data.step);
 
     if (!offer) {
-      // La pantalla 2 solo se abre después de la 1 (aceptada, rechazada o caducada).
+      // La pantalla 2 (−20 %) solo la ve quien COMPRÓ la oferta de la pantalla 1.
+      // Si la rechaza o se le acaba el tiempo, no sale nada más (así nadie
+      // aprende a rechazar para esperar un descuento mayor).
       if (data.step === 2) {
         const first = list.find((o) => o.step === 1);
         if (!first) return { ok: false, reason: "none" };
-        if (!first.closed_at && new Date(first.expires_at).getTime() > Date.now()) return { ok: false, reason: "none" };
+        const { data: bought } = await db.from("upsell_charges").select("ref").eq("offer_id", first.id).limit(1);
+        if (!bought || !bought.length) return { ok: false, reason: "none" };
       }
       const exclude = list.flatMap((o) => o.product_ids ?? []);
       const ids = await S.chooseProducts(order, data.step, exclude);

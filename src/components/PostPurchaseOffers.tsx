@@ -136,13 +136,13 @@ export function PostPurchaseOffers({ sessionId, startAtStep2 }: { sessionId: str
           res = await getOffer({ data: { sessionId, step: 2 } });
         }
         if (res.ok) {
-          setOffer(res);
+          setOffer((cur) => (cur && cur.offerId === res.offerId ? cur : res));
           setError("");
           const list = res.magsafe ? res.models.magsafe : res.models.normal;
           setMagsafe(res.magsafe);
           setModel(res.model && list.includes(res.model) ? res.model : "");
           setVisible(true);
-        } else {
+        } else if (!startAtStep2) {
           setVisible(false);
           setOffer(null);
         }
@@ -152,13 +152,19 @@ export function PostPurchaseOffers({ sessionId, startAtStep2 }: { sessionId: str
         loading.current = false;
       }
     },
-    [getOffer, sessionId],
+    [getOffer, sessionId, startAtStep2],
   );
 
   useEffect(() => {
     // Pequeña pausa para que primero vea "¡Gracias por tu compra!".
-    const t = setTimeout(() => load(startAtStep2 ? 2 : 1), startAtStep2 ? 600 : 1800);
-    return () => clearTimeout(t);
+    const timers: ReturnType<typeof setTimeout>[] = [];
+    if (startAtStep2) {
+      // Vuelve del pago rápido de la 1.ª oferta: Stripe tarda unos segundos en confirmarla.
+      [800, 3000, 6000, 10000].forEach((ms) => timers.push(setTimeout(() => load(2), ms)));
+    } else {
+      timers.push(setTimeout(() => load(1), 1800));
+    }
+    return () => timers.forEach(clearTimeout);
   }, [load, startAtStep2]);
 
   const finish = useCallback(
@@ -180,7 +186,7 @@ export function PostPurchaseOffers({ sessionId, startAtStep2 }: { sessionId: str
     [offer, closeOffer, sessionId, load],
   );
 
-  const timeLeft = useCountdown(offer?.expiresAt ?? null, offer?.serverNow ?? null, () => finish(true));
+  const timeLeft = useCountdown(offer?.expiresAt ?? null, offer?.serverNow ?? null, () => finish(false));
 
   async function add(productId: string) {
     if (!offer) return;
@@ -294,7 +300,7 @@ export function PostPurchaseOffers({ sessionId, startAtStep2 }: { sessionId: str
                       <p className="mt-2 text-center text-xs text-muted-foreground">{payNote}</p>
                       <button
                         type="button"
-                        onClick={() => finish(true)}
+                        onClick={() => finish(false)}
                         className="mt-3 w-full text-center text-sm text-muted-foreground underline underline-offset-4 hover:text-foreground"
                       >
                         Rechazar esta oferta

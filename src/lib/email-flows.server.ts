@@ -307,7 +307,7 @@ ${it.model ? `<p style="margin:0 0 4px;font-size:13px;color:${C.muted};">Modelo:
             `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:8px 0 16px;"><tr><td align="center" style="border:1px dashed ${C.brass};background:#ffffff;padding:18px 12px;">
 <p style="margin:0 0 6px;font-family:${F_SANS};font-size:12px;letter-spacing:2px;color:${C.muted};text-transform:uppercase;">Tu ${ctx.cartCode.percent ?? CART_CODE_PERCENT}&nbsp;% de descuento</p>
 <p style="margin:0 0 6px;font-family:'Courier New',monospace;font-size:24px;letter-spacing:3px;font-weight:bold;color:${C.ink};">${esc(ctx.cartCode.code)}</p>
-<p style="margin:0;font-family:${F_SANS};font-size:12px;color:${C.muted};">Se aplica solo con el botón. Válido hasta el ${esc(ctx.cartCode.until)} y para un pedido.</p></td></tr></table>`,
+<p style="margin:0;font-family:${F_SANS};font-size:12px;line-height:1.5;color:${C.muted};">Pulsa el botón y el descuento se pone solo. También puedes escribir el código al pagar. Válido hasta el ${esc(ctx.cartCode.until)} y para un pedido.</p></td></tr></table>`,
           );
         break;
       case "gift":
@@ -683,14 +683,14 @@ export const EMAILS: EmailDef[] = [
     flow: "post",
     step: 4,
     name: "Segunda funda con 10 % (día 21)",
-    subject: "Tu segunda Kasea tiene un 10 % de descuento",
+    subject: "Tu segunda Kasea tiene un 10 % de descuento",
     preheader: "Un nuevo diseño para otro día.",
     header: "slogan",
     heading: "¿Una segunda funda? Puede que sí",
     blocks: [
       { t: "p", text: "Ya tienes tu Kasea. Ahora imagina tener otra para esos días en los que te apetece cambiar." },
       { t: "p", text: "Quizá algo más elegante, un estampado diferente o una combinación de colores que te haya llamado la atención." },
-      { t: "p", text: "Y tenemos una ventaja para ti: <strong>un 10 % de descuento en tu segunda funda.</strong>" },
+      { t: "p", text: "Y como ya tienes tu primera Kasea, tenemos una ventaja para ti: <strong>tu próxima funda tiene un 10 % de descuento.</strong> No hace falta comprar dos: con una sola ya se aplica." },
       { t: "code" },
       { t: "products", n: 4, title: "Elige tu próximo diseño" },
     ],
@@ -710,8 +710,15 @@ export const EMAILS: EmailDef[] = [
     blocks: [
       { t: "p", text: "Si eres de las personas a las que les cuesta elegir un solo diseño, tenemos una propuesta para ti." },
       { t: "p", text: "¿Qué tal tres fundas para diferentes momentos?" },
-      { t: "box", title: "Promoción", lines: ["Compra 3 fundas y recibe <strong>1 protector de cristal gratis</strong>."] },
-      { t: "p", text: "Así puedes elegir diferentes diseños y completar tu compra con un accesorio adicional." },
+      {
+        t: "box",
+        title: "Así funciona",
+        lines: [
+          "Añade <strong>3 fundas</strong> en el mismo pedido y te <strong>regalamos un protector de pantalla de cristal</strong> para tu iPhone.",
+          "Y además, una de las fundas te sale con un <strong>10 % de descuento</strong>.",
+        ],
+      },
+      { t: "p", text: "Así puedes elegir diferentes diseños, cambiar de funda cuando te apetezca y proteger también la pantalla." },
       { t: "products", n: 4, title: "Elige tus tres diseños" },
     ],
     cta: { label: "Elegir mis tres fundas", url: "/fundas-sublimacion" },
