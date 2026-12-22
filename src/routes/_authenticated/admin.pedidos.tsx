@@ -376,7 +376,7 @@ function AdminPedidos() {
 }
 
 
-// Nº de seguimiento (la "Expedición agencia" de Loginser / Correos Express).
+// Nº de envío de MRW (el "Número de envío", p. ej. 04322F307461).
 function TrackingBox({ order }: { order: any }) {
   const qc = useQueryClient();
   const shipFn = useServerFn(shipOrderWithTracking);
@@ -388,7 +388,7 @@ function TrackingBox({ order }: { order: any }) {
   async function send() {
     const t = value.replace(/\s+/g, "");
     if (t.length < 4) {
-      toast.error("Pega el número de seguimiento (Expedición agencia).");
+      toast.error("Pega el número de envío de MRW.");
       return;
     }
     setBusy(true);
@@ -406,15 +406,15 @@ function TrackingBox({ order }: { order: any }) {
   return (
     <div className="mt-4">
       <label htmlFor={`trk-${order.id}`} className="text-xs text-muted-foreground">
-        Nº de seguimiento (Expedición agencia de Loginser)
+        Nº de envío de MRW
       </label>
       <div className="mt-1 flex gap-2">
         <input
           id={`trk-${order.id}`}
           value={value}
           onChange={(e) => setValue(e.target.value)}
-          placeholder="3230003544635141"
-          inputMode="numeric"
+          placeholder="04322F307461"
+          autoCapitalize="characters"
           className="block w-full min-w-0 rounded-md border border-input bg-background px-3 py-2 text-sm tabular-nums"
         />
         <Button size="sm" onClick={send} disabled={busy} className="shrink-0 gap-2">
@@ -423,11 +423,11 @@ function TrackingBox({ order }: { order: any }) {
         </Button>
       </div>
       <p className="mt-1 text-xs text-muted-foreground">
-        Marca el pedido como “Enviado” y le manda al cliente un correo con el botón “Seguir mi paquete”.
+        Marca el pedido como “Enviado” y le manda al cliente un correo con el botón “Seguir mi envío”, que abre su envío en MRW.
       </p>
       {link && (
         <a href={link} target="_blank" rel="noreferrer" className="mt-1 inline-block text-xs underline">
-          Ver seguimiento
+          Ver seguimiento en MRW
         </a>
       )}
     </div>

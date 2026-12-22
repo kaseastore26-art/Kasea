@@ -267,6 +267,8 @@ function buildStatusHtml(data: OrderStatusEmailData): string {
     })
     .join("");
 
+  if (shipped) return buildShippedHtml(data, rows);
+
   return `
   <div style="font-family:Arial,Helvetica,sans-serif;max-width:560px;margin:0 auto;color:#1a1a1a;">
     <h1 style="font-size:22px;">${heading}</h1>
@@ -274,7 +276,7 @@ function buildStatusHtml(data: OrderStatusEmailData): string {
     ${
       shipped && data.trackingUrl
         ? `<div style="margin:20px 0;padding:16px;border:1px solid #eee;border-radius:8px;text-align:center;">
-             <p style="margin:0 0 4px;color:#555;font-size:13px;">Lo lleva <strong>Correos Express</strong>. Nº de seguimiento:</p>
+             <p style="margin:0 0 4px;color:#555;font-size:13px;">Lo lleva <strong>MRW</strong>. Nº de envío:</p>
              <p style="margin:0 0 14px;font-size:16px;font-weight:bold;letter-spacing:1px;">${escapeHtml(data.trackingNumber ?? "")}</p>
              <a href="${escapeHtml(data.trackingUrl)}" style="display:inline-block;background:#2b211b;color:#fff;text-decoration:none;font-size:13px;letter-spacing:2px;text-transform:uppercase;padding:13px 26px;border-radius:2px;">Seguir mi paquete</a>
            </div>`
@@ -288,11 +290,55 @@ function buildStatusHtml(data: OrderStatusEmailData): string {
   </div>`;
 }
 
+/** "¡Tu pedido ya está en camino!" — con el estilo de Kasea y el seguimiento de MRW. */
+function buildShippedHtml(data: OrderStatusEmailData, rows: string): string {
+  const site = (process.env.SITE_URL || "https://kasea.es").replace(/\/$/, "");
+  const first = (data.customerName ?? "").trim().split(/\s+/)[0];
+  const S = "Helvetica,Arial,sans-serif";
+  const G = "Georgia,'Times New Roman',serif";
+  const step = (label: string, on: boolean) =>
+    `<td align="center" style="font-family:${S};font-size:11px;color:#7a6f64;"><div style="width:14px;height:14px;border-radius:7px;margin:0 auto 6px;background:${on ? "#b8975a" : "#e5dccd"};"></div>${label}</td>`;
+  const tracking = data.trackingNumber
+    ? `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:8px 0 6px;"><tr><td style="background:#ffffff;border:1px solid #e5dccd;padding:18px;">
+<p style="margin:0 0 10px;font-family:${S};font-size:11px;letter-spacing:2px;color:#7a6f64;text-transform:uppercase;">Enviado con <span style="display:inline-block;background:#e30613;color:#ffffff;font-weight:bold;font-style:italic;padding:2px 8px;letter-spacing:1px;">MRW</span></p>
+<p style="margin:0 0 4px;font-family:${S};font-size:11px;letter-spacing:2px;color:#7a6f64;text-transform:uppercase;">Número de envío</p>
+<p style="margin:0;font-family:'Courier New',monospace;font-size:22px;font-weight:bold;letter-spacing:2px;color:#1a1a1a;">${escapeHtml(data.trackingNumber)}</p>
+</td></tr></table>
+${
+  data.trackingUrl
+    ? `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:18px 0 10px;"><tr><td align="center" bgcolor="#000000"><a href="${escapeHtml(data.trackingUrl)}" style="display:block;padding:16px 10px;font-family:${S};font-size:12px;letter-spacing:3px;color:#fbf7f1;text-decoration:none;text-transform:uppercase;">Seguir mi envío</a></td></tr></table>`
+    : ""
+}
+<p style="margin:0 0 18px;text-align:center;font-family:${S};font-size:12px;line-height:1.5;color:#7a6f64;">Si el botón no funciona, entra en mrw.es, pulsa «¿Dónde está mi envío?» y escribe tu número de envío.</p>`
+    : "";
+  return `<!DOCTYPE html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"></head>
+<body style="margin:0;padding:0;background:#f3eee6;">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#f3eee6;"><tr><td align="center" style="padding:20px 10px;">
+<table role="presentation" width="600" cellpadding="0" cellspacing="0" style="width:100%;max-width:600px;background:#fbf7f1;">
+<tr><td align="center" style="padding:24px 0 6px;"><img src="${site}/brand/kasea-logo-email.png" alt="Kasea" width="140" style="display:block;width:140px;height:auto;border:0;"></td></tr>
+<tr><td align="center" style="padding:0 0 18px;font-family:${S};font-size:11px;letter-spacing:4px;color:#b8975a;">ESTILO QUE TE PROTEGE</td></tr>
+<tr><td style="padding:0 30px;"><div style="height:1px;line-height:1px;background:#e5dccd;">&nbsp;</div></td></tr>
+<tr><td style="padding:26px 30px 10px;">
+<p style="margin:0 0 8px;font-family:${S};font-size:15px;color:#333;">${first ? `Hola, ${escapeHtml(first)}:` : "Hola:"}</p>
+<h1 style="margin:0 0 14px;font-family:${G};font-size:28px;line-height:1.2;font-weight:normal;color:#1a1a1a;">¡Tu pedido ya está en camino!</h1>
+<p style="margin:0 0 16px;font-family:${S};font-size:15px;line-height:1.6;color:#333;">Hemos preparado tu pedido con mucho cariño y ya va hacia ti. Normalmente llega en <strong>24-48 horas</strong> laborables.</p>
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:6px 0 16px;"><tr>${step("Pedido", true)}${step("Preparado", true)}${step("Enviado", true)}${step("Entregado", false)}</tr></table>
+${tracking}
+<table style="width:100%;border-collapse:collapse;font-family:${S};font-size:14px;color:#1a1a1a;">
+  ${rows}
+  <tr><td style="padding:8px 0;font-weight:bold;">Total</td><td style="padding:8px 0;text-align:right;font-weight:bold;">${euros(data.totalCents, data.currency)}</td></tr>
+</table>
+<p style="margin:18px 0 0;font-family:${S};font-size:14px;line-height:1.6;color:#333;">¿Alguna duda con tu envío? <a href="https://wa.me/34711278306" style="color:#1a1a1a;">Escríbenos por WhatsApp</a> y te ayudamos.</p>
+</td></tr>
+<tr><td style="padding:18px 30px 26px;text-align:center;font-family:${S};font-size:11px;line-height:1.7;color:#9a9086;">Kasea Store · Burjassot (Valencia) · <a href="https://www.instagram.com/kasea.store/" style="color:#7a6f64;">Instagram @kasea.store</a></td></tr>
+</table></td></tr></table></body></html>`;
+}
+
 /** Correo al CLIENTE cuando su pedido pasa a "enviado" o "entregado". */
 export async function sendOrderStatusEmail(data: OrderStatusEmailData): Promise<void> {
   const subject =
     data.status === "fulfilled"
-      ? "Tu pedido va en camino — Kasea Store"
+      ? "¡Tu pedido ya está en camino! — Kasea Store"
       : "Tu pedido ha sido entregado — Kasea Store";
   await sendEmail(data.to, subject, buildStatusHtml(data));
 }
