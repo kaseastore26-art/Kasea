@@ -18,6 +18,7 @@ import { SiteFooter } from "@/components/SiteFooter";
 import { BackButton } from "@/components/BackButton";
 import { CookieConsent } from "@/components/CookieConsent";
 import { PromoPopup } from "@/components/PromoPopup";
+import { UrlDiscountCatcher } from "@/components/UrlDiscountCatcher";
 import { WhatsAppButton } from "@/components/WhatsAppButton";
 import { trackSite } from "@/lib/site-tracking";
 import { SITE_URL } from "@/lib/seo";
@@ -169,6 +170,7 @@ function AppInner() {
       <CookieConsent />
       <PromoPopup />
       <WhatsAppButton />
+      <UrlDiscountCatcher />
     </div>
   );
 }

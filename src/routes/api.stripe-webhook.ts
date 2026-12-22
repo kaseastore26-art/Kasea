@@ -141,18 +141,31 @@ async function handleExpiredSession(event: any, stripeKey: string): Promise<Resp
       });
     if (!items.length) return new Response("ok (sin productos)", { status: 200 });
 
-    const { sendCartReminderEmail } = await import("@/lib/email");
-    const base = siteUrl();
-    const sig = await signEmail(norm);
     const currency = String(session.currency ?? "eur").toUpperCase();
-    await sendCartReminderEmail({
-      to: email,
-      customerName: cust.name,
-      items,
-      currency,
-      recoverUrl: `${base}/recuperar/${encodeURIComponent(session.id)}`,
-      unsubscribeUrl: `${base}/recuperar/baja?e=${encodeURIComponent(norm)}&k=${sig}`,
-    });
+    const flows = await import("@/lib/email-flows.server");
+    if (await flows.flowEnabled("cart")) {
+      // Secuencia de carrito abandonado (2 h · 24 h · 48 h con 5 %). El 1.º sale ya.
+      await flows.registerStripeAbandon({
+        sessionId: session.id,
+        email: norm,
+        name: cust.name ?? null,
+        startedAt: new Date(createdMs || Date.now() - 2 * 3600_000),
+        items,
+      });
+    } else {
+      // Correos automáticos apagados: el aviso de siempre (uno solo).
+      const { sendCartReminderEmail } = await import("@/lib/email");
+      const base = siteUrl();
+      const sig = await signEmail(norm);
+      await sendCartReminderEmail({
+        to: email,
+        customerName: cust.name,
+        items,
+        currency,
+        recoverUrl: `${base}/recuperar/${encodeURIComponent(session.id)}`,
+        unsubscribeUrl: `${base}/recuperar/baja?e=${encodeURIComponent(norm)}&k=${sig}`,
+      });
+    }
 
     // Guardar para el panel (Admin → Pedidos → "Pedidos a medias"). Sin correos.
     const { error: saveErr } = await (admin as any).from("abandoned_checkouts").upsert(

@@ -1,5 +1,5 @@
 import { createFileRoute, Outlet, Link, useNavigate, redirect } from "@tanstack/react-router";
-import { LogOut, Image, Package, LayoutDashboard, LayoutGrid, Receipt, Settings, UserCog, Type, Percent, Printer, ShoppingCart, BarChart3, Star, Mail } from "lucide-react";
+import { LogOut, Image, Package, LayoutDashboard, LayoutGrid, Receipt, Settings, UserCog, Type, Percent, Printer, ShoppingCart, BarChart3, Star, Mail, Send } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { supabase } from "@/integrations/supabase/client";
 import { checkIsAdmin } from "@/lib/admin.functions";
@@ -98,6 +98,12 @@ function AdminLayout() {
             className="inline-flex items-center gap-2 rounded-md border px-3 py-2 text-sm hover:bg-secondary aria-[current=page]:bg-primary aria-[current=page]:text-primary-foreground"
           >
             <Mail className="h-4 w-4" /> Suscriptores
+          </Link>
+          <Link
+            to="/admin/correos"
+            className="inline-flex items-center gap-2 rounded-md border px-3 py-2 text-sm hover:bg-secondary aria-[current=page]:bg-primary aria-[current=page]:text-primary-foreground"
+          >
+            <Send className="h-4 w-4" /> Correos
           </Link>
           <Link
             to="/admin/pedidos"

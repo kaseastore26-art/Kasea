@@ -152,7 +152,7 @@ export function CartDrawer() {
                 {wheel && totals.codeDiscountCents > 0 && (
                   <div className="flex justify-between items-baseline text-sm text-emerald-700">
                     <span>
-                      Descuento ruleta {wheel.code} · −{wheel.percent} %
+                      Descuento {wheel.code} · −{wheel.percent} %
                     </span>
                     <span className="tabular-nums">−{formatPrice(totals.codeDiscountCents / 100, currency)}</span>
                   </div>

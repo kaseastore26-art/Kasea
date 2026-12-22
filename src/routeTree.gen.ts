@@ -38,6 +38,7 @@ import { Route as NovedadesBajaRouteImport } from './routes/novedades.baja'
 import { Route as FundasPersonalizadasModeloRouteImport } from './routes/fundas-personalizadas.$modelo'
 import { Route as CheckoutExitoRouteImport } from './routes/checkout.exito'
 import { Route as ApiStripeWebhookRouteImport } from './routes/api.stripe-webhook'
+import { Route as ApiCronEmailsRouteImport } from './routes/api.cron-emails'
 import { Route as AccesoriosProtectoresRouteImport } from './routes/accesorios.protectores'
 import { Route as AccesoriosOtrosRouteImport } from './routes/accesorios.otros'
 import { Route as AccesoriosColgantesRouteImport } from './routes/accesorios.colgantes'
@@ -55,6 +56,7 @@ import { Route as AuthenticatedAdminImprimirRouteImport } from './routes/_authen
 import { Route as AuthenticatedAdminEstadisticasRouteImport } from './routes/_authenticated/admin.estadisticas'
 import { Route as AuthenticatedAdminDescuentosRouteImport } from './routes/_authenticated/admin.descuentos'
 import { Route as AuthenticatedAdminCuentaRouteImport } from './routes/_authenticated/admin.cuenta'
+import { Route as AuthenticatedAdminCorreosRouteImport } from './routes/_authenticated/admin.correos'
 import { Route as AuthenticatedAdminContenidoRouteImport } from './routes/_authenticated/admin.contenido'
 import { Route as AuthenticatedAdminCategoriasRouteImport } from './routes/_authenticated/admin.categorias'
 import { Route as AuthenticatedAdminCarruselRouteImport } from './routes/_authenticated/admin.carrusel'
@@ -207,6 +209,11 @@ const ApiStripeWebhookRoute = ApiStripeWebhookRouteImport.update({
   path: '/api/stripe-webhook',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiCronEmailsRoute = ApiCronEmailsRouteImport.update({
+  id: '/api/cron-emails',
+  path: '/api/cron-emails',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const AccesoriosProtectoresRoute = AccesoriosProtectoresRouteImport.update({
   id: '/protectores',
   path: '/protectores',
@@ -301,6 +308,12 @@ const AuthenticatedAdminCuentaRoute =
     path: '/cuenta',
     getParentRoute: () => AuthenticatedAdminRoute,
   } as any)
+const AuthenticatedAdminCorreosRoute =
+  AuthenticatedAdminCorreosRouteImport.update({
+    id: '/correos',
+    path: '/correos',
+    getParentRoute: () => AuthenticatedAdminRoute,
+  } as any)
 const AuthenticatedAdminContenidoRoute =
   AuthenticatedAdminContenidoRouteImport.update({
     id: '/contenido',
@@ -357,6 +370,7 @@ export interface FileRoutesByFullPath {
   '/accesorios/colgantes': typeof AccesoriosColgantesRoute
   '/accesorios/otros': typeof AccesoriosOtrosRoute
   '/accesorios/protectores': typeof AccesoriosProtectoresRoute
+  '/api/cron-emails': typeof ApiCronEmailsRoute
   '/api/stripe-webhook': typeof ApiStripeWebhookRoute
   '/checkout/exito': typeof CheckoutExitoRoute
   '/fundas-personalizadas/$modelo': typeof FundasPersonalizadasModeloRoute
@@ -373,6 +387,7 @@ export interface FileRoutesByFullPath {
   '/admin/carrusel': typeof AuthenticatedAdminCarruselRoute
   '/admin/categorias': typeof AuthenticatedAdminCategoriasRoute
   '/admin/contenido': typeof AuthenticatedAdminContenidoRoute
+  '/admin/correos': typeof AuthenticatedAdminCorreosRoute
   '/admin/cuenta': typeof AuthenticatedAdminCuentaRoute
   '/admin/descuentos': typeof AuthenticatedAdminDescuentosRoute
   '/admin/estadisticas': typeof AuthenticatedAdminEstadisticasRoute
@@ -408,6 +423,7 @@ export interface FileRoutesByTo {
   '/accesorios/colgantes': typeof AccesoriosColgantesRoute
   '/accesorios/otros': typeof AccesoriosOtrosRoute
   '/accesorios/protectores': typeof AccesoriosProtectoresRoute
+  '/api/cron-emails': typeof ApiCronEmailsRoute
   '/api/stripe-webhook': typeof ApiStripeWebhookRoute
   '/checkout/exito': typeof CheckoutExitoRoute
   '/fundas-personalizadas/$modelo': typeof FundasPersonalizadasModeloRoute
@@ -424,6 +440,7 @@ export interface FileRoutesByTo {
   '/admin/carrusel': typeof AuthenticatedAdminCarruselRoute
   '/admin/categorias': typeof AuthenticatedAdminCategoriasRoute
   '/admin/contenido': typeof AuthenticatedAdminContenidoRoute
+  '/admin/correos': typeof AuthenticatedAdminCorreosRoute
   '/admin/cuenta': typeof AuthenticatedAdminCuentaRoute
   '/admin/descuentos': typeof AuthenticatedAdminDescuentosRoute
   '/admin/estadisticas': typeof AuthenticatedAdminEstadisticasRoute
@@ -462,6 +479,7 @@ export interface FileRoutesById {
   '/accesorios/colgantes': typeof AccesoriosColgantesRoute
   '/accesorios/otros': typeof AccesoriosOtrosRoute
   '/accesorios/protectores': typeof AccesoriosProtectoresRoute
+  '/api/cron-emails': typeof ApiCronEmailsRoute
   '/api/stripe-webhook': typeof ApiStripeWebhookRoute
   '/checkout/exito': typeof CheckoutExitoRoute
   '/fundas-personalizadas/$modelo': typeof FundasPersonalizadasModeloRoute
@@ -478,6 +496,7 @@ export interface FileRoutesById {
   '/_authenticated/admin/carrusel': typeof AuthenticatedAdminCarruselRoute
   '/_authenticated/admin/categorias': typeof AuthenticatedAdminCategoriasRoute
   '/_authenticated/admin/contenido': typeof AuthenticatedAdminContenidoRoute
+  '/_authenticated/admin/correos': typeof AuthenticatedAdminCorreosRoute
   '/_authenticated/admin/cuenta': typeof AuthenticatedAdminCuentaRoute
   '/_authenticated/admin/descuentos': typeof AuthenticatedAdminDescuentosRoute
   '/_authenticated/admin/estadisticas': typeof AuthenticatedAdminEstadisticasRoute
@@ -516,6 +535,7 @@ export interface FileRouteTypes {
     | '/accesorios/colgantes'
     | '/accesorios/otros'
     | '/accesorios/protectores'
+    | '/api/cron-emails'
     | '/api/stripe-webhook'
     | '/checkout/exito'
     | '/fundas-personalizadas/$modelo'
@@ -532,6 +552,7 @@ export interface FileRouteTypes {
     | '/admin/carrusel'
     | '/admin/categorias'
     | '/admin/contenido'
+    | '/admin/correos'
     | '/admin/cuenta'
     | '/admin/descuentos'
     | '/admin/estadisticas'
@@ -567,6 +588,7 @@ export interface FileRouteTypes {
     | '/accesorios/colgantes'
     | '/accesorios/otros'
     | '/accesorios/protectores'
+    | '/api/cron-emails'
     | '/api/stripe-webhook'
     | '/checkout/exito'
     | '/fundas-personalizadas/$modelo'
@@ -583,6 +605,7 @@ export interface FileRouteTypes {
     | '/admin/carrusel'
     | '/admin/categorias'
     | '/admin/contenido'
+    | '/admin/correos'
     | '/admin/cuenta'
     | '/admin/descuentos'
     | '/admin/estadisticas'
@@ -620,6 +643,7 @@ export interface FileRouteTypes {
     | '/accesorios/colgantes'
     | '/accesorios/otros'
     | '/accesorios/protectores'
+    | '/api/cron-emails'
     | '/api/stripe-webhook'
     | '/checkout/exito'
     | '/fundas-personalizadas/$modelo'
@@ -636,6 +660,7 @@ export interface FileRouteTypes {
     | '/_authenticated/admin/carrusel'
     | '/_authenticated/admin/categorias'
     | '/_authenticated/admin/contenido'
+    | '/_authenticated/admin/correos'
     | '/_authenticated/admin/cuenta'
     | '/_authenticated/admin/descuentos'
     | '/_authenticated/admin/estadisticas'
@@ -667,6 +692,7 @@ export interface RootRouteChildren {
   SitemapDotxmlRoute: typeof SitemapDotxmlRoute
   TerminosRoute: typeof TerminosRoute
   TiendaRoute: typeof TiendaRoute
+  ApiCronEmailsRoute: typeof ApiCronEmailsRoute
   ApiStripeWebhookRoute: typeof ApiStripeWebhookRoute
   CheckoutExitoRoute: typeof CheckoutExitoRoute
   FundasPersonalizadasModeloRoute: typeof FundasPersonalizadasModeloRoute
@@ -885,6 +911,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiStripeWebhookRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/cron-emails': {
+      id: '/api/cron-emails'
+      path: '/api/cron-emails'
+      fullPath: '/api/cron-emails'
+      preLoaderRoute: typeof ApiCronEmailsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/accesorios/protectores': {
       id: '/accesorios/protectores'
       path: '/protectores'
@@ -1004,6 +1037,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedAdminCuentaRouteImport
       parentRoute: typeof AuthenticatedAdminRoute
     }
+    '/_authenticated/admin/correos': {
+      id: '/_authenticated/admin/correos'
+      path: '/correos'
+      fullPath: '/admin/correos'
+      preLoaderRoute: typeof AuthenticatedAdminCorreosRouteImport
+      parentRoute: typeof AuthenticatedAdminRoute
+    }
     '/_authenticated/admin/contenido': {
       id: '/_authenticated/admin/contenido'
       path: '/contenido'
@@ -1048,6 +1088,7 @@ interface AuthenticatedAdminRouteChildren {
   AuthenticatedAdminCarruselRoute: typeof AuthenticatedAdminCarruselRoute
   AuthenticatedAdminCategoriasRoute: typeof AuthenticatedAdminCategoriasRoute
   AuthenticatedAdminContenidoRoute: typeof AuthenticatedAdminContenidoRoute
+  AuthenticatedAdminCorreosRoute: typeof AuthenticatedAdminCorreosRoute
   AuthenticatedAdminCuentaRoute: typeof AuthenticatedAdminCuentaRoute
   AuthenticatedAdminDescuentosRoute: typeof AuthenticatedAdminDescuentosRoute
   AuthenticatedAdminEstadisticasRoute: typeof AuthenticatedAdminEstadisticasRoute
@@ -1066,6 +1107,7 @@ const AuthenticatedAdminRouteChildren: AuthenticatedAdminRouteChildren = {
   AuthenticatedAdminCarruselRoute: AuthenticatedAdminCarruselRoute,
   AuthenticatedAdminCategoriasRoute: AuthenticatedAdminCategoriasRoute,
   AuthenticatedAdminContenidoRoute: AuthenticatedAdminContenidoRoute,
+  AuthenticatedAdminCorreosRoute: AuthenticatedAdminCorreosRoute,
   AuthenticatedAdminCuentaRoute: AuthenticatedAdminCuentaRoute,
   AuthenticatedAdminDescuentosRoute: AuthenticatedAdminDescuentosRoute,
   AuthenticatedAdminEstadisticasRoute: AuthenticatedAdminEstadisticasRoute,
@@ -1133,6 +1175,7 @@ const rootRouteChildren: RootRouteChildren = {
   SitemapDotxmlRoute: SitemapDotxmlRoute,
   TerminosRoute: TerminosRoute,
   TiendaRoute: TiendaRoute,
+  ApiCronEmailsRoute: ApiCronEmailsRoute,
   ApiStripeWebhookRoute: ApiStripeWebhookRoute,
   CheckoutExitoRoute: CheckoutExitoRoute,
   FundasPersonalizadasModeloRoute: FundasPersonalizadasModeloRoute,

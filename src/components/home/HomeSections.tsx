@@ -240,7 +240,7 @@ export function HomeReviews() {
   };
 
   return (
-    <section className="border-b border-border/60 bg-sand/20">
+    <section id="opiniones" className="scroll-mt-24 border-b border-border/60 bg-sand/20">
       <div className="container-luxe py-14 md:py-20">
         <div className="text-center">
           <p className="text-xs font-semibold uppercase tracking-[0.2em] text-gold">Opiniones reales</p>

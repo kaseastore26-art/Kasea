@@ -157,7 +157,18 @@ export const spinWheel = createServerFn({ method: "POST" })
       if (linkErr) console.error("[ruleta] no se pudo unir la visita:", linkErr.message);
     }
 
+    // Bienvenida encendida → sale el correo 1 de bienvenida (con su regalo, si le tocó).
+    let welcomeSent = false;
     try {
+      const flows = await import("@/lib/email-flows.server");
+      if (await flows.flowEnabled("welcome")) {
+        welcomeSent = await flows.sendWelcomeNow({ email, prize: prize.label, discount_code: code });
+      }
+    } catch (e) {
+      console.error("[ruleta] bienvenida:", e instanceof Error ? e.message : e);
+    }
+
+    if (!welcomeSent) try {
       const { siteUrl } = await import("@/lib/cart-reminder.server");
       const { sendWheelPrizeEmail } = await import("@/lib/email");
       const base = siteUrl();
