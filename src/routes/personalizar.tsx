@@ -1416,10 +1416,6 @@ function PersonalizarPage() {
               </label>
             )}
 
-            <p className="mb-4 text-sm text-muted-foreground">
-              Cuando tengas tu diseño listo, añádelo a la bolsa y finaliza la compra. Nos llega tu diseño con el
-              modelo elegido y lo producimos para ti.
-            </p>
             <button
               type="button"
               onClick={addDesignToCart}
@@ -1473,17 +1469,17 @@ function PersonalizarPage() {
 
             <div className="mt-8 rounded-lg border border-border p-6">
               <p className="mb-4 text-sm text-muted-foreground">
-                ¿Tienes alguna duda mientras diseñas tu funda? Escríbenos y te ayudamos.
+                ¿Prefieres que la diseñemos nosotros por ti? Cuéntanos tu idea y creamos la funda a tu medida.
               </p>
               <a
                 href={`https://wa.me/34711278306?text=${encodeURIComponent(
-                  `Hola Kasea, tengo una duda con mi funda personalizada.\nModelo: ${model}`,
+                  `Hola Kasea, quiero que me personalicéis vosotros una funda.\nModelo: ${model}`,
                 )}`}
                 target="_blank"
                 rel="noreferrer"
                 className="inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-md bg-black px-5 py-3 text-center text-xs font-medium uppercase leading-snug tracking-[0.08em] text-white transition-colors hover:bg-neutral-800 sm:w-auto sm:text-sm"
               >
-                Resolver mis dudas por WhatsApp
+                Si quieres que te la personalicemos, escríbenos
                 <ArrowRight className="h-4 w-4 shrink-0" strokeWidth={1.5} />
               </a>
             </div>
