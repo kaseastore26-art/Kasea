@@ -21,6 +21,12 @@ const FLOWS = [
     when: (step: number) => (step === 1 ? "Al apuntarse" : `Día ${step} · 19:00`),
   },
   {
+    id: "post" as const,
+    title: "Después de comprar",
+    help: "A quien compra desde que los encendéis. Días 1, 3, 7, 21, 28 y 35 tras el pedido, a las 19:00. Si vuelve a comprar, empieza de nuevo con su nuevo pedido. El del día 21 lleva un código personal del 10 %.",
+    when: (step: number) => `Día ${[1, 3, 7, 21, 28, 35][step - 1]} · 19:00`,
+  },
+  {
     id: "cart" as const,
     title: "Carrito abandonado",
     help: "A quien nos ha dado su correo (ruleta o pantalla de pago) y deja la compra a medias. Antes de cada correo se comprueba que no haya comprado.",
@@ -41,7 +47,7 @@ function AdminCorreos() {
     if (data?.adminEmail && !to) setTo(data.adminEmail);
   }, [data?.adminEmail, to]);
 
-  async function toggle(flow: "welcome" | "cart", enabled: boolean) {
+  async function toggle(flow: "welcome" | "cart" | "post", enabled: boolean) {
     if (enabled && !confirm("¿Encender estos correos para los clientes de verdad?")) return;
     setBusy(`t-${flow}`);
     try {
@@ -55,7 +61,7 @@ function AdminCorreos() {
     }
   }
 
-  async function test(flow: "welcome" | "cart", step: number) {
+  async function test(flow: "welcome" | "cart" | "post", step: number) {
     if (!to) return toast.error("Escribe tu correo arriba");
     setBusy(`${flow}-${step}`);
     try {
@@ -69,7 +75,7 @@ function AdminCorreos() {
     }
   }
 
-  async function testAll(flow: "welcome" | "cart") {
+  async function testAll(flow: "welcome" | "cart" | "post") {
     const steps = (data?.emails ?? []).filter((e) => e.flow === flow).map((e) => e.step);
     for (const s of steps) await test(flow, s);
   }

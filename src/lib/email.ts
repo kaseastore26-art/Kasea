@@ -110,7 +110,21 @@ async function sendEmail(to: string, subject: string, html: string): Promise<voi
 
 /** Correo de confirmación al CLIENTE. */
 export async function sendOrderConfirmationEmail(data: OrderEmailData): Promise<void> {
-  await sendEmail(data.to, "Confirmación de tu pedido — Kasea Store", buildHtml(data));
+  let html = buildHtml(data);
+  // Abajo del todo y en pequeño: opción de no recibir ofertas (obligatorio por ley).
+  try {
+    const { signEmail, siteUrl } = await import("@/lib/cart-reminder.server");
+    const email = String(data.to ?? "").trim().toLowerCase();
+    const url = `${siteUrl()}/recuperar/baja?e=${encodeURIComponent(email)}&k=${await signEmail(email)}`;
+    const footer = '<p style="color:#888;font-size:12px;margin-top:24px;">Kasea Store · Fundas premium para iPhone</p>';
+    html = html.replace(
+      footer,
+      `${footer}\n    <p style="color:#aaa;font-size:10px;line-height:1.5;margin-top:8px;">De vez en cuando te enviaremos novedades y ofertas de fundas parecidas a tu compra. Si no quieres recibirlas, <a href="${escapeHtml(url)}" style="color:#999;">pulsa aquí</a>.</p>`,
+    );
+  } catch {
+    /* sin enlace: el correo sale igual */
+  }
+  await sendEmail(data.to, "Confirmación de tu pedido — Kasea Store", html);
 }
 
 // ---- Aviso al ADMINISTRADOR de nueva orden (con diseño si es personalizada) ----

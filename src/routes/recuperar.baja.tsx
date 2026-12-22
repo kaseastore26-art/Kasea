@@ -1,4 +1,4 @@
-// "No quiero más avisos": deja de mandar recordatorios de pedido a medias.
+// "No quiero más correos de ofertas": deja de mandar ofertas y avisos de pedido a medias.
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { useState } from "react";
@@ -11,7 +11,7 @@ export const Route = createFileRoute("/recuperar/baja")({
   }),
   head: () => ({
     meta: [
-      { title: "Avisos de pedido — Kasea Store" },
+      { title: "Correos de ofertas — Kasea Store" },
       { name: "robots", content: "noindex" },
     ],
   }),
@@ -47,8 +47,8 @@ function OptOutPage() {
         <>
           <h1 className="font-display text-3xl">Hecho</h1>
           <p className="text-muted-foreground">
-            No te enviaremos más avisos de pedidos a medias a <strong>{e}</strong>. Los correos de tus pedidos sí te
-            seguirán llegando.
+            No te enviaremos más ofertas ni avisos de pedidos a medias a <strong>{e}</strong>. Los correos de tus
+            pedidos (confirmación y envío) sí te seguirán llegando.
           </p>
           <Link to="/" className="mt-2 border border-foreground px-6 py-3 text-xs uppercase tracking-[0.2em]">
             Volver a la tienda
@@ -56,9 +56,9 @@ function OptOutPage() {
         </>
       ) : (
         <>
-          <h1 className="font-display text-3xl">¿Dejar de recibir avisos?</h1>
+          <h1 className="font-display text-3xl">¿Dejar de recibir ofertas?</h1>
           <p className="text-muted-foreground">
-            Dejaremos de avisarte a <strong>{e}</strong> cuando un pedido se quede a medias.
+            Dejaremos de enviarte ofertas y avisos de pedidos a medias a <strong>{e}</strong>.
           </p>
           {state === "error" && <p className="text-sm text-destructive">{msg}</p>}
           <button

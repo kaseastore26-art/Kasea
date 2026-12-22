@@ -71,6 +71,11 @@ function PrivacidadPage() {
               cada correo.
             </li>
             <li>
+              Si compras en nuestra tienda, enviarte de vez en cuando novedades y ofertas de productos parecidos a los
+              que compraste (fundas y accesorios) — interés legítimo, como permite la ley a los clientes. Puedes
+              decir que no en cualquier momento con el enlace del correo de confirmación o de cualquier correo.
+            </li>
+            <li>
               Si te apuntas a nuestras novedades, elegir qué ofertas enviarte según tu actividad en nuestra web
               (fundas que miras, lo que añades a la bolsa, si llegas a pagar y tus pedidos), para mandarte cosas que
               te interesen — tu consentimiento. Solo se une a tu correo a partir de que te apuntas, y lo guardamos

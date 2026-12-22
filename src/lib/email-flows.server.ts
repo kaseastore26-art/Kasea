@@ -4,6 +4,8 @@
 //
 //   BIENVENIDA (7): al jugar a la ruleta. Correo 1 al momento; del 2 al 7, un
 //                   día cada uno a las 19:00 (hora de Madrid). Si compra, para.
+//   DESPUÉS DE COMPRAR (6): días 1, 3, 7, 21, 28 y 35 tras el pedido, a las
+//                   19:00. El del día 21 lleva un código personal del 10 %.
 //   CARRITO (3):    a las 2 h, 24 h y 48 h de dejar el carrito (el 3.º con un
 //                   código del 5 %). Antes de CADA correo se comprueba que no
 //                   haya comprado ni se haya dado de baja.
@@ -16,7 +18,7 @@
 import { isCaseProduct } from "@/lib/pricing";
 import { COMBO_HANDLES } from "@/lib/combos";
 
-export type Flow = "welcome" | "cart";
+export type Flow = "welcome" | "cart" | "post";
 
 const TZ = "Europe/Madrid";
 const WELCOME_HOUR = 19;
@@ -24,6 +26,9 @@ const DAILY_CAP = Number(process.env.EMAIL_FLOWS_DAILY_CAP || 80);
 const CART_DELAYS_H = [2, 24, 48];
 const CART_CODE_PERCENT = 5;
 const CART_CODE_HOURS = 48;
+const POST_DAYS = [1, 3, 7, 21, 28, 35];
+const POST_CODE_PERCENT = 10;
+const POST_CODE_DAYS = 10;
 const WHATSAPP = "34711278306";
 
 async function db(): Promise<any> {
@@ -101,7 +106,7 @@ function randomCode(prefix: string): string {
 type ProductCard = { title: string; url: string; image: string | null; priceCents: number };
 type ReviewCard = { name: string; rating: number; body: string; product: string | null };
 
-async function bestSellers(n: number): Promise<ProductCard[]> {
+async function bestSellers(n: number, excludeHandles: string[] = []): Promise<ProductCard[]> {
   const d = await db();
   const [prodRes, rankRes] = await Promise.all([
     d
@@ -114,7 +119,7 @@ async function bestSellers(n: number): Promise<ProductCard[]> {
   ]);
   const units = new Map<string, number>(((rankRes.data ?? []) as any[]).map((r) => [r.product_id, Number(r.units)]));
   return ((prodRes.data ?? []) as any[])
-    .filter((p) => !COMBO_HANDLES.includes(p.handle) && isCaseProduct(p.tags))
+    .filter((p) => !COMBO_HANDLES.includes(p.handle) && isCaseProduct(p.tags) && !excludeHandles.includes(p.handle))
     .map((p, pos) => {
       const v = [...(p.product_variants ?? [])].sort((a: any, b: any) => a.position - b.position).find((x: any) => x.stock > 0);
       const img = [...(p.product_images ?? [])].sort((a: any, b: any) => a.position - b.position)[0]?.url ?? null;
@@ -187,12 +192,18 @@ export type RenderCtx = {
   /** Carrito */
   cartItems?: Array<{ title: string; quantity: number; unit_price_cents: number; imageUrl?: string | null; model?: string | null; url?: string | null }>;
   cartUrl?: string;
-  cartCode?: { code: string; until: string } | null;
+  cartCode?: { code: string; until: string; percent?: number } | null;
+  /** Fundas que no hay que recomendar (las que ya compró). */
+  excludeHandles?: string[];
 };
 
 const F_SANS = "Helvetica,Arial,sans-serif";
 const F_SERIF = "Georgia,'Times New Roman',serif";
 const C = { bg: "#f3eee6", card: "#fbf7f1", ink: "#1a1a1a", text: "#333333", muted: "#7a6f64", line: "#e5dccd", brass: "#b8975a", coffee: "#5a4232" };
+
+function campaignOf(flow: Flow): string {
+  return flow === "welcome" ? "welcome" : flow === "post" ? "postcompra" : "carrito";
+}
 
 function button(label: string, href: string): string {
   return `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:22px 0 10px;"><tr><td align="center" bgcolor="#000000" style="background:#000000;">
@@ -218,7 +229,7 @@ function stars(n: number): string {
 }
 
 async function renderBlocks(def: EmailDef, ctx: RenderCtx): Promise<string> {
-  const campaign = def.flow === "welcome" ? "welcome" : "carrito";
+  const campaign = campaignOf(def.flow);
   const out: string[] = [];
   for (const b of def.blocks) {
     switch (b.t) {
@@ -251,7 +262,7 @@ ${b.lines.map((l) => `<p style="margin:0 0 4px;font-family:${F_SANS};font-size:1
         out.push(`<img src="${esc(abs(b.src)!)}" alt="${esc(b.alt)}" width="540" style="display:block;width:100%;height:auto;border:0;margin:4px 0 18px;">`);
         break;
       case "products": {
-        const list = await bestSellers(b.n);
+        const list = await bestSellers(b.n, ctx.excludeHandles ?? []);
         if (list.length)
           out.push(
             `<p style="margin:20px 0 12px;font-family:${F_SERIF};font-size:20px;text-align:center;color:${C.ink};">${esc(b.title ?? "Las más vendidas")}</p>${productGrid(list, campaign, `e${def.step}_productos`)}`,
@@ -294,7 +305,7 @@ ${it.model ? `<p style="margin:0 0 4px;font-size:13px;color:${C.muted};">Modelo:
         if (ctx.cartCode)
           out.push(
             `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:8px 0 16px;"><tr><td align="center" style="border:1px dashed ${C.brass};background:#ffffff;padding:18px 12px;">
-<p style="margin:0 0 6px;font-family:${F_SANS};font-size:12px;letter-spacing:2px;color:${C.muted};text-transform:uppercase;">Tu ${CART_CODE_PERCENT} % de descuento</p>
+<p style="margin:0 0 6px;font-family:${F_SANS};font-size:12px;letter-spacing:2px;color:${C.muted};text-transform:uppercase;">Tu ${ctx.cartCode.percent ?? CART_CODE_PERCENT}&nbsp;% de descuento</p>
 <p style="margin:0 0 6px;font-family:'Courier New',monospace;font-size:24px;letter-spacing:3px;font-weight:bold;color:${C.ink};">${esc(ctx.cartCode.code)}</p>
 <p style="margin:0;font-family:${F_SANS};font-size:12px;color:${C.muted};">Se aplica solo con el botón. Válido hasta el ${esc(ctx.cartCode.until)} y para un pedido.</p></td></tr></table>`,
           );
@@ -317,9 +328,9 @@ ${it.model ? `<p style="margin:0 0 4px;font-size:13px;color:${C.muted};">Modelo:
 
 export async function renderEmail(def: EmailDef, ctx: RenderCtx): Promise<{ subject: string; html: string }> {
   const site = siteUrl();
-  const campaign = def.flow === "welcome" ? "welcome" : "carrito";
+  const campaign = campaignOf(def.flow);
   const hello = ctx.firstName ? `Hola, ${esc(ctx.firstName)}:` : "Hola:";
-  const subject = def.subject.replace("{nombre}", ctx.firstName ?? "").replace(/^,\s*/, "").trim();
+  const subject = (ctx.firstName ? def.subject.replace("{nombre}", ctx.firstName) : def.subject.replace(/,?\s*\{nombre\}/, "")).trim();
   const ctaUrl = def.cta.url === "{cart}" ? ctx.cartUrl || "/fundas-sublimacion" : def.cta.url;
   const header =
     def.header === "banner"
@@ -347,7 +358,7 @@ ${def.cta2 ? `<p style="margin:0 0 20px;text-align:center;"><a href="${esc(utm(d
 <tr><td style="padding:4px 30px 10px;font-family:${F_SANS};font-size:14px;line-height:1.5;color:#5a4f45;font-style:italic;">PD: ${esc(def.ps)}</td></tr>
 <tr><td style="padding:16px 30px 26px;text-align:center;font-family:${F_SANS};font-size:11px;line-height:1.7;color:#9a9086;">
 Kasea Store · Burjassot (Valencia) · <a href="https://www.instagram.com/kasea.store/" style="color:#7a6f64;">Instagram @kasea.store</a><br>
-${def.flow === "welcome" ? "Recibes este correo porque te apuntaste en kasea.es." : "Recibes este correo porque dejaste un pedido a medias en kasea.es."}
+${def.flow === "welcome" ? "Recibes este correo porque te apuntaste en kasea.es." : def.flow === "post" ? "Recibes este correo porque compraste en kasea.es." : "Recibes este correo porque dejaste un pedido a medias en kasea.es."}
 <a href="${esc(ctx.unsubscribeUrl)}" style="color:#7a6f64;">Darme de baja</a></td></tr>
 </table></td></tr></table></body></html>`;
   return { subject, html };
@@ -596,6 +607,137 @@ export const EMAILS: EmailDef[] = [
     cta2: { label: "Descubrir otros diseños", url: "/fundas-sublimacion" },
     trust: TRUST_STD,
     ps: "Si todavía no lo tienes claro, puedes volver a explorar nuestra colección. Queremos que elijas algo que realmente te encante.",
+  },
+  // ---------------- DESPUÉS DE COMPRAR ----------------
+  {
+    flow: "post",
+    step: 1,
+    name: "Gracias por elegir Kasea (día 1)",
+    subject: "¡Gracias por elegir Kasea, {nombre}!",
+    preheader: "Nos hace mucha ilusión formar parte de tu día a día.",
+    header: "slogan",
+    heading: "¡Muchas gracias por tu pedido!",
+    blocks: [
+      { t: "p", text: "Nos hace muchísima ilusión que hayas elegido Kasea." },
+      { t: "p", text: "Esperamos que tu nueva funda te encante tanto como a nosotros nos ha encantado prepararla." },
+      { t: "p", text: "Queremos que disfrutes de:" },
+      { t: "ul", items: ["Un diseño cuidado.", "Una funda pensada para acompañar tu iPhone.", "Protección de bordes y cámaras.", "Una experiencia de compra sencilla."] },
+      { t: "h", text: "Tu pedido" },
+      { t: "cart" },
+      { t: "p", text: "Recuerda consultar los mensajes de confirmación y seguimiento para conocer el estado de tu pedido." },
+    ],
+    cta: { label: "Visitar Kasea", url: "/" },
+    cta2: { label: "Ver más diseños", url: "/fundas-sublimacion" },
+    trust: "Atención al cliente por WhatsApp · Pago seguro",
+    ps: "Gracias por apoyar una marca que trabaja sus propios diseños. ¡Esperamos que disfrutes muchísimo tu funda!",
+  },
+  {
+    flow: "post",
+    step: 2,
+    name: "Cómo cuidar tu funda (día 3)",
+    subject: "Unos pequeños consejos para cuidar tu funda",
+    preheader: "Pequeños hábitos que marcan la diferencia.",
+    header: "slogan",
+    heading: "Cómo cuidar tu funda Kasea",
+    blocks: [
+      { t: "p", text: "Tu nueva funda Kasea ya tiene una misión: acompañarte cada día." },
+      { t: "p", text: "Para conservarla en buen estado, te recomendamos:" },
+      {
+        t: "ul",
+        items: [
+          "Limpiarla con un paño suave.",
+          "Evitar productos químicos agresivos.",
+          "No utilizar objetos abrasivos sobre su superficie.",
+          "Evitar exposiciones prolongadas a fuentes de calor.",
+          "Retirarla con cuidado cuando necesites limpiar el teléfono.",
+        ],
+      },
+      { t: "p", text: "También te recomendamos comprobar de vez en cuando que la funda esté correctamente colocada." },
+      { t: "p", text: "Son pequeños gestos que ayudan a mantener su aspecto y buen estado." },
+    ],
+    cta: { label: "Descubrir más diseños", url: "/fundas-sublimacion" },
+    cta2: { label: "Visitar Kasea", url: "/" },
+    trust: TRUST_STD,
+    ps: "Los pequeños detalles también forman parte de cuidar lo que nos gusta.",
+  },
+  {
+    flow: "post",
+    step: 3,
+    name: "Otro estilo para otro día (día 7)",
+    subject: "Una funda para cada versión de ti",
+    preheader: "Cambiar de funda también es cambiar de look.",
+    header: "slogan",
+    heading: "¿Y si tuvieras otro estilo para otro día?",
+    blocks: [
+      { t: "p", text: "Nos encanta pensar que una funda puede acompañar diferentes momentos." },
+      { t: "p", text: "Un día te apetece algo elegante. Otro, un estampado atrevido. Y otro, algo completamente diferente." },
+      { t: "p", text: "Por eso en Kasea trabajamos distintos diseños para que puedas elegir según tu personalidad y tus gustos." },
+      { t: "products", n: 4, title: "Diseños que pueden gustarte" },
+    ],
+    cta: { label: "Descubrir nuevos diseños", url: "/fundas-sublimacion" },
+    cta2: { label: "Ver toda la colección", url: "/fundas" },
+    trust: TRUST_STD,
+    ps: "Tu primera Kasea ya está elegida. ¿Cuál será la siguiente?",
+  },
+  {
+    flow: "post",
+    step: 4,
+    name: "Segunda funda con 10 % (día 21)",
+    subject: "Tu segunda Kasea tiene un 10 % de descuento",
+    preheader: "Un nuevo diseño para otro día.",
+    header: "slogan",
+    heading: "¿Una segunda funda? Puede que sí",
+    blocks: [
+      { t: "p", text: "Ya tienes tu Kasea. Ahora imagina tener otra para esos días en los que te apetece cambiar." },
+      { t: "p", text: "Quizá algo más elegante, un estampado diferente o una combinación de colores que te haya llamado la atención." },
+      { t: "p", text: "Y tenemos una ventaja para ti: <strong>un 10 % de descuento en tu segunda funda.</strong>" },
+      { t: "code" },
+      { t: "products", n: 4, title: "Elige tu próximo diseño" },
+    ],
+    cta: { label: "Elegir mi segunda funda", url: "{cart}" },
+    cta2: { label: "Descubrir diseños", url: "/fundas" },
+    trust: "Envío gratuito · Opiniones reales",
+    ps: "Una funda nunca tiene por qué ser suficiente cuando hay tantos diseños que te gustan.",
+  },
+  {
+    flow: "post",
+    step: 5,
+    name: "Tres fundas y protector (día 28)",
+    subject: "Tres diseños y un protector de cristal de regalo",
+    preheader: "Una oportunidad para elegir más de un estilo.",
+    header: "slogan",
+    heading: "Un pequeño detalle para tu próxima compra",
+    blocks: [
+      { t: "p", text: "Si eres de las personas a las que les cuesta elegir un solo diseño, tenemos una propuesta para ti." },
+      { t: "p", text: "¿Qué tal tres fundas para diferentes momentos?" },
+      { t: "box", title: "Promoción", lines: ["Compra 3 fundas y recibe <strong>1 protector de cristal gratis</strong>."] },
+      { t: "p", text: "Así puedes elegir diferentes diseños y completar tu compra con un accesorio adicional." },
+      { t: "products", n: 4, title: "Elige tus tres diseños" },
+    ],
+    cta: { label: "Elegir mis tres fundas", url: "/fundas-sublimacion" },
+    cta2: { label: "Ver la colección", url: "/fundas" },
+    trust: "Envío gratuito · Pago seguro",
+    ps: "Tres diseños, muchas formas de darle personalidad a tu iPhone.",
+  },
+  {
+    flow: "post",
+    step: 6,
+    name: "Gracias por formar parte (día 35)",
+    subject: "Nos encantará volver a verte",
+    preheader: "Comparte Kasea con alguien a quien le encantaría.",
+    header: "slogan",
+    heading: "Gracias por formar parte de Kasea",
+    blocks: [
+      { t: "p", text: "Hace unas semanas decidiste confiar en Kasea y queríamos darte las gracias de nuevo." },
+      { t: "p", text: "Nos encanta pensar que uno de nuestros diseños forma parte de tu día a día." },
+      { t: "p", text: "Kasea sigue creciendo y creando nuevos diseños para personas que quieren darle personalidad a su iPhone." },
+      { t: "p", text: "Y nos encantaría que más personas pudieran descubrirnos. Si conoces a alguien a quien le gustan las fundas originales, comparte nuestra tienda." },
+      { t: "p", text: "También puedes seguirnos en Instagram (<strong>@kasea.store</strong>) para descubrir novedades, diseños y nuevas ideas." },
+    ],
+    cta: { label: "Descubrir novedades", url: "/fundas-sublimacion" },
+    cta2: { label: "Seguirnos en Instagram", url: "https://www.instagram.com/kasea.store/" },
+    trust: TRUST_STD,
+    ps: "Gracias por estar al otro lado. Nos encantará volver a preparar un pedido para ti.",
   },
 ];
 
@@ -917,6 +1059,134 @@ async function processCarts(budget: { left: number }, onlyEmail?: string) {
 }
 
 // ---------------------------------------------------------------------------
+// DESPUÉS DE COMPRAR
+// ---------------------------------------------------------------------------
+type PostOrder = {
+  id: string;
+  email: string;
+  customer_name: string | null;
+  created_at: string;
+  status: string;
+  order_items: Array<{ title: string; quantity: number; unit_price_cents: number; product_handle: string | null; attributes: any }>;
+};
+
+function caseCount(o: PostOrder): number {
+  return (o.order_items ?? [])
+    .filter((it) => (Array.isArray(it.attributes) ? it.attributes : []).some((a: any) => a?.key === "Modelo"))
+    .reduce((n, it) => n + Number(it.quantity ?? 1), 0);
+}
+
+async function orderItemsForEmail(o: PostOrder): Promise<CartItem[]> {
+  const handles = [...new Set((o.order_items ?? []).map((i) => i.product_handle).filter(Boolean) as string[])];
+  const imgs = new Map<string, string | null>();
+  if (handles.length) {
+    const d = await db();
+    const { data } = await d.from("products").select("handle, product_images(url, position)").in("handle", handles);
+    for (const p of (data ?? []) as any[]) imgs.set(p.handle, abs([...(p.product_images ?? [])].sort((a: any, b: any) => a.position - b.position)[0]?.url ?? null));
+  }
+  return (o.order_items ?? []).map((it) => ({
+    title: it.title,
+    quantity: Number(it.quantity ?? 1),
+    unit_price_cents: Number(it.unit_price_cents ?? 0),
+    imageUrl: it.product_handle ? imgs.get(it.product_handle) ?? null : null,
+    model: (Array.isArray(it.attributes) ? it.attributes : []).find((a: any) => a?.key === "Modelo")?.value ?? null,
+    url: it.product_handle ? `/product/${it.product_handle}` : null,
+  }));
+}
+
+async function runPost(budget: { left: number }) {
+  const d = await db();
+  const { data: setting } = await d.from("email_flow_settings").select("enabled_since").eq("flow", "post").maybeSingle();
+  const since = setting?.enabled_since ? new Date(setting.enabled_since) : new Date();
+  const from = new Date(Math.max(since.getTime(), Date.now() - 40 * 86_400_000)).toISOString();
+  const { data: orders } = await d
+    .from("orders")
+    .select("id, email, customer_name, created_at, status, order_items(title, quantity, unit_price_cents, product_handle, attributes)")
+    .not("email", "is", null)
+    .gte("created_at", from)
+    .order("created_at", { ascending: true })
+    .limit(2000);
+  const list = ((orders ?? []) as PostOrder[]).filter((o) => String(o.email ?? "").includes("@"));
+  if (!list.length) return;
+  const emails = [...new Set(list.map((o) => o.email.trim().toLowerCase()))];
+  const { data: sends } = await d.from("email_flow_sends").select("flow, step, email, ref, created_at, status").in("email", emails).limit(20000);
+  const allSends = (sends ?? []) as any[];
+  const now = new Date();
+  const today = madridParts(now);
+  for (const o of list) {
+    if (budget.left <= 0) return;
+    const email = o.email.trim().toLowerCase();
+    const mine = allSends.filter((x) => x.email === email);
+    const done = mine.filter((x) => x.flow === "post" && x.ref === o.id);
+    const maxStep = done.reduce((m, x) => Math.max(m, x.step), 0);
+    const next = maxStep + 1;
+    if (next > POST_DAYS.length) continue;
+    const rest = POST_DAYS.map((_, i) => i + 1).filter((n) => n >= next);
+    // Pedido cancelado/reembolsado, o ya hizo otro pedido después (ese empieza su propia secuencia).
+    if (o.status === "cancelled" || o.status === "refunded") {
+      await markSkipped("post", rest, email, o.id);
+      continue;
+    }
+    const newer = list.some((x) => x.email.trim().toLowerCase() === email && x.created_at > o.created_at && x.status !== "cancelled" && x.status !== "refunded");
+    if (newer) {
+      await markSkipped("post", rest, email, o.id);
+      continue;
+    }
+    if (await isUnsubscribed(email)) {
+      await markSkipped("post", rest, email, o.id);
+      continue;
+    }
+    const dueDate = addDays(madridParts(new Date(o.created_at)).date, POST_DAYS[next - 1]);
+    if (today.date < dueDate || (today.date === dueDate && today.hour < WELCOME_HOUR)) continue;
+    if (today.hour < 9 || today.hour >= 22) continue;
+    // Ese día ya recibió otro correo automático: espera a mañana.
+    if (mine.some((x) => x.status === "sent" && madridParts(new Date(x.created_at)).date === today.date)) continue;
+    // Si ya tiene 2 o más fundas, no tiene sentido la 2.ª funda; si compró 3, tampoco la de 3.
+    const cases = caseCount(o);
+    if ((next === 4 && cases >= 2) || (next === 5 && cases >= 3)) {
+      await markSkipped("post", [next], email, o.id);
+      continue;
+    }
+    const items = await orderItemsForEmail(o);
+    let cartCode: RenderCtx["cartCode"] = null;
+    let cartUrl = "/fundas-sublimacion";
+    if (next === 4) {
+      const until = new Date(now.getTime() + POST_CODE_DAYS * 86_400_000);
+      let code: string | null = null;
+      for (let i = 0; i < 5 && !code; i++) {
+        const candidate = randomCode("SEGUNDA");
+        const { error } = await d.from("discount_codes").insert({
+          code: candidate,
+          percent: POST_CODE_PERCENT,
+          max_uses: 1,
+          expires_at: until.toISOString(),
+          active: true,
+          note: `Segunda funda ${POST_CODE_PERCENT} %: ${email}`,
+        });
+        if (!error) code = candidate;
+      }
+      if (!code) continue; // se reintenta en la siguiente vuelta
+      cartCode = { code, until: fmtUntil(until), percent: POST_CODE_PERCENT };
+      cartUrl = `/fundas-sublimacion?codigo=${encodeURIComponent(code)}`;
+    }
+    const ctx: RenderCtx = {
+      email,
+      firstName: o.customer_name ? String(o.customer_name).trim().split(/\s+/)[0] : null,
+      unsubscribeUrl: await cartUnsubUrl(email),
+      cartItems: items,
+      cartUrl,
+      cartCode,
+      excludeHandles: items.map((i) => (i.url ?? "").replace("/product/", "")).filter(Boolean),
+    };
+    const ok = await sendOnce("post", next, email, o.id, ctx);
+    if (ok) {
+      budget.left--;
+      allSends.push({ flow: "post", step: next, email, ref: o.id, created_at: new Date().toISOString(), status: "sent" });
+    }
+  }
+}
+
+// ---------------------------------------------------------------------------
 // Lo que ejecuta el reloj cada 10 minutos
 // ---------------------------------------------------------------------------
 export async function runEmailFlows(): Promise<{ ok: true; sent: number }> {
@@ -927,6 +1197,7 @@ export async function runEmailFlows(): Promise<{ ok: true; sent: number }> {
     await processCarts(budget);
   }
   if (await flowEnabled("welcome")) await runWelcome(budget);
+  if (await flowEnabled("post")) await runPost(budget);
   return { ok: true, sent: start - budget.left };
 }
 
@@ -943,7 +1214,12 @@ export async function sendTestEmail(flow: Flow, step: number, to: string): Promi
     unsubscribeUrl: `${siteUrl()}/novedades/baja`,
     cartItems: best.map((p) => ({ title: p.title, quantity: 1, unit_price_cents: p.priceCents, imageUrl: p.image, model: "iPhone 15 Pro Max", url: p.url })),
     cartUrl: best[0]?.url ?? "/fundas-sublimacion",
-    cartCode: step === 3 && flow === "cart" ? { code: "CARRITO-PRUEBA", until: fmtUntil(new Date(Date.now() + 48 * 3600_000)) } : null,
+    cartCode:
+      step === 3 && flow === "cart"
+        ? { code: "CARRITO-PRUEBA", until: fmtUntil(new Date(Date.now() + 48 * 3600_000)) }
+        : step === 4 && flow === "post"
+          ? { code: "SEGUNDA-PRUEBA", until: fmtUntil(new Date(Date.now() + POST_CODE_DAYS * 86_400_000)), percent: POST_CODE_PERCENT }
+          : null,
   };
   const { subject, html } = await renderEmail(def, ctx);
   return resendSend(to, `[PRUEBA] ${subject}`, html, ctx.unsubscribeUrl);
@@ -965,6 +1241,7 @@ export async function flowStats() {
   const attributed: Record<Flow, { orders: number; revenueCents: number; recipients: number }> = {
     welcome: { orders: 0, revenueCents: 0, recipients: 0 },
     cart: { orders: 0, revenueCents: 0, recipients: 0 },
+    post: { orders: 0, revenueCents: 0, recipients: 0 },
   };
   if (sentRows.length) {
     const { data: withDates } = await d.from("email_flow_sends").select("flow, email, created_at").eq("status", "sent").limit(50000);
@@ -975,7 +1252,7 @@ export async function flowStats() {
       arr.push({ flow: r.flow, at: new Date(r.created_at).getTime() });
       byEmail.set(k, arr);
     }
-    for (const f of ["welcome", "cart"] as Flow[]) {
+    for (const f of ["welcome", "cart", "post"] as Flow[]) {
       attributed[f].recipients = [...byEmail.values()].filter((a) => a.some((x) => x.flow === f)).length;
     }
     const { data: orders } = await d
