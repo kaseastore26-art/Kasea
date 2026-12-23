@@ -80,14 +80,15 @@ export function ProductInfoTabs({ description }: { description?: string | null }
       {video && (
         <Tab title={(c.product_video_title ?? "").trim() || "Cómo son nuestras fundas"} onOpen={() => setLoadVideo(true)}>
           {/* El vídeo solo se descarga cuando alguien abre la pestaña. */}
-          <div className="overflow-hidden rounded-lg bg-[#111]">
+          {/* El recuadro se ajusta al vídeo (vertical u horizontal): sin bandas negras a los lados. */}
+          <div className="mx-auto w-fit max-w-full overflow-hidden rounded-lg">
             {loadVideo && (
               <video
                 src={video}
                 controls
                 playsInline
                 preload="metadata"
-                className="mx-auto max-h-[75svh] w-full object-contain"
+                className="block h-auto max-h-[75svh] w-auto max-w-full"
               />
             )}
           </div>
