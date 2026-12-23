@@ -9,9 +9,10 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { StarPicker } from "@/components/reviews/Stars";
 import { getStoreInvite, submitStoreReview } from "@/lib/reviews.functions";
-import { getProductsPublic } from "@/lib/catalog.functions";
+import { getProductByHandlePublic, getProductsPublic } from "@/lib/catalog.functions";
 import { photoToDataUrl, pickPhoto } from "@/lib/review-photo";
 
+const CUSTOM_HANDLE = "funda-personalizada";
 const ACCESSORY_TAGS = ["accesorios", "colgantes", "protectores", "cargadores", "otros", "anillos", "airpods"];
 
 export const Route = createFileRoute("/opinion-tienda/$inviteId")({
@@ -40,6 +41,19 @@ function StoreReviewPage() {
     staleTime: 5 * 60_000,
   });
 
+  // La funda personalizada no está en el catálogo normal: la añadimos aparte, la primera.
+  const customFn = useServerFn(getProductByHandlePublic);
+  const { data: customProduct } = useQuery({
+    queryKey: ["product", CUSTOM_HANDLE],
+    queryFn: () => customFn({ data: { handle: CUSTOM_HANDLE } }),
+    enabled: !!invite?.ok,
+    staleTime: 5 * 60_000,
+  });
+  const allProducts = useMemo(
+    () => (customProduct ? [customProduct, ...products.filter((p) => p.node.handle !== CUSTOM_HANDLE)] : products),
+    [products, customProduct],
+  );
+
   const [q, setQ] = useState("");
   const [handle, setHandle] = useState("");
   const [rating, setRating] = useState(0);
@@ -52,13 +66,13 @@ function StoreReviewPage() {
   // Fundas primero; los accesorios detrás.
   const list = useMemo(() => {
     const term = q.trim().toLowerCase();
-    const items = products
+    const items = allProducts
       .map((p) => p.node)
-      .filter((p) => !term || p.title.toLowerCase().includes(term));
+      .filter((p) => !term || p.title.toLowerCase().includes(term) || (p.handle === CUSTOM_HANDLE && "personalizada".includes(term)));
     const isAcc = (p: (typeof items)[number]) => (p.tags ?? []).some((t) => ACCESSORY_TAGS.includes(t));
     return [...items.filter((p) => !isAcc(p)), ...items.filter(isAcc)];
-  }, [products, q]);
-  const chosen = products.find((p) => p.node.handle === handle)?.node;
+  }, [allProducts, q]);
+  const chosen = allProducts.find((p) => p.node.handle === handle)?.node;
 
   async function addPhoto() {
     const f = await pickPhoto();
@@ -71,7 +85,7 @@ function StoreReviewPage() {
   }
 
   async function send() {
-    if (!handle) return toast.error("Elige tu funda");
+    if (!handle) return toast.error("Toca la foto de tu funda en la lista del paso 1");
     if (!rating) return toast.error("Toca las estrellas para puntuar");
     if (!name.trim()) return toast.error("Escribe tu nombre");
     setBusy(true);
@@ -181,6 +195,12 @@ function StoreReviewPage() {
                   </button>
                 ))}
               </div>
+              <p className="mt-2 text-xs text-muted-foreground">Toca la foto de tu funda para elegirla.</p>
+              {q.trim() && products.length > 0 && list.length === 0 && (
+                <p className="mt-2 text-xs text-muted-foreground">
+                  No encontramos ese nombre. Prueba con otra palabra o borra la búsqueda para ver todas.
+                </p>
+              )}
               {products.length === 0 && (
                 <Loader2 className="mx-auto mt-4 h-5 w-5 animate-spin text-muted-foreground" />
               )}
