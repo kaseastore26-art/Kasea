@@ -82,6 +82,9 @@ export const MODEL_SPECS: Record<string, ModelSpec> = {
   // Pro: funda ~7,7 × 15,4 cm; hueco 6,5 cm de ancho, de 0,45 a 4,45 cm desde arriba.
   "iPhone 18 Pro Max": { ratio: "77.6 / 163.4", radius: 13, cam: "wide", camW: 91.5, camRatio: "1.8 / 1", camTop: 2.4 },
   "iPhone 18 Pro": { ratio: "71.9 / 150", radius: 13, cam: "wide", camW: 84.5, camRatio: "1.56 / 1", camTop: 2.9 },
+  // 18 Duo (plegable): pieza trasera de la funda, medidas APROXIMADAS sacadas de fotos
+  // (8,5 × 12 cm; píldora ~2,6 × 4,9 cm, a ~0,55 cm de arriba y ~0,55 cm de la izquierda). El marco delantero no se imprime aquí.
+  "iPhone 18 Duo": { ratio: "84.1 / 117.8", radius: 12, cam: "vertical", camW: 30.6, camRatio: "0.53 / 1", camTop: 4.6, camLeft: 6.5 },
   "iPhone 17 Pro Max": { ratio: "77.6 / 163.4", radius: 13, cam: "wide", camW: 91.5, camRatio: "1.8 / 1", camTop: 2.4 },
   "iPhone 17 Pro": { ratio: "71.9 / 150", radius: 13, cam: "wide", camW: 84.5, camRatio: "1.56 / 1", camTop: 2.9 },
   // 17 Air: medido en funda real (7,8 × 15,5 cm; hueco 6,55 × 2,4 cm centrado, de 0,45 a 2,85 cm desde arriba).
@@ -151,6 +154,10 @@ export const MODEL_SPECS: Record<string, ModelSpec> = {
   "iPhone 12 mini": { ratio: "64.2 / 131.5", radius: 11, cam: "square", camW: 48.5, camRatio: "1.02 / 1", camTop: 2, camLeft: 2.9 },
   // 11 Pro Max: medido en funda real (8 × 16,2 cm; hueco 3,5 × 3,55 cm, a 0,2 cm de arriba y 0,25 cm de la izquierda).
   "iPhone 11 Pro Max": { ratio: "77.8 / 158", radius: 12, cam: "square", camW: 43.8, camRatio: "0.99 / 1", camTop: 1.2, camLeft: 3.1 },
+  // 11 Pro: medidas APROXIMADAS sacadas de fotos (funda 7,5 × 14,6 cm; hueco ~2,7 × 2,9 cm, a ~0,7 cm de arriba y ~0,95 cm de la izquierda).
+  "iPhone 11 Pro": { ratio: "71.4 / 144", radius: 12, cam: "square", camW: 36, camRatio: "0.93 / 1", camTop: 4.8, camLeft: 12.7 },
+  // 11: medidas APROXIMADAS sacadas de fotos (funda 7,8 × 15,3 cm; hueco ~2,45 × 2,85 cm, a ~0,8 cm de arriba y ~1 cm de la izquierda).
+  "iPhone 11": { ratio: "75.7 / 150.9", radius: 12, cam: "square", camW: 31.4, camRatio: "0.86 / 1", camTop: 5.2, camLeft: 12.8 },
 };
 
 export const MODELS = Object.keys(MODEL_SPECS);
