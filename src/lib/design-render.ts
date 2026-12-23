@@ -1,4 +1,5 @@
 import {
+  DUO_FRAME,
   PRINT_SHEET,
   PX_PER_MM,
   TEMPLATES,
@@ -560,4 +561,65 @@ function drawCenterMarks(
   }
   ctx.stroke();
   ctx.restore();
+}
+
+/**
+ * iPhone Duo: archivo de impresión del marco delantero (hoja 15 × 24 cm, 300 ppp).
+ * Solo se pinta la franja del marco (con un poco de margen por fuera y por dentro);
+ * el centro y el resto de la hoja quedan en blanco para no gastar tinta.
+ */
+export async function renderDuoFramePrint(color: string): Promise<Blob> {
+  const f = DUO_FRAME;
+  const k = PX_PER_MM;
+  const W = PRINT_SHEET.widthPx;
+  const H = PRINT_SHEET.heightPx;
+  const canvas = document.createElement("canvas");
+  canvas.width = W;
+  canvas.height = H;
+  const ctx = canvas.getContext("2d");
+  if (!ctx) throw new Error("Canvas no disponible");
+  ctx.fillStyle = "#ffffff";
+  ctx.fillRect(0, 0, W, H);
+
+  const cx = W / 2;
+  const cy = H / 2;
+  // Por fuera: el marco + margen
+  const ow = (f.outerW + f.bleedOut * 2) * k;
+  const oh = (f.outerH + f.bleedOut * 2) * k;
+  const or = (f.radius + f.bleedOut) * k;
+  // Por dentro: el hueco de la pantalla menos un poco de margen
+  const iw = Math.max(1, (f.outerW - (f.band + f.bleedIn) * 2) * k);
+  const ih = Math.max(1, (f.outerH - (f.band + f.bleedIn) * 2) * k);
+  const ir = Math.max(0, (f.radius - f.band - f.bleedIn) * k);
+
+  ctx.beginPath();
+  addRoundRect(ctx, cx - ow / 2, cy - oh / 2, ow, oh, or);
+  addRoundRect(ctx, cx - iw / 2, cy - ih / 2, iw, ih, ir);
+  ctx.fillStyle = color || "#ffffff";
+  ctx.fill("evenodd");
+
+  // Si el color es blanco o muy claro, una línea gris fina para ver dónde está
+  const m = /^#([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i.exec(color || "#ffffff");
+  if (!m || [m[1], m[2], m[3]].every((h) => parseInt(h, 16) >= 0xe6)) {
+    ctx.strokeStyle = "#cccccc";
+    ctx.lineWidth = 2;
+    ctx.stroke();
+  }
+  drawCenterMarks(ctx, W, H, cx - ow / 2, cy - oh / 2, cx + ow / 2, cy + oh / 2);
+
+  const blob = await new Promise<Blob>((resolve, reject) =>
+    canvas.toBlob((b) => (b ? resolve(b) : reject(new Error("No se pudo generar el PNG"))), "image/png"),
+  );
+  const bytes = setPngDpi(new Uint8Array(await blob.arrayBuffer()), 300);
+  return new Blob([bytes], { type: "image/png" });
+}
+
+function addRoundRect(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, r: number) {
+  const rr = Math.min(r, w / 2, h / 2);
+  ctx.moveTo(x + rr, y);
+  ctx.arcTo(x + w, y, x + w, y + h, rr);
+  ctx.arcTo(x + w, y + h, x, y + h, rr);
+  ctx.arcTo(x, y + h, x, y, rr);
+  ctx.arcTo(x, y, x + w, y, rr);
+  ctx.closePath();
 }

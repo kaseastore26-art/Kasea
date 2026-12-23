@@ -454,8 +454,43 @@ export interface DesignParamsV3 {
   dpi: number; // la peor resolución de todas las fotos
   lowQualityAccepted: boolean;
   layoutConfirmedAt: string;
+  /** Solo iPhone Duo: color liso del marco delantero (el que va alrededor de la pantalla de fuera). */
+  frame?: { label: string; color: string };
 }
 
 export function isDesignV3(p: unknown): p is DesignParamsV3 {
   return !!p && typeof p === "object" && (p as { v?: unknown }).v === 3;
 }
+
+// ---------------------------------------------------------------------------
+// iPhone Duo (plegable): la funda lleva un marco delantero aparte, de color liso
+// ---------------------------------------------------------------------------
+export function hasFrontFrame(model: string): boolean {
+  return /duo/i.test(model);
+}
+
+/**
+ * Marco delantero del Duo, en mm. Medidas APROXIMADAS sacadas de fotos: cambiar aquí
+ * cuando tengamos las de la regla.
+ *  - outerW/outerH: tamaño de fuera del marco
+ *  - band: grosor de la franja (lo que hay que pintar)
+ *  - radius: radio de las esquinas de fuera
+ *  - bleedOut: color de más por fuera (para los laterales de la funda, que se estiran)
+ *  - bleedIn: color de más hacia dentro (por si la funda no queda perfecta en el molde)
+ */
+export const DUO_FRAME = { outerW: 85, outerH: 120, band: 5, radius: 10, bleedOut: 10, bleedIn: 3 };
+
+export const FRAME_COLORS = [
+  { label: "Blanco", color: "#ffffff" },
+  { label: "Negro", color: "#111111" },
+  { label: "Crema", color: "#f4efe7" },
+  { label: "Beige", color: "#d8c3a5" },
+  { label: "Rosa claro", color: "#f3c9d3" },
+  { label: "Rosa fucsia", color: "#e0457b" },
+  { label: "Rojo", color: "#c8102e" },
+  { label: "Lila", color: "#c9b6e4" },
+  { label: "Azul cielo", color: "#a9cbee" },
+  { label: "Azul marino", color: "#1f2a44" },
+  { label: "Verde salvia", color: "#a9bfa0" },
+  { label: "Dorado", color: "#c9a24a" },
+];

@@ -12,7 +12,7 @@ import { AlertTriangle, Download, ExternalLink, Loader2, Printer, Star } from "l
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { listOrdersAdmin } from "@/lib/admin-catalog.functions";
-import { renderPrintFile, renderPrintFileLayers } from "@/lib/design-render";
+import { renderDuoFramePrint, renderPrintFile, renderPrintFileLayers } from "@/lib/design-render";
 import { LOW_DPI, TEMPLATES, isDesignV2, isDesignV3, templateForModel, type TemplateId } from "@/lib/case-design";
 
 export const Route = createFileRoute("/_authenticated/admin/imprimir")({
@@ -106,6 +106,31 @@ function AdminImprimir() {
     }
   }
 
+  async function downloadFrame(job: Job) {
+    const p = job.design.params;
+    if (!isDesignV3(p) || !p.frame) return;
+    const id = `${job.key}-marco`;
+    setBusy(id);
+    try {
+      const blob = await renderDuoFramePrint(p.frame.color);
+      const date = (job.order.created_at ?? "").slice(0, 10);
+      const name = `kasea_${slug(job.design.model ?? "duo")}_MARCO-${slug(p.frame.label)}_${slug(job.order.customer_name ?? "")}_${date}.png`;
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = name;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 5000);
+      toast.success("Marco listo para Photoshop");
+    } catch (e) {
+      toast.error("No se pudo generar el marco", { description: e instanceof Error ? e.message : undefined });
+    } finally {
+      setBusy(null);
+    }
+  }
+
   return (
     <div>
       <div className="mb-6 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
@@ -171,6 +196,17 @@ function AdminImprimir() {
                     </p>
                   )}
 
+                  {v3 && p.frame && (
+                    <p className="mt-1 flex items-center gap-1.5 text-xs font-medium">
+                      Marco delantero:
+                      <span
+                        className="inline-block h-3 w-3 rounded-full border border-border"
+                        style={{ backgroundColor: p.frame.color }}
+                      />
+                      {p.frame.label}
+                    </p>
+                  )}
+
                   {v2 && (p as { dpi: number }).dpi < LOW_DPI && (
                     <p className="mt-2 flex items-start gap-1.5 text-xs text-amber-800">
                       <AlertTriangle className="mt-0.5 h-3.5 w-3.5 flex-shrink-0" />
@@ -208,6 +244,22 @@ function AdminImprimir() {
                         )}
                         {TEMPLATES[other].label}
                       </Button>
+                      {v3 && p.frame && (
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          className="gap-1.5"
+                          disabled={busy !== null}
+                          onClick={() => downloadFrame(job)}
+                        >
+                          {busy === `${job.key}-marco` ? (
+                            <Loader2 className="h-4 w-4 animate-spin" />
+                          ) : (
+                            <Download className="h-4 w-4" />
+                          )}
+                          Descargar marco
+                        </Button>
+                      )}
                     </div>
                   ) : (
                     <div className="mt-3">

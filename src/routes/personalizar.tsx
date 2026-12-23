@@ -52,6 +52,7 @@ import {
   MAX_PHOTOS,
   MAX_ZOOM,
   MIN_FREE_WIDTH,
+  FRAME_COLORS,
   MODELS,
   cameraShape,
   caseSizeMm,
@@ -61,6 +62,7 @@ import {
   effectiveDpi,
   fitTransform,
   fitWidthInBox,
+  hasFrontFrame,
   minPhotoWidth,
   specFor,
   templateForModel,
@@ -365,6 +367,9 @@ function PersonalizarPage() {
   const [acceptLow, setAcceptLow] = useState(false);
   const [confirmLayout, setConfirmLayout] = useState(false);
   const [coarse, setCoarse] = useState(false);
+  // Solo iPhone Duo: color del marco delantero (lo elige el cliente)
+  const [frameColor, setFrameColor] = useState<(typeof FRAME_COLORS)[number] | null>(null);
+  const needsFrame = hasFrontFrame(model);
 
   const stageRef = useRef<HTMLDivElement>(null);
   const addRef = useRef<HTMLInputElement>(null);
@@ -411,7 +416,7 @@ function PersonalizarPage() {
   // Cualquier cambio en el diseño obliga a volver a confirmar
   useEffect(() => {
     setConfirmLayout(false);
-  }, [layers, background, mode]);
+  }, [layers, background, mode, frameColor]);
 
   /** Colocación inicial cuando hay varias fotos: repartidas por la funda, evitando la cámara. */
   function defaultLayout(ls: Layer[]): Layer[] {
@@ -853,6 +858,10 @@ function PersonalizarPage() {
       toast.error("Marca la casilla sobre la calidad de la foto para continuar.");
       return;
     }
+    if (needsFrame && !frameColor) {
+      toast.error("Elige el color del marco para continuar.");
+      return;
+    }
     if (!confirmLayout) {
       toast.error("Revisa tu diseño y marca la casilla de confirmación para continuar.");
       return;
@@ -904,6 +913,7 @@ function PersonalizarPage() {
         dpi: Math.round(worstDpi),
         lowQualityAccepted: lowQuality,
         layoutConfirmedAt: new Date().toISOString(),
+        ...(needsFrame && frameColor ? { frame: { label: frameColor.label, color: frameColor.color } } : {}),
       };
 
       const { id: designId } = await saveDesign({
@@ -933,6 +943,7 @@ function PersonalizarPage() {
           { key: "Modelo", value: model },
           ...(isMagSafe ? [{ key: CASE_TYPE_KEY, value: MAGSAFE_VALUE }] : []),
           ...(saved.length > 1 ? [{ key: "Fotos", value: String(saved.length) }] : []),
+          ...(needsFrame && frameColor ? [{ key: "Marco", value: frameColor.label }] : []),
           { key: "Diseño", value: previewUrl },
         ],
       });
@@ -1069,6 +1080,21 @@ function PersonalizarPage() {
             </div>
 
             <p className="mt-4 text-center text-xs uppercase tracking-wider text-muted-foreground">{model}</p>
+            {needsFrame && (
+              <div className="mt-4 flex items-center justify-center gap-3">
+                <div
+                  className="relative w-16 rounded-[10px] border border-black/15 shadow-sm"
+                  style={{ aspectRatio: "85 / 120", backgroundColor: frameColor?.color ?? "#ffffff" }}
+                  aria-label="Marco delantero"
+                >
+                  <div className="absolute inset-[6%] rounded-[6px] bg-neutral-900" />
+                </div>
+                <p className="max-w-[11rem] text-[11px] leading-snug text-muted-foreground">
+                  Marco de delante (va alrededor de la pantalla de fuera):{" "}
+                  <strong className="text-foreground">{frameColor ? frameColor.label.toLowerCase() : "elige un color"}</strong>
+                </p>
+              </div>
+            )}
             <p className="mt-1 text-center text-[11px] text-muted-foreground">
               {multi
                 ? "Collage: el fondo también se imprime en los laterales (zona más clara)."
@@ -1168,6 +1194,44 @@ function PersonalizarPage() {
               </p>
             )}
           </div>
+
+          {needsFrame && (
+            <div>
+              <label className="mb-1 block text-sm font-medium">Color del marco</label>
+              <p className="mb-3 text-xs text-muted-foreground">
+                Tu funda del iPhone Duo lleva también un marco delante, alrededor de la pantalla de fuera. Tu foto va
+                detrás; el marco va de un solo color. ¿De qué color lo quieres?
+              </p>
+              <div className="flex flex-wrap items-center gap-2">
+                {FRAME_COLORS.map((c) => {
+                  const active = frameColor?.color === c.color;
+                  return (
+                    <button
+                      key={c.color}
+                      type="button"
+                      onClick={() => setFrameColor(c)}
+                      aria-label={`Marco ${c.label}`}
+                      aria-pressed={active}
+                      title={c.label}
+                      className={`h-9 w-9 rounded-full border border-border transition-transform ${
+                        active ? "scale-110 ring-2 ring-espresso ring-offset-2" : ""
+                      }`}
+                      style={{ backgroundColor: c.color }}
+                    />
+                  );
+                })}
+              </div>
+              <p className="mt-2 text-xs">
+                {frameColor ? (
+                  <>
+                    Marco: <strong>{frameColor.label}</strong>
+                  </>
+                ) : (
+                  <span className="text-muted-foreground">Elige un color para el marco.</span>
+                )}
+              </p>
+            </div>
+          )}
 
           <div>
             <div className="mb-2 flex items-center justify-between gap-3">
