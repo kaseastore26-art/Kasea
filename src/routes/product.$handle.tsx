@@ -715,7 +715,8 @@ function ProductGallery({
           <img
             src={images[current].url}
             alt={images[current].alt}
-            className="w-full h-full object-contain p-4 md:p-6"
+            // Foto 1 (funda sobre blanco): entera con margen. El resto: llenan el recuadro.
+            className={current === 0 ? "w-full h-full object-contain p-4 md:p-6" : "w-full h-full object-cover"}
             draggable={false}
           />
         )}
