@@ -37,7 +37,13 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { originalToJpeg, renderCasePreviewLayers, renderPrintFile, renderPrintFileLayers } from "@/lib/design-render";
+import {
+  originalToJpeg,
+  renderCasePreviewLayers,
+  renderDuoFramePrint,
+  renderPrintFile,
+  renderPrintFileLayers,
+} from "@/lib/design-render";
 import { checkIsAdmin } from "@/lib/admin.functions";
 import { uploadCustomDesign, saveCustomDesign } from "@/lib/custom-design.functions";
 import { useCartStore } from "@/lib/cart";
@@ -812,6 +818,32 @@ function PersonalizarPage() {
     }
   }
 
+  // Solo administradores, iPhone Duo: descargar el marco del color elegido
+  async function downloadFrameNow() {
+    if (!frameColor) {
+      toast.error("Elige primero el color del marco.");
+      return;
+    }
+    setPrinting("marco");
+    try {
+      const blob = await renderDuoFramePrint(frameColor.color);
+      const name = `kasea_${model.replace(/[^a-zA-Z0-9]+/g, "-")}_propia_MARCO-${frameColor.label.replace(/[^a-zA-Z0-9]+/g, "-")}.png`;
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = name;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 5000);
+      toast.success("Marco listo para Photoshop");
+    } catch (e) {
+      toast.error("No se pudo generar el marco", { description: e instanceof Error ? e.message : undefined });
+    } finally {
+      setPrinting(null);
+    }
+  }
+
   // ---- Añadir a la bolsa ----
   const addItem = useCartStore((s) => s.addItem);
   const upload = useServerFn(uploadCustomDesign);
@@ -1527,7 +1559,21 @@ function PersonalizarPage() {
                       </button>
                     ));
                   })()}
+                  {needsFrame && (
+                    <button
+                      type="button"
+                      onClick={downloadFrameNow}
+                      disabled={printing !== null}
+                      className="inline-flex h-10 items-center gap-2 rounded-md border border-border bg-white px-4 text-sm hover:bg-secondary disabled:opacity-40"
+                    >
+                      {printing === "marco" ? <Loader2 className="h-4 w-4 animate-spin" /> : <Printer className="h-4 w-4" />}
+                      Descargar marco{frameColor ? ` (${frameColor.label.toLowerCase()})` : ""}
+                    </button>
+                  )}
                 </div>
+                {needsFrame && !frameColor && (
+                  <p className="mt-2 text-xs text-amber-900/80">Para el marco, elige antes un color en "Color del marco".</p>
+                )}
               </div>
             )}
 
