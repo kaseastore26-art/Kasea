@@ -24,8 +24,25 @@ export const Route = createFileRoute("/_authenticated/admin/aros")({
  *  - centers: distancia del borde de arriba del molde al centro de cada hueco
  *  - bleed: color de más alrededor del aro (por si no queda perfecto en el molde)
  */
-const MOLD = { moldW: 73, moldH: 140, ringD: 55, centers: [36, 104] as const, bleed: 5 };
+const MOLD = { moldW: 73, moldH: 140, ringD: 55, centers: [40, 104] as const, bleed: 5 };
 const PRINT_D = MOLD.ringD + MOLD.bleed * 2; // diámetro que se pinta (mm)
+
+/** Ajuste fino de cada hueco (mm): mueve el círculo impreso. Se guarda en este navegador. */
+type Nudge = { x: number; y: number };
+const NUDGE_KEY = "kasea_aros_ajuste";
+const ZERO: Nudge[] = [
+  { x: 0, y: 0 },
+  { x: 0, y: 0 },
+];
+function readNudges(): Nudge[] {
+  try {
+    const v = JSON.parse(localStorage.getItem(NUDGE_KEY) || "null");
+    if (Array.isArray(v) && v.length === 2) return v.map((n) => ({ x: Number(n?.x) || 0, y: Number(n?.y) || 0 }));
+  } catch {
+    /* sin guardar */
+  }
+  return ZERO;
+}
 
 type Slot = {
   url: string;
@@ -52,7 +69,7 @@ function drawnSize(s: Slot) {
   return { w: s.w * k, h: s.h * k };
 }
 
-async function renderRingsPrint(slots: Array<Slot | null>): Promise<Blob> {
+async function renderRingsPrint(slots: Array<Slot | null>, nudges: Nudge[]): Promise<Blob> {
   const k = PX_PER_MM;
   const W = PRINT_SHEET.widthPx;
   const H = PRINT_SHEET.heightPx;
@@ -67,13 +84,14 @@ async function renderRingsPrint(slots: Array<Slot | null>): Promise<Blob> {
   // Molde centrado en la hoja
   const ox = (W - MOLD.moldW * k) / 2;
   const oy = (H - MOLD.moldH * k) / 2;
-  const cx = ox + (MOLD.moldW / 2) * k;
+  const cx0 = ox + (MOLD.moldW / 2) * k;
 
   for (let i = 0; i < 2; i++) {
     const s = slots[i];
     if (!s) continue;
     const img = await loadImage(s.url);
-    const cy = oy + MOLD.centers[i] * k;
+    const cx = cx0 + (nudges[i]?.x ?? 0) * k;
+    const cy = oy + (MOLD.centers[i] + (nudges[i]?.y ?? 0)) * k;
     const d = drawnSize(s);
     ctx.save();
     ctx.beginPath();
@@ -218,6 +236,19 @@ function RingSlot({
 function AdminAros() {
   const [slots, setSlots] = useState<Array<Slot | null>>([null, null]);
   const [busy, setBusy] = useState(false);
+  const [nudges, setNudges] = useState<Nudge[]>(ZERO);
+  useEffect(() => setNudges(readNudges()), []);
+  function nudge(i: number, dx: number, dy: number, reset = false) {
+    setNudges((prev) => {
+      const next = prev.map((n, j) => (j !== i ? n : reset ? { x: 0, y: 0 } : { x: n.x + dx, y: n.y + dy }));
+      try {
+        localStorage.setItem(NUDGE_KEY, JSON.stringify(next));
+      } catch {
+        /* sin guardar */
+      }
+      return next;
+    });
+  }
 
   // Liberar las fotos al salir
   const urls = useRef(new Set<string>());
@@ -232,7 +263,7 @@ function AdminAros() {
   async function download() {
     setBusy(true);
     try {
-      const blob = await renderRingsPrint(slots);
+      const blob = await renderRingsPrint(slots, nudges);
       const date = new Date().toISOString().slice(0, 10);
       const n = slots.filter(Boolean).length;
       const url = URL.createObjectURL(blob);
@@ -315,6 +346,41 @@ function AdminAros() {
                 ) : (
                   <p className="text-xs text-muted-foreground">Toca el círculo para subir una foto. Si lo dejas vacío, sale en blanco.</p>
                 )}
+                <div className="mt-4 border-t border-border pt-3">
+                  <p className="text-xs font-medium">Ajuste fino de la impresión</p>
+                  <p className="mb-2 text-[11px] text-muted-foreground">
+                    Si en la prueba el color se va hacia un lado, mueve el círculo 1 mm cada vez. Se guarda para la próxima.
+                  </p>
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    {(
+                      [
+                        ["↑", 0, -1, "Subir 1 mm"],
+                        ["↓", 0, 1, "Bajar 1 mm"],
+                        ["←", -1, 0, "1 mm a la izquierda"],
+                        ["→", 1, 0, "1 mm a la derecha"],
+                      ] as const
+                    ).map(([t, dx, dy, label]) => (
+                      <Button key={t} size="sm" variant="outline" className="w-9 px-0" aria-label={label} title={label} onClick={() => nudge(i, dx, dy)}>
+                        {t}
+                      </Button>
+                    ))}
+                    <span className="ml-1 text-xs text-muted-foreground">
+                      {nudges[i].y === 0 && nudges[i].x === 0
+                        ? "Sin ajuste"
+                        : [
+                            nudges[i].y ? `${Math.abs(nudges[i].y)} mm ${nudges[i].y < 0 ? "arriba" : "abajo"}` : "",
+                            nudges[i].x ? `${Math.abs(nudges[i].x)} mm ${nudges[i].x < 0 ? "izquierda" : "derecha"}` : "",
+                          ]
+                            .filter(Boolean)
+                            .join(" · ")}
+                    </span>
+                    {(nudges[i].x !== 0 || nudges[i].y !== 0) && (
+                      <Button size="sm" variant="ghost" onClick={() => nudge(i, 0, 0, true)}>
+                        Quitar ajuste
+                      </Button>
+                    )}
+                  </div>
+                </div>
               </div>
             );
           })}

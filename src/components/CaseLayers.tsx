@@ -116,9 +116,6 @@ export function CaseLayers({ magsafe }: { designUrl?: string; magsafe?: boolean 
 
   return (
     <section className="mt-20 md:mt-28">
-      <p className="eyebrow mb-3 text-[#9b1c3a]">
-        {magsafe ? "Funda MagSafe · con imán" : "Funda normal · sin imán"}
-      </p>
       <h2 className="font-display text-3xl leading-tight md:text-5xl">
         {video ? (
           <>
