@@ -24,7 +24,7 @@ export const Route = createFileRoute("/_authenticated/admin/aros")({
  *  - centers: distancia del borde de arriba del molde al centro de cada hueco
  *  - bleed: color de más alrededor del aro (por si no queda perfecto en el molde)
  */
-const MOLD = { moldW: 73, moldH: 140, ringD: 55, centers: [34, 103] as const, bleed: 4 };
+const MOLD = { moldW: 73, moldH: 140, ringD: 55, centers: [36, 104] as const, bleed: 5 };
 const PRINT_D = MOLD.ringD + MOLD.bleed * 2; // diámetro que se pinta (mm)
 
 type Slot = {
