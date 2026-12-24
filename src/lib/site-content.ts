@@ -135,14 +135,10 @@ export const SITE_CONTENT_FIELDS: SiteContentField[] = [
     help: "Las líneas cortas sin punto final salen como subtítulo. Empieza con • para una lista. Vacío = no sale.",
   },
   {
-    key: "product_video_title",
-    label: "Fundas · título de la pestaña del vídeo",
-  },
-  {
     key: "product_video_url",
     label: "Fundas · vídeo (el mismo para todas las fundas)",
     kind: "video",
-    help: "MP4, menos de 50 MB y mejor de menos de 1 minuto. Vacío = la pestaña del vídeo no sale.",
+    help: "Sale en la ficha de las fundas, en lugar de la foto de las dos capas. Mejor vertical, MP4, menos de 50 MB y de menos de 1 minuto. Vacío = sale la foto.",
   },
 ];
 

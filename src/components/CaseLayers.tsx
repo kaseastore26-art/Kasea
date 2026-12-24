@@ -3,7 +3,63 @@
 // con números y explicación. Si el cliente elige MagSafe se ve la foto con el
 // aro del imán; si no, la de la funda normal.
 // Fotos en /public/img/capas-normal.jpg y /public/img/capas-magsafe.jpg
+// Si hay vídeo subido en Admin → Textos ("Fundas · vídeo"), sale el vídeo en
+// lugar de la foto: empieza solo, sin sonido y en bucle al llegar a esta parte.
 // ============================================================================
+import { useEffect, useRef, useState } from "react";
+import { Volume2, VolumeX } from "lucide-react";
+import { useSiteContent } from "@/hooks/useSiteContent";
+
+function QualityVideo({ src }: { src: string }) {
+  const ref = useRef<HTMLVideoElement>(null);
+  const [muted, setMuted] = useState(true);
+
+  // Solo se reproduce cuando se ve en pantalla (y se pausa al salir).
+  useEffect(() => {
+    const v = ref.current;
+    if (!v || typeof IntersectionObserver === "undefined") return;
+    const io = new IntersectionObserver(
+      ([e]) => {
+        if (e.isIntersecting) v.play().catch(() => {});
+        else v.pause();
+      },
+      { threshold: 0.35 },
+    );
+    io.observe(v);
+    return () => io.disconnect();
+  }, [src]);
+
+  return (
+    <div className="relative mx-auto aspect-[9/16] w-full max-w-[340px] overflow-hidden rounded-[2rem] bg-[#111] shadow-sm">
+      <video
+        ref={ref}
+        src={src}
+        muted={muted}
+        loop
+        playsInline
+        preload="metadata"
+        aria-label="Vídeo de la calidad de las fundas Kasea"
+        className="absolute inset-0 h-full w-full object-cover"
+      />
+      <button
+        type="button"
+        onClick={() => {
+          const v = ref.current;
+          const next = !muted;
+          setMuted(next);
+          if (v) {
+            v.muted = next;
+            if (!next) v.play().catch(() => {});
+          }
+        }}
+        aria-label={muted ? "Activar sonido" : "Quitar sonido"}
+        className="absolute bottom-4 right-4 flex h-11 w-11 items-center justify-center rounded-full bg-black/55 text-white backdrop-blur-sm transition hover:bg-black/70"
+      >
+        {muted ? <VolumeX className="h-5 w-5" /> : <Volume2 className="h-5 w-5" />}
+      </button>
+    </div>
+  );
+}
 
 // Posición de los números sobre cada foto (en % de la caja 4:5).
 const PHOTOS = {
@@ -27,6 +83,7 @@ const PHOTOS = {
 
 export function CaseLayers({ magsafe }: { designUrl?: string; magsafe?: boolean }) {
   const photo = magsafe ? PHOTOS.magsafe : PHOTOS.normal;
+  const video = (useSiteContent().product_video_url ?? "").trim();
 
   const items = [
     {
@@ -63,10 +120,21 @@ export function CaseLayers({ magsafe }: { designUrl?: string; magsafe?: boolean 
         {magsafe ? "Funda MagSafe · con imán" : "Funda normal · sin imán"}
       </p>
       <h2 className="font-display text-3xl leading-tight md:text-5xl">
-        Funda 2 en 1 <em className="italic">para mayor protección</em>
+        {video ? (
+          <>
+            Mira la calidad <em className="italic">de cerca</em>
+          </>
+        ) : (
+          <>
+            Funda 2 en 1 <em className="italic">para mayor protección</em>
+          </>
+        )}
       </h2>
 
       <div className="mt-8 grid items-center gap-8 md:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)] md:gap-14">
+        {video ? (
+          <QualityVideo src={video} />
+        ) : (
         <div className="overflow-hidden rounded-[2rem] bg-white">
           <div className="relative mx-auto aspect-[4/5] w-full max-w-[520px]">
             <img
@@ -87,6 +155,7 @@ export function CaseLayers({ magsafe }: { designUrl?: string; magsafe?: boolean 
             ))}
           </div>
         </div>
+        )}
 
         <div>
           <ol className="space-y-6">

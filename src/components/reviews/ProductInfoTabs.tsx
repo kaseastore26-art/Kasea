@@ -1,6 +1,6 @@
 // Pestañas desplegables de la ficha de las fundas:
-// Descripción · Por qué elegirnos · Preguntas frecuentes · vídeo · Envío, devoluciones y pago seguro.
-// Los textos y el vídeo se cambian en Admin → Textos. Una pestaña vacía no sale.
+// Descripción · Por qué elegirnos · Preguntas frecuentes · Envío, devoluciones y pago seguro.
+// El vídeo ahora sale en el apartado de la funda (CaseLayers). Los textos se cambian en Admin → Textos. Una pestaña vacía no sale.
 import { useState, type ReactNode } from "react";
 import { Minus, Plus } from "lucide-react";
 import { useSiteContent } from "@/hooks/useSiteContent";
@@ -51,14 +51,12 @@ function FaqList({ text }: { text: string }) {
 
 export function ProductInfoTabs({ description }: { description?: string | null }) {
   const c = useSiteContent();
-  const [loadVideo, setLoadVideo] = useState(false);
   const desc = (description ?? "").trim();
   const why = (c.product_why_us ?? "").trim();
   const faq = (c.product_faq ?? "").trim();
   const ship = (c.product_shipping ?? "").trim();
-  const video = (c.product_video_url ?? "").trim();
 
-  if (!desc && !why && !faq && !ship && !video) return null;
+  if (!desc && !why && !faq && !ship) return null;
 
   return (
     <section className="mx-auto mt-14 max-w-3xl space-y-3 md:mt-20">
@@ -75,23 +73,6 @@ export function ProductInfoTabs({ description }: { description?: string | null }
       {faq && parseFaq(faq).length > 0 && (
         <Tab title="Preguntas frecuentes">
           <FaqList text={faq} />
-        </Tab>
-      )}
-      {video && (
-        <Tab title={(c.product_video_title ?? "").trim() || "Cómo son nuestras fundas"} onOpen={() => setLoadVideo(true)}>
-          {/* El vídeo solo se descarga cuando alguien abre la pestaña. */}
-          {/* El recuadro se ajusta al vídeo (vertical u horizontal): sin bandas negras a los lados. */}
-          <div className="mx-auto w-fit max-w-full overflow-hidden rounded-lg">
-            {loadVideo && (
-              <video
-                src={video}
-                controls
-                playsInline
-                preload="metadata"
-                className="block h-auto max-h-[75svh] w-auto max-w-full"
-              />
-            )}
-          </div>
         </Tab>
       )}
       {ship && (
