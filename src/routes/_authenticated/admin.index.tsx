@@ -1,5 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { Image, Package, LayoutGrid, ArrowRight, Receipt, Settings, UserCog, Type, Percent, Printer } from "lucide-react";
+import { Image, Package, LayoutGrid, ArrowRight, Receipt, Settings, UserCog, Type, Percent, Printer, CircleDot } from "lucide-react";
 
 export const Route = createFileRoute("/_authenticated/admin/")({
   component: AdminIndex,
@@ -23,6 +23,12 @@ const CARDS = [
     icon: Printer,
     title: "Fundas para imprimir",
     text: "Descarga las fundas personalizadas ya montadas en su plantilla, listas para Photoshop.",
+  },
+  {
+    to: "/admin/aros" as const,
+    icon: CircleDot,
+    title: "Aros magnéticos",
+    text: "Monta vuestros diseños en el molde de los aros y descarga el archivo para imprimir.",
   },
   {
     to: "/admin/ajustes" as const,

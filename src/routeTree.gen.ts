@@ -60,6 +60,7 @@ import { Route as AuthenticatedAdminCorreosRouteImport } from './routes/_authent
 import { Route as AuthenticatedAdminContenidoRouteImport } from './routes/_authenticated/admin.contenido'
 import { Route as AuthenticatedAdminCategoriasRouteImport } from './routes/_authenticated/admin.categorias'
 import { Route as AuthenticatedAdminCarruselRouteImport } from './routes/_authenticated/admin.carrusel'
+import { Route as AuthenticatedAdminArosRouteImport } from './routes/_authenticated/admin.aros'
 import { Route as AuthenticatedAdminAjustesRouteImport } from './routes/_authenticated/admin.ajustes'
 import { Route as AuthenticatedAdminAMediasRouteImport } from './routes/_authenticated/admin.a-medias'
 
@@ -332,6 +333,11 @@ const AuthenticatedAdminCarruselRoute =
     path: '/carrusel',
     getParentRoute: () => AuthenticatedAdminRoute,
   } as any)
+const AuthenticatedAdminArosRoute = AuthenticatedAdminArosRouteImport.update({
+  id: '/aros',
+  path: '/aros',
+  getParentRoute: () => AuthenticatedAdminRoute,
+} as any)
 const AuthenticatedAdminAjustesRoute =
   AuthenticatedAdminAjustesRouteImport.update({
     id: '/ajustes',
@@ -384,6 +390,7 @@ export interface FileRoutesByFullPath {
   '/fundas-personalizadas/': typeof FundasPersonalizadasIndexRoute
   '/admin/a-medias': typeof AuthenticatedAdminAMediasRoute
   '/admin/ajustes': typeof AuthenticatedAdminAjustesRoute
+  '/admin/aros': typeof AuthenticatedAdminArosRoute
   '/admin/carrusel': typeof AuthenticatedAdminCarruselRoute
   '/admin/categorias': typeof AuthenticatedAdminCategoriasRoute
   '/admin/contenido': typeof AuthenticatedAdminContenidoRoute
@@ -437,6 +444,7 @@ export interface FileRoutesByTo {
   '/fundas-personalizadas': typeof FundasPersonalizadasIndexRoute
   '/admin/a-medias': typeof AuthenticatedAdminAMediasRoute
   '/admin/ajustes': typeof AuthenticatedAdminAjustesRoute
+  '/admin/aros': typeof AuthenticatedAdminArosRoute
   '/admin/carrusel': typeof AuthenticatedAdminCarruselRoute
   '/admin/categorias': typeof AuthenticatedAdminCategoriasRoute
   '/admin/contenido': typeof AuthenticatedAdminContenidoRoute
@@ -493,6 +501,7 @@ export interface FileRoutesById {
   '/fundas-personalizadas/': typeof FundasPersonalizadasIndexRoute
   '/_authenticated/admin/a-medias': typeof AuthenticatedAdminAMediasRoute
   '/_authenticated/admin/ajustes': typeof AuthenticatedAdminAjustesRoute
+  '/_authenticated/admin/aros': typeof AuthenticatedAdminArosRoute
   '/_authenticated/admin/carrusel': typeof AuthenticatedAdminCarruselRoute
   '/_authenticated/admin/categorias': typeof AuthenticatedAdminCategoriasRoute
   '/_authenticated/admin/contenido': typeof AuthenticatedAdminContenidoRoute
@@ -549,6 +558,7 @@ export interface FileRouteTypes {
     | '/fundas-personalizadas/'
     | '/admin/a-medias'
     | '/admin/ajustes'
+    | '/admin/aros'
     | '/admin/carrusel'
     | '/admin/categorias'
     | '/admin/contenido'
@@ -602,6 +612,7 @@ export interface FileRouteTypes {
     | '/fundas-personalizadas'
     | '/admin/a-medias'
     | '/admin/ajustes'
+    | '/admin/aros'
     | '/admin/carrusel'
     | '/admin/categorias'
     | '/admin/contenido'
@@ -657,6 +668,7 @@ export interface FileRouteTypes {
     | '/fundas-personalizadas/'
     | '/_authenticated/admin/a-medias'
     | '/_authenticated/admin/ajustes'
+    | '/_authenticated/admin/aros'
     | '/_authenticated/admin/carrusel'
     | '/_authenticated/admin/categorias'
     | '/_authenticated/admin/contenido'
@@ -1065,6 +1077,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedAdminCarruselRouteImport
       parentRoute: typeof AuthenticatedAdminRoute
     }
+    '/_authenticated/admin/aros': {
+      id: '/_authenticated/admin/aros'
+      path: '/aros'
+      fullPath: '/admin/aros'
+      preLoaderRoute: typeof AuthenticatedAdminArosRouteImport
+      parentRoute: typeof AuthenticatedAdminRoute
+    }
     '/_authenticated/admin/ajustes': {
       id: '/_authenticated/admin/ajustes'
       path: '/ajustes'
@@ -1085,6 +1104,7 @@ declare module '@tanstack/react-router' {
 interface AuthenticatedAdminRouteChildren {
   AuthenticatedAdminAMediasRoute: typeof AuthenticatedAdminAMediasRoute
   AuthenticatedAdminAjustesRoute: typeof AuthenticatedAdminAjustesRoute
+  AuthenticatedAdminArosRoute: typeof AuthenticatedAdminArosRoute
   AuthenticatedAdminCarruselRoute: typeof AuthenticatedAdminCarruselRoute
   AuthenticatedAdminCategoriasRoute: typeof AuthenticatedAdminCategoriasRoute
   AuthenticatedAdminContenidoRoute: typeof AuthenticatedAdminContenidoRoute
@@ -1104,6 +1124,7 @@ interface AuthenticatedAdminRouteChildren {
 const AuthenticatedAdminRouteChildren: AuthenticatedAdminRouteChildren = {
   AuthenticatedAdminAMediasRoute: AuthenticatedAdminAMediasRoute,
   AuthenticatedAdminAjustesRoute: AuthenticatedAdminAjustesRoute,
+  AuthenticatedAdminArosRoute: AuthenticatedAdminArosRoute,
   AuthenticatedAdminCarruselRoute: AuthenticatedAdminCarruselRoute,
   AuthenticatedAdminCategoriasRoute: AuthenticatedAdminCategoriasRoute,
   AuthenticatedAdminContenidoRoute: AuthenticatedAdminContenidoRoute,
