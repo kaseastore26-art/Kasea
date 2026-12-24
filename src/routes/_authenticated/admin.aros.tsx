@@ -19,12 +19,12 @@ export const Route = createFileRoute("/_authenticated/admin/aros")({
 /**
  * Medidas del molde en mm. APROXIMADAS sacadas de fotos: cambiar aquí cuando
  * tengamos las de la regla.
- *  - moldW / moldH: tamaño del molde
+ *  - moldW / moldH: tamaño del molde, en VERTICAL (así se imprime)
  *  - ringD: diámetro de fuera del aro
- *  - centers: distancia del borde izquierdo del molde al centro de cada hueco
+ *  - centers: distancia del borde de arriba del molde al centro de cada hueco
  *  - bleed: color de más alrededor del aro (por si no queda perfecto en el molde)
  */
-const MOLD = { moldW: 140, moldH: 73, ringD: 50, centers: [34, 103] as const, bleed: 2 };
+const MOLD = { moldW: 73, moldH: 140, ringD: 50, centers: [34, 103] as const, bleed: 2 };
 const PRINT_D = MOLD.ringD + MOLD.bleed * 2; // diámetro que se pinta (mm)
 
 type Slot = {
@@ -67,13 +67,13 @@ async function renderRingsPrint(slots: Array<Slot | null>): Promise<Blob> {
   // Molde centrado en la hoja
   const ox = (W - MOLD.moldW * k) / 2;
   const oy = (H - MOLD.moldH * k) / 2;
-  const cy = oy + (MOLD.moldH / 2) * k;
+  const cx = ox + (MOLD.moldW / 2) * k;
 
   for (let i = 0; i < 2; i++) {
     const s = slots[i];
     if (!s) continue;
     const img = await loadImage(s.url);
-    const cx = ox + MOLD.centers[i] * k;
+    const cy = oy + MOLD.centers[i] * k;
     const d = drawnSize(s);
     ctx.save();
     ctx.beginPath();
@@ -142,8 +142,8 @@ function RingSlot({
     }
   }
 
-  const leftPct = ((MOLD.centers[index] - PRINT_D / 2) / MOLD.moldW) * 100;
-  const topPct = ((MOLD.moldH / 2 - PRINT_D / 2) / MOLD.moldH) * 100;
+  const leftPct = ((MOLD.moldW / 2 - PRINT_D / 2) / MOLD.moldW) * 100;
+  const topPct = ((MOLD.centers[index] - PRINT_D / 2) / MOLD.moldH) * 100;
   const sizePct = (PRINT_D / MOLD.moldW) * 100;
   const ringPct = (MOLD.ringD / PRINT_D) * 100;
 
@@ -262,7 +262,8 @@ function AdminAros() {
       </div>
 
       {/* Molde */}
-      <div className="mx-auto max-w-3xl">
+      <div className="mx-auto grid max-w-3xl items-start gap-8 md:grid-cols-[300px_minmax(0,1fr)]">
+        <div className="mx-auto w-full max-w-[300px]">
         <div
           className="relative w-full rounded-2xl bg-gradient-to-br from-neutral-200 to-neutral-300 shadow"
           style={{ aspectRatio: `${MOLD.moldW} / ${MOLD.moldH}` }}
@@ -274,15 +275,18 @@ function AdminAros() {
         <p className="mt-2 text-center text-xs text-muted-foreground">
           La línea roja discontinua es el borde del aro. Lo de fuera es un poco de color de más por si no queda perfecto.
         </p>
+        </div>
+
+        <div>
 
         {/* Controles de cada hueco */}
-        <div className="mt-6 grid gap-4 sm:grid-cols-2">
+        <div className="grid gap-4">
           {[0, 1].map((i) => {
             const s = slots[i];
             const other = i === 0 ? 1 : 0;
             return (
               <div key={i} className="rounded-xl border border-border p-4">
-                <p className="mb-3 text-sm font-medium">{i === 0 ? "Aro izquierdo" : "Aro derecho"}</p>
+                <p className="mb-3 text-sm font-medium">{i === 0 ? "Aro de arriba" : "Aro de abajo"}</p>
                 {s ? (
                   <>
                     <p className="mb-2 truncate text-xs text-muted-foreground">{s.name}</p>
@@ -316,11 +320,12 @@ function AdminAros() {
           })}
         </div>
 
-        <div className="mt-6 flex justify-center">
-          <Button size="lg" className="gap-2" disabled={!hasAny || busy} onClick={download}>
+        <div className="mt-6">
+          <Button size="lg" className="w-full gap-2" disabled={!hasAny || busy} onClick={download}>
             {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Download className="h-4 w-4" />}
             Descargar para imprimir
           </Button>
+        </div>
         </div>
       </div>
     </div>
