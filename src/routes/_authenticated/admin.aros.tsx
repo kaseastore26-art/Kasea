@@ -20,11 +20,11 @@ export const Route = createFileRoute("/_authenticated/admin/aros")({
  * Medidas del molde en mm. APROXIMADAS sacadas de fotos: cambiar aquí cuando
  * tengamos las de la regla.
  *  - moldW / moldH: tamaño del molde, en VERTICAL (así se imprime)
- *  - ringD: diámetro de fuera del aro
+ *  - ringD: diámetro de fuera del aro (aro blanco ~5,5 cm)
  *  - centers: distancia del borde de arriba del molde al centro de cada hueco
  *  - bleed: color de más alrededor del aro (por si no queda perfecto en el molde)
  */
-const MOLD = { moldW: 73, moldH: 140, ringD: 50, centers: [34, 103] as const, bleed: 2 };
+const MOLD = { moldW: 73, moldH: 140, ringD: 55, centers: [34, 103] as const, bleed: 4 };
 const PRINT_D = MOLD.ringD + MOLD.bleed * 2; // diámetro que se pinta (mm)
 
 type Slot = {
