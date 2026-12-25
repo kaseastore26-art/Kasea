@@ -718,10 +718,10 @@ function ProductGallery({
             src={images[current].url}
             alt={images[current].alt}
             // Foto 1 (funda sobre blanco): entera con margen. El resto: llenan el recuadro
-            // solo si ya tienen forma 4:5 (o casi); si no (montajes con texto…), enteras.
+            // solo si ya tienen forma 4:5 exacta (±2 %); si no (montajes con texto…), enteras.
             className={(() => {
               const r = ratios[images[current].url];
-              const fits = current !== 0 && r != null && Math.abs(r - 0.8) / 0.8 < 0.08;
+              const fits = current !== 0 && r != null && Math.abs(r - 0.8) / 0.8 < 0.02;
               if (fits) return "w-full h-full object-cover";
               return current === 0 ? "w-full h-full object-contain p-4 md:p-6" : "w-full h-full object-contain";
             })()}
