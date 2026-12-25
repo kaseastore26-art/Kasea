@@ -20,6 +20,8 @@ import { CookieConsent } from "@/components/CookieConsent";
 import { PromoPopup } from "@/components/PromoPopup";
 import { UrlDiscountCatcher } from "@/components/UrlDiscountCatcher";
 import { WhatsAppButton } from "@/components/WhatsAppButton";
+import { Snowfall } from "@/components/Snowfall";
+import { useSiteContent } from "@/hooks/useSiteContent";
 import { trackSite } from "@/lib/site-tracking";
 import { SITE_URL } from "@/lib/seo";
 
@@ -156,6 +158,8 @@ function AppInner() {
   useEffect(() => {
     trackSite("page_view", { path: pathname });
   }, [pathname]);
+  const siteContent = useSiteContent();
+  const showSnow = pathname === "/" && siteContent.snow_enabled === "si";
 
   return (
     <div className="flex min-h-screen flex-col">
@@ -171,6 +175,7 @@ function AppInner() {
       <PromoPopup />
       <WhatsAppButton />
       <UrlDiscountCatcher />
+      {showSnow && <Snowfall />}
     </div>
   );
 }

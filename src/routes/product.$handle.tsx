@@ -682,6 +682,8 @@ function ProductGallery({
   onChange: (i: number) => void;
 }) {
   const touchX = useRef<number | null>(null);
+  // Forma de cada imagen (ancho / alto), para no recortar montajes con texto.
+  const [ratios, setRatios] = useState<Record<string, number>>({});
   const total = images.length;
   const current = Math.min(index, Math.max(0, total - 1));
   const go = (i: number) => {
@@ -715,8 +717,21 @@ function ProductGallery({
           <img
             src={images[current].url}
             alt={images[current].alt}
-            // Foto 1 (funda sobre blanco): entera con margen. El resto: llenan el recuadro.
-            className={current === 0 ? "w-full h-full object-contain p-4 md:p-6" : "w-full h-full object-cover"}
+            // Foto 1 (funda sobre blanco): entera con margen. El resto: llenan el recuadro
+            // solo si ya tienen forma 4:5 (o casi); si no (montajes con texto…), enteras.
+            className={(() => {
+              const r = ratios[images[current].url];
+              const fits = current !== 0 && r != null && Math.abs(r - 0.8) / 0.8 < 0.08;
+              if (fits) return "w-full h-full object-cover";
+              return current === 0 ? "w-full h-full object-contain p-4 md:p-6" : "w-full h-full object-contain";
+            })()}
+            onLoad={(e) => {
+              const im = e.currentTarget;
+              if (!im.naturalWidth || !im.naturalHeight) return;
+              const url = images[current].url;
+              const r = im.naturalWidth / im.naturalHeight;
+              setRatios((prev) => (prev[url] === r ? prev : { ...prev, [url]: r }));
+            }}
             draggable={false}
           />
         )}

@@ -7,6 +7,7 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Switch } from "@/components/ui/switch";
 import { getSiteContentAdmin, updateSiteContent } from "@/lib/admin-catalog.functions";
 import { SITE_CONTENT_FIELDS, SITE_CONTENT_DEFAULTS } from "@/lib/site-content";
 import { pickVideo, uploadVideo } from "@/lib/admin-upload";
@@ -77,7 +78,16 @@ function AdminContenido() {
           {SITE_CONTENT_FIELDS.map((f) => (
             <div key={f.key}>
               <Label htmlFor={f.key}>{f.label}</Label>
-              {f.kind === "video" ? (
+              {f.kind === "toggle" ? (
+                <div className="mt-2 flex items-center gap-3">
+                  <Switch
+                    id={f.key}
+                    checked={(values[f.key] ?? "") === "si"}
+                    onCheckedChange={(on) => setValues((v) => ({ ...v, [f.key]: on ? "si" : "no" }))}
+                  />
+                  <span className="text-sm">{(values[f.key] ?? "") === "si" ? "Encendida" : "Apagada"}</span>
+                </div>
+              ) : f.kind === "video" ? (
                 <VideoField
                   value={values[f.key] ?? ""}
                   onChange={(url) => setValues((v) => ({ ...v, [f.key]: url }))}

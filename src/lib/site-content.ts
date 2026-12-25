@@ -12,6 +12,8 @@ export type SiteContent = Record<string, string>;
 
 export const SITE_CONTENT_DEFAULTS: SiteContent = {
   announcement_text: "Envío gratis en todas las fundas",
+  // Nieve cayendo en la portada: "si" / "no".
+  snow_enabled: "si",
   hero_title_line1: "TU MOVIL MERECE",
   hero_title_line2: "una funda única",
   hero_intro:
@@ -83,12 +85,18 @@ export interface SiteContentField {
   label: string;
   help?: string;
   multiline?: boolean;
-  /** "video": se muestra un botón para subir el vídeo. */
-  kind?: "video";
+  /** "video": botón para subir el vídeo. "toggle": interruptor sí / no. */
+  kind?: "video" | "toggle";
 }
 
 // Orden y textos de ayuda tal como se muestran en el panel.
 export const SITE_CONTENT_FIELDS: SiteContentField[] = [
+  {
+    key: "snow_enabled",
+    label: "Nieve en la portada ❄️",
+    kind: "toggle",
+    help: "Copos de nieve suaves cayendo en la página de inicio. Enciéndela en invierno y apágala después de Reyes.",
+  },
   {
     key: "announcement_text",
     label: "Barra de anuncio (cinta superior)",
