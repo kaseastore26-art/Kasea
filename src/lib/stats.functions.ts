@@ -122,6 +122,8 @@ async function periodData(db: any, from: string, to: string) {
     .from("orders")
     .select("id, created_at, total_cents, status")
     .in("status", PAID_STATUSES)
+    // Pedidos marcados a mano para no contar (p. ej. encargos con precio especial).
+    .or("exclude_from_stats.is.null,exclude_from_stats.eq.false")
     .gte("created_at", from)
     .lt("created_at", to)
     .order("created_at", { ascending: true })
