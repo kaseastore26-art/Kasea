@@ -271,7 +271,7 @@ function Hero() {
               key={image}
               src={image}
               alt="Ambiente premium de Kasea con funda de móvil en un entorno cálido y elegante"
-              className={`absolute inset-0 h-full w-full object-cover object-center transition-opacity duration-1000 ${
+              className={`absolute inset-0 h-full w-full object-cover object-right transition-opacity duration-1000 ${
                 heroSlide === index ? "opacity-100" : "opacity-0"
               }`}
               width={1920}
