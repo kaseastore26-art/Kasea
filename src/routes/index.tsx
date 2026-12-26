@@ -16,8 +16,8 @@ import { formatPrice, type ShopifyProduct } from "@/lib/shopify";
 
 import { BrandLogo } from "@/components/BrandLogo";
 
-const heroImg = "/brand/hero-kasea.png";
-const heroSecondImg = "/brand/hero-kasea-2.png";
+const heroImg = "/brand/hero-invierno-1.jpg";
+const heroSecondImg = "/brand/hero-invierno-2.jpg";
 import lifestyleImg from "@/assets/promo-friends.png.asset.json";
 
 import carousel01 from "@/assets/carousel-01.png.asset.json";
