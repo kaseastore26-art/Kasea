@@ -135,6 +135,10 @@ function ProductPage() {
   const [variantIdx, setVariantIdx] = useState(0);
   const [qty, setQty] = useState(1);
   const [selectedModel, setSelectedModel] = useState<string>("");
+  // Aviso cuando pulsan "Añadir" sin haber elegido modelo
+  const [modelError, setModelError] = useState(false);
+  const addBtnRef = useRef<HTMLButtonElement>(null);
+  const [showStickyBuy, setShowStickyBuy] = useState(false);
   const [caseType, setCaseType] = useState<"normal" | "magsafe">("normal");
 
   const variant = p.variants.edges[variantIdx]?.node;
@@ -228,6 +232,61 @@ useEffect(() => {
 
   const needsModelSelector = !isGenericAccessory;
   const useCaseModelStock = needsModelSelector && !isProtector;
+
+  // Recordar el modelo que la persona eligió en otra funda (solo en su navegador)
+  const MODEL_KEY = "kasea_iphone_model";
+  useEffect(() => {
+    if (!needsModelSelector || selectedModel) return;
+    try {
+      const saved = localStorage.getItem(MODEL_KEY);
+      if (saved && availablePhoneModels.includes(saved)) setSelectedModel(saved);
+    } catch {
+      /* sin acceso al almacenamiento */
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [needsModelSelector, availablePhoneModels.join("|")]);
+
+  function chooseModel(m: string) {
+    setSelectedModel(m);
+    setModelError(false);
+    if (m) {
+      try {
+        localStorage.setItem(MODEL_KEY, m);
+      } catch {
+        /* sin acceso al almacenamiento */
+      }
+    }
+  }
+
+  // Si falta el modelo: llevar al desplegable y avisar, en vez de un botón que no hace nada
+  function onAddClick() {
+    if (needsModelSelector && !selectedModel) {
+      setModelError(true);
+      toast.error("Elige tu modelo de iPhone");
+      const el = document.getElementById("model-select");
+      if (el) {
+        el.scrollIntoView({ behavior: "smooth", block: "center" });
+        setTimeout(() => (el as HTMLSelectElement).focus({ preventScroll: true }), 400);
+      }
+      return;
+    }
+    void handleAdd(false);
+  }
+
+  // Móvil: barra fija con "Añadir" cuando el botón principal no se ve en pantalla
+  useEffect(() => {
+    const el = addBtnRef.current;
+    if (!el || typeof IntersectionObserver === "undefined") return;
+    const io = new IntersectionObserver(([e]) => setShowStickyBuy(!e.isIntersecting), { threshold: 0 });
+    io.observe(el);
+    return () => io.disconnect();
+  }, []);
+  useEffect(() => {
+    const body = document.body;
+    if (showStickyBuy) body.setAttribute("data-sticky-buy", "1");
+    else body.removeAttribute("data-sticky-buy");
+    return () => body.removeAttribute("data-sticky-buy");
+  }, [showStickyBuy]);
 
   const caseStockFn = useServerFn(getCaseStockByTypePublic);
 
@@ -498,8 +557,9 @@ if (typeof fbq === "function") {
       <select
         id="model-select"
         value={selectedModel}
-        onChange={(e) => setSelectedModel(e.target.value)}
-        className="w-full h-12 px-4 border border-border bg-ivory text-espresso font-medium focus:outline-none focus:border-espresso transition-colors appearance-none cursor-pointer"
+        onChange={(e) => chooseModel(e.target.value)}
+        aria-invalid={modelError || undefined}
+        className={`w-full h-12 px-4 border ${modelError ? "border-red-600 ring-2 ring-red-600/30" : "border-border"} bg-ivory text-espresso font-medium focus:outline-none focus:border-espresso transition-colors appearance-none cursor-pointer`}
         style={{
           backgroundImage: `url("data:image/svg+xml;charset=UTF-8,%3csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3e%3cpath fill='none' stroke='%23333' stroke-width='1.5' d='M1 1l5 5-5-5'/%3e%3c/svg%3e")`,
           backgroundRepeat: "no-repeat",
@@ -518,6 +578,9 @@ if (typeof fbq === "function") {
           </option>
         ))}
       </select>
+      {modelError && !selectedModel && (
+        <p className="mt-2 text-sm font-medium text-red-600">Elige tu modelo de iPhone para añadir la funda.</p>
+      )}
       {(!useCaseModelStock || !caseStockLoading) && modelOutOfStock && (
   <p className="mt-3 text-sm text-red-600">
     🔴 <strong>{selectedModel}{isMagSafe ? " MagSafe" : ""} sin stock</strong>
@@ -595,11 +658,12 @@ if (typeof fbq === "function") {
           <div className="mt-6 space-y-2">
             {/* Un solo botón: añade y abre la bolsa (desde ahí, Finalizar compra o seguir comprando). */}
             <Button
-              onClick={() => handleAdd(false)}
+              ref={addBtnRef}
+              onClick={onAddClick}
               disabled={
   isLoading ||
   !inStock ||
-  (needsModelSelector && ((useCaseModelStock && caseStockLoading) || !selectedModel || modelOutOfStock || modelStockExceeded))
+  (needsModelSelector && ((useCaseModelStock && caseStockLoading) || modelOutOfStock || modelStockExceeded))
 }
               style={{ backgroundColor: "#000", color: "#fff" }}
               className="w-full h-14 rounded-none hover:opacity-90 tracking-[0.2em] uppercase text-xs disabled:opacity-60 disabled:cursor-not-allowed"
@@ -642,6 +706,33 @@ if (typeof fbq === "function") {
       )}
 
       <ReviewsSection handle={p.handle} productTitle={p.title} />
+
+      {/* Barra fija de compra (solo móvil) */}
+      {showStickyBuy && variant && (
+        <div className="fixed inset-x-0 bottom-0 z-30 border-t border-border bg-background/95 px-4 py-3 shadow-[0_-4px_16px_rgba(0,0,0,0.06)] backdrop-blur md:hidden">
+          <div className="flex items-center gap-3">
+            <div className="min-w-0 flex-1">
+              <p className="truncate text-xs text-muted-foreground">
+                {p.title}
+                {needsModelSelector && selectedModel ? ` · ${selectedModel}` : ""}
+              </p>
+              <p className="text-base font-semibold">{formatPrice(displayAmount, variant.price.currencyCode)}</p>
+            </div>
+            <button
+              type="button"
+              onClick={onAddClick}
+              disabled={
+                isLoading ||
+                !inStock ||
+                (needsModelSelector && ((useCaseModelStock && caseStockLoading) || modelOutOfStock || modelStockExceeded))
+              }
+              className="h-12 shrink-0 bg-black px-6 text-xs font-semibold uppercase tracking-[0.18em] text-white disabled:opacity-60"
+            >
+              {needsModelSelector && !selectedModel ? "Elegir modelo" : "Añadir"}
+            </button>
+          </div>
+        </div>
+      )}
 
       {related.length > 0 && (
         <section className="mt-24 md:mt-32">

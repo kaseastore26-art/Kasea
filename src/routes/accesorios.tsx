@@ -158,7 +158,7 @@ function AccessoriesPage() {
       )}
 
       {isAccessoriesRoot && (
-      <section className="mb-20 grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
+      <section className="mb-20 grid grid-cols-2 gap-x-3 gap-y-8 md:grid-cols-3 md:gap-x-8 md:gap-y-12">
         {categories.map((category) => {
           const image = imageMap.get(category.slug);
 
@@ -166,32 +166,36 @@ function AccessoriesPage() {
             <a
               key={category.slug}
               href={`/accesorios/${category.slug}`}
-              className="group overflow-hidden rounded-xl border border-border bg-card"
+              className="group flex flex-col"
             >
-              <div className="aspect-[4/5] overflow-hidden bg-secondary">
+              <div className="aspect-[4/5] overflow-hidden rounded-xl bg-secondary">
                 {image?.image_url ? (
                   <img
                     src={image.image_url}
                     alt={image.alt || category.title}
-                    className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-105"
+                    loading="lazy"
+                    className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-[1.03]"
                   />
                 ) : (
-                  <div className="flex h-full items-center justify-center bg-sand/30">
-                    <span className="font-display text-2xl text-muted-foreground">
+                  <div className="flex h-full items-center justify-center bg-sand/30 p-3 text-center">
+                    <span className="font-display text-lg text-muted-foreground md:text-2xl">
                       {category.title}
                     </span>
                   </div>
                 )}
               </div>
 
-              <div className="p-6">
-                <p className="font-display text-2xl">
-                  {image?.title || category.title}
+              <div className="mt-3 flex flex-1 flex-col md:mt-5">
+                <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-muted-foreground md:text-xs">
+                  Accesorios
                 </p>
-                <p className="mt-2 text-sm text-muted-foreground">
+                <h2 className="mt-1 font-display text-xl leading-tight md:mt-2 md:text-3xl">
+                  {image?.title || category.title}
+                </h2>
+                <p className="mt-2 hidden text-sm leading-relaxed text-foreground/75 md:block">
                   {category.description}
                 </p>
-                <span className="mt-5 inline-flex items-center gap-2 bg-foreground px-5 py-3 text-xs font-semibold uppercase tracking-[0.14em] text-background transition-all hover:opacity-90">
+                <span className="mt-3 inline-flex w-full items-center justify-center gap-2 bg-foreground px-3 py-3 text-[11px] font-semibold uppercase tracking-[0.14em] text-background transition-all group-hover:opacity-90 md:mt-5 md:w-auto md:self-start md:px-6 md:text-xs">
                   Ver productos →
                 </span>
               </div>

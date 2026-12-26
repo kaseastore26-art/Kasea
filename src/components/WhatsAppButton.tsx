@@ -32,7 +32,7 @@ export function WhatsAppButton() {
       target="_blank"
       rel="noreferrer"
       aria-label="Escríbenos por WhatsApp"
-      className="fixed bottom-4 right-4 z-40 flex h-14 w-14 items-center justify-center rounded-full bg-[#25D366] text-white shadow-lg transition-transform hover:scale-105 md:bottom-6 md:right-6"
+      className="fixed bottom-4 right-4 z-40 [[data-sticky-buy]_&]:bottom-24 md:[[data-sticky-buy]_&]:bottom-6 flex h-14 w-14 items-center justify-center rounded-full bg-[#25D366] text-white shadow-lg transition-transform hover:scale-105 md:bottom-6 md:right-6"
     >
       <WhatsAppIcon className="h-7 w-7" />
     </a>
