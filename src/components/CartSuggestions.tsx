@@ -9,7 +9,7 @@
 import { useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
-import { Plus, Check, ChevronLeft, ChevronRight } from "lucide-react";
+import { Plus, Check, ChevronLeft, ChevronRight, ChevronDown, Search, LayoutGrid } from "lucide-react";
 import { toast } from "sonner";
 import { getBestSellingPublic, getProductByHandlePublic } from "@/lib/catalog.functions";
 import { getCaseStockByTypePublic } from "@/lib/case-stock.functions";
@@ -161,6 +161,10 @@ function PackSuggestions({
   const stockFn = useServerFn(getCaseStockByTypePublic);
   // Fila de tarjetas: en el ordenador se pasa con flechas; en el móvil, con el dedo.
   const rowRef = useRef<HTMLDivElement>(null);
+  // "Ver todas las fundas": se despliegan aquí mismo, sin salir del carrito.
+  const [showAll, setShowAll] = useState(false);
+  const [query, setQuery] = useState("");
+  const allRef = useRef<HTMLDivElement>(null);
   const scrollRow = (dir: -1 | 1) => {
     const el = rowRef.current;
     if (!el) return;
@@ -196,6 +200,20 @@ function PackSuggestions({
     best.filter((p) => isCaseProduct(p.node.tags) && !inCartIds.has(p.node.id) && p.node.variants.edges.length > 0),
   );
   if (picks.length === 0) return null;
+
+  // Todas las fundas (menos las que ya están en el carrito), con buscador.
+  const norm = (t: string) => t.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+  const allCases = best
+    .filter((p) => isCaseProduct(p.node.tags) && !inCartIds.has(p.node.id) && p.node.variants.edges.length > 0)
+    .sort((a, b) => a.node.title.localeCompare(b.node.title, "es"));
+  const q = norm(query.trim());
+  const shownAll = q ? allCases.filter((p) => norm(p.node.title).includes(q)) : allCases;
+  const toggleAll = () => {
+    setShowAll((v) => {
+      if (!v) setTimeout(() => allRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }), 50);
+      return !v;
+    });
+  };
 
   const showSecondPrice = MULTI_CASE_PROMO_ON && caseCount === 1;
   const subtitle = [
@@ -249,6 +267,53 @@ function PackSuggestions({
         ))}
       </div>
       </div>
+
+      {/* Botón negro: abre todas las fundas aquí mismo, sin salir del carrito */}
+      <button
+        type="button"
+        onClick={toggleAll}
+        aria-expanded={showAll}
+        className="mt-4 flex w-full items-center justify-center gap-2 rounded-full bg-black px-4 py-3 text-sm font-semibold text-white transition-opacity hover:opacity-90"
+      >
+        <LayoutGrid className="h-4 w-4" />
+        {showAll ? "Ocultar fundas" : `¿No te convence? Ver todas las fundas (${allCases.length})`}
+        <ChevronDown className={`h-4 w-4 transition-transform ${showAll ? "rotate-180" : ""}`} />
+      </button>
+
+      {showAll && (
+        <div ref={allRef} className="mt-4 scroll-mt-4">
+          <div className="relative mb-3">
+            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+            <input
+              type="search"
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              placeholder="Buscar funda por nombre…"
+              aria-label="Buscar funda por nombre"
+              className="w-full rounded-full border border-border bg-white py-2 pl-9 pr-3 text-[16px] md:text-sm"
+            />
+          </div>
+          {shownAll.length === 0 ? (
+            <p className="py-4 text-center text-sm text-muted-foreground">No hay ninguna funda con ese nombre.</p>
+          ) : (
+            <div className="grid grid-cols-2 gap-3">
+              {shownAll.map((p) => (
+                <PackRow
+                  key={p.node.id}
+                  product={p}
+                  defaultModel={cartModel}
+                  models={models}
+                  available={available}
+                  defaultMagsafe={magsafe}
+                  cartUnitCents={Math.round(parseFloat(modelCase.price.amount) * 100)}
+                  showSecondPrice={showSecondPrice}
+                  inGrid
+                />
+              ))}
+            </div>
+          )}
+        </div>
+      )}
     </div>
   );
 }
@@ -261,7 +326,9 @@ function PackRow({
   defaultMagsafe,
   cartUnitCents,
   showSecondPrice,
+  inGrid = false,
 }: {
+  inGrid?: boolean;
   product: ShopifyProduct;
   defaultModel: string;
   models: string[];
@@ -328,7 +395,9 @@ function PackRow({
     "w-full rounded-md border border-border bg-white px-1.5 py-0.5 text-[16px] leading-tight md:text-xs";
 
   return (
-    <div className="flex w-[9.5rem] flex-shrink-0 snap-start flex-col rounded-lg border border-border bg-white p-2">
+    <div
+      className={`flex flex-col rounded-lg border border-border bg-white p-2 ${inGrid ? "w-full" : "w-[9.5rem] flex-shrink-0 snap-start"}`}
+    >
       <div className="mb-1.5 flex h-24 w-full items-center justify-center overflow-hidden rounded-md bg-white">
         {img && <img src={img.url} alt={img.altText ?? product.node.title} className="h-full w-auto object-contain" loading="lazy" />}
       </div>
