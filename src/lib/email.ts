@@ -137,6 +137,10 @@ export interface AdminOrderDesign {
 }
 export interface AdminOrderItem extends OrderEmailItem {
   design?: AdminOrderDesign | null;
+  /** Handle del producto (para poner su foto en el aviso a la tienda). */
+  handle?: string | null;
+  /** Foto del producto (se rellena sola al enviar el aviso). */
+  imageUrl?: string | null;
 }
 export interface AdminOrderEmailData {
   to: string;
@@ -189,10 +193,24 @@ const design = it.design
        }
      </div>`
   : "";
+      // Datos para prepararlo: modelo, normal/MagSafe, diseño a juego…
+      const details = (it.attributes ?? [])
+        .filter((a) => a.key !== "Marca" && String(a.value ?? "").trim())
+        .map((a) => {
+          const label = a.key === "Tipo" ? "Funda" : a.key;
+          return `<div style="font-size:13px;color:#333;margin-top:2px;"><span style="color:#888;">${escapeHtml(label)}:</span> <strong>${escapeHtml(a.value)}</strong></div>`;
+        })
+        .join("");
+      const photo =
+        !it.design && it.imageUrl
+          ? `<td width="84" valign="top" style="width:84px;padding:0 12px 0 0;"><img src="${escapeHtml(it.imageUrl)}" alt="${escapeHtml(it.title)}" width="72" style="display:block;width:72px;height:auto;border:1px solid #eee;border-radius:6px;background:#fff;"></td>`
+          : "";
       return `
         <tr>
           <td style="padding:8px 0;border-bottom:1px solid #eee;">
-            ${escapeHtml(it.title)} × ${it.quantity}${design}
+            <table role="presentation" cellpadding="0" cellspacing="0" style="border-collapse:collapse;"><tr>${photo}<td valign="top">
+            <strong>${escapeHtml(it.title)}</strong> × ${it.quantity}${details}
+            </td></tr></table>${design}
           </td>
           <td style="padding:8px 0;border-bottom:1px solid #eee;text-align:right;white-space:nowrap;vertical-align:top;">
             ${euros(it.unit_price_cents * it.quantity, data.currency)}
@@ -236,8 +254,52 @@ const design = it.design
   </div>`;
 }
 
+/**
+ * Pone la foto de cada producto (no personalizado) en el aviso a la tienda.
+ * Anillos y fundas de AirPods a juego: la foto con ese diseño.
+ * Si algo falla, el aviso sale igual, sin fotos.
+ */
+async function addProductPhotos(items: AdminOrderItem[]): Promise<void> {
+  try {
+    const need = items.filter((i) => !i.design && !i.imageUrl && i.handle);
+    if (!need.length) return;
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const db = supabaseAdmin as any;
+    const site = (process.env.SITE_URL || "https://kasea.es").replace(/\/$/, "");
+    const abs = (u?: string | null) => (!u ? null : u.startsWith("http") ? u : `${site}${u.startsWith("/") ? "" : "/"}${u}`);
+    const firstImg = (p: any) =>
+      abs([...(p?.product_images ?? [])].sort((a: any, b: any) => a.position - b.position)[0]?.url ?? null);
+
+    const handles = [...new Set(need.map((i) => String(i.handle)))];
+    const { data: prods } = await db.from("products").select("handle, product_images(url, position)").in("handle", handles);
+    const byHandle = new Map<string, string | null>(((prods ?? []) as any[]).map((p) => [p.handle, firstImg(p)]));
+
+    // Accesorios a juego: la funda del diseño guarda la foto del anillo / AirPods.
+    const designOf = (i: AdminOrderItem) => i.attributes?.find((a) => a.key === "Diseño")?.value;
+    const comboHandles = ["anillo-magsafe", "funda-airpods"];
+    const designTitles = [
+      ...new Set(need.filter((i) => comboHandles.includes(String(i.handle)) && designOf(i)).map((i) => designOf(i)!)),
+    ];
+    const byDesign = new Map<string, { ring: string | null; airpods: string | null }>();
+    if (designTitles.length) {
+      const { data: cases } = await db.from("products").select("title, ring_image_url, airpods_image_url").in("title", designTitles);
+      for (const c of (cases ?? []) as any[]) byDesign.set(c.title, { ring: abs(c.ring_image_url), airpods: abs(c.airpods_image_url) });
+    }
+
+    for (const i of need) {
+      const d = designOf(i);
+      const combo = d ? byDesign.get(d) : undefined;
+      const comboImg = i.handle === "anillo-magsafe" ? combo?.ring : i.handle === "funda-airpods" ? combo?.airpods : null;
+      i.imageUrl = comboImg || byHandle.get(String(i.handle)) || null;
+    }
+  } catch (err) {
+    console.error("[aviso tienda] fotos de producto:", err);
+  }
+}
+
 /** Aviso al ADMINISTRADOR de una nueva orden. */
 export async function sendAdminOrderNotification(data: AdminOrderEmailData): Promise<void> {
+  await addProductPhotos(data.items);
   const custom = data.items.some((i) => i.design);
   const subject = custom ? "Nueva orden (con diseño personalizado) — Kasea" : "Nueva orden — Kasea Store";
   await sendEmail(data.to, subject, buildAdminHtml(data));

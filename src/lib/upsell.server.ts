@@ -262,7 +262,7 @@ async function notifyShop(o: UpsellOrder, item: UpsellItem, paymentNote: string)
       deliveryMethod: dm,
       address: o.shipping_address ?? null,
       paymentNote,
-      items: [{ title: item.title, quantity: item.quantity, unit_price_cents: item.unit_price_cents, attributes: item.attributes, design: null }],
+      items: [{ title: item.title, quantity: item.quantity, unit_price_cents: item.unit_price_cents, attributes: item.attributes, handle: item.product_handle, design: null }],
       currency: (o.currency || "EUR").toUpperCase(),
       subtotalCents: item.unit_price_cents * item.quantity,
       shippingCents: 0,

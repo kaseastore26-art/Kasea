@@ -723,6 +723,7 @@ export const createCashPickupOrder = createServerFn({ method: "POST" })
               unit_price_cents: Number(i.unit_price_cents),
               attributes:
                 (i.attributes as Array<{ key: string; value: string }>) ?? [],
+              handle: (i.product_handle as string | null) ?? null,
               design: design
                 ? {
                     model: design.model,

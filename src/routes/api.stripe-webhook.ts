@@ -492,6 +492,7 @@ const orderAddress =
                   quantity: i.quantity,
                   unit_price_cents: i.unit_price_cents,
                   attributes: i.attributes,
+                  handle: i.product_handle ?? null,
                   design: d
                     ? { model: d.model, text: d.text_content, font: d.font, color: d.color, previewUrl: d.preview_url }
                     : null,
