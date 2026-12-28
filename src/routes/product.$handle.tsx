@@ -270,6 +270,31 @@ useEffect(() => {
       }
       return;
     }
+    // El botón está siempre activo: si algo impide añadir, lo explicamos en vez de bloquearlo.
+    const goToModel = () =>
+      document.getElementById("model-select")?.scrollIntoView({ behavior: "smooth", block: "center" });
+    if (useCaseModelStock && caseStockLoading) {
+      toast("Un segundo, estamos comprobando el stock…");
+      return;
+    }
+    if (needsModelSelector && modelOutOfStock) {
+      toast.error(
+        useCaseModelStock
+          ? `${selectedModel}${isMagSafe ? " MagSafe" : ""} está agotado ahora mismo. Prueba ${isMagSafe ? "la versión Normal" : "la versión MagSafe"} u otro modelo.`
+          : "Este modelo está agotado ahora mismo.",
+      );
+      goToModel();
+      return;
+    }
+    if (needsModelSelector && modelStockExceeded) {
+      const left = useCaseModelStock ? selectedModelStock : isProtector ? protectorStock : variantStock;
+      toast.error(left === 1 ? "Solo queda 1 unidad de este modelo." : `Solo quedan ${left} unidades de este modelo.`);
+      return;
+    }
+    if (!inStock && !useCaseModelStock) {
+      toast.error("Ahora mismo está agotado. ¡Vuelve pronto, estamos reponiendo!");
+      return;
+    }
     void handleAdd(false);
   }
 
@@ -668,11 +693,7 @@ if (typeof fbq === "function") {
             <Button
               ref={addBtnRef}
               onClick={onAddClick}
-              disabled={
-  isLoading ||
-  !inStock ||
-  (needsModelSelector && ((useCaseModelStock && caseStockLoading) || modelOutOfStock || modelStockExceeded))
-}
+              disabled={isLoading}
               style={{ backgroundColor: "#000", color: "#fff" }}
               className="w-full h-14 rounded-full hover:opacity-90 tracking-[0.2em] uppercase text-sm font-semibold disabled:opacity-60 disabled:cursor-not-allowed"
             >
@@ -729,11 +750,7 @@ if (typeof fbq === "function") {
             <button
               type="button"
               onClick={onAddClick}
-              disabled={
-                isLoading ||
-                !inStock ||
-                (needsModelSelector && ((useCaseModelStock && caseStockLoading) || modelOutOfStock || modelStockExceeded))
-              }
+              disabled={isLoading}
               className="h-12 shrink-0 bg-black px-6 text-xs font-semibold uppercase tracking-[0.18em] text-white disabled:opacity-60"
             >
               {needsModelSelector && !selectedModel ? "Elegir modelo" : "Añadir"}
