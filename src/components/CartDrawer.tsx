@@ -73,7 +73,7 @@ export function CartDrawer() {
                   {showChristmasNote() && (
                     <p className="text-center text-xs text-muted-foreground">🎄 {CHRISTMAS_NOTE}</p>
                   )}
-                  <DeliveryCountdown />
+                  <DeliveryCountdown hasCustom={items.some((i) => !!i.customDesignId)} />
                   <RewardsProgress caseCount={totals.caseCount} />
                   <GiftProtector items={items} caseCount={totals.caseCount} />
                 </div>

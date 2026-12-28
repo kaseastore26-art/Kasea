@@ -23,7 +23,7 @@ import {
   MULTI_CASE_PROMO_ON,
   isScreenProtector,
 } from "@/lib/pricing";
-import { DELIVERY_COUNTDOWN_ON, deliveryPromise, formatMinutes } from "@/lib/delivery";
+import { DELIVERY_COUNTDOWN_ON, formatCountdown, shipCountdown } from "@/lib/delivery";
 
 /** El dorado de la marca (el mismo del "ENVÍO GRATIS" de las fichas). */
 const GOLD = "var(--gold)";
@@ -31,27 +31,36 @@ const GOLD = "var(--gold)";
 // ---------------------------------------------------------------------------
 // Cuenta atrás
 // ---------------------------------------------------------------------------
-export function DeliveryCountdown() {
+export function DeliveryCountdown({ hasCustom = false }: { hasCustom?: boolean }) {
   const [now, setNow] = useState<Date | null>(null);
   useEffect(() => {
     setNow(new Date());
-    const id = setInterval(() => setNow(new Date()), 30_000);
+    const id = setInterval(() => setNow(new Date()), 1000);
     return () => clearInterval(id);
   }, []);
   if (!DELIVERY_COUNTDOWN_ON || !now) return null;
-  const p = deliveryPromise(now);
+  const p = shipCountdown(now);
+  // Las personalizadas se imprimen bajo pedido: no prometemos "sale hoy" con reloj.
+  const timer = !hasCustom && p.secondsLeft != null;
   return (
-    <div className="flex items-center gap-2.5 rounded-md border border-border bg-white px-3 py-2 text-xs text-espresso">
-      <Truck className="h-4 w-4 flex-shrink-0" style={{ color: GOLD }} strokeWidth={1.75} />
+    <div className="flex items-center gap-2.5 rounded-xl border border-[#ead7d0] bg-[#f6ece8] px-3 py-2.5 text-xs text-espresso">
+      <span className="flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-full" style={{ backgroundColor: "#6b1424" }}>
+        <Truck className="h-4 w-4 text-white" strokeWidth={1.75} />
+      </span>
       <p className="leading-snug">
-        {p.minutesLeft != null ? (
+        {timer ? (
           <>
-            Pídelo en <strong className="font-semibold">{formatMinutes(p.minutesLeft)}</strong> y recíbelo entre el{" "}
+            Pídelo en <strong className="font-extrabold tabular-nums text-[#d0122a]">{formatCountdown(p.secondsLeft!)}</strong> y{" "}
+            <strong className="font-semibold">sale {p.ships}</strong>
+            <br />
           </>
-        ) : (
-          <>Recíbelo entre el </>
+        ) : hasCustom ? null : (
+          <>
+            Pídelo ahora y <strong className="font-semibold">sale {p.ships}</strong>
+            <br />
+          </>
         )}
-        <strong className="font-semibold">{p.from}</strong> y el <strong className="font-semibold">{p.to}</strong>
+        Recíbelo el <strong className="font-semibold">{p.from} – {p.to}</strong>
       </p>
     </div>
   );

@@ -468,16 +468,19 @@ if (typeof fbq === "function") {
         <div className="md:sticky md:top-24 md:self-start">
           
           <div className="flex items-start justify-between gap-4">
-            <h1 className="font-display text-3xl md:text-4xl leading-tight">{p.title}</h1>
+            <div>
+              <h1 className="font-display text-3xl md:text-4xl leading-tight">{p.title}</h1>
+              <span aria-hidden className="mt-3 block h-0.5 w-14 bg-gold" />
+            </div>
             <FavoriteButton product={product} className="mt-1 h-11 w-11 flex-shrink-0" />
           </div>
           <RatingLink handle={p.handle} />
           <div className="mt-3 flex flex-wrap items-baseline gap-3">
-            <p className="text-2xl font-display">{variant && formatPrice(displayAmount, variant.price.currencyCode)}</p>
+            <p className="text-3xl font-display">{variant && formatPrice(displayAmount, variant.price.currencyCode)}</p>
             {variant && isCaseProduct && (
               <>
                 <span className="text-sm text-muted-foreground line-through">{formatPrice(addCentsToAmount(displayAmount, 300), variant.price.currencyCode)}</span>
-                <span className="rounded-full bg-amber-100 px-2.5 py-1 text-xs font-semibold text-amber-900">Ahorras 3,00 €</span>
+                <span className="rounded-full bg-[#6b1424] px-3 py-1 text-xs font-semibold text-white">Ahorras 3,00 €</span>
               </>
             )}
           </div>
@@ -529,8 +532,13 @@ if (typeof fbq === "function") {
                       type="button"
                       onClick={() => { setCaseType(o.k); setQty(1); }}
                       aria-pressed={active}
-                      className={`rounded-2xl border-2 px-3 py-3 text-center transition-colors ${active ? "border-espresso bg-ivory" : "border-border hover:border-espresso/50"}`}
+                      className={`relative rounded-2xl border-2 px-3 py-3 text-center transition-colors ${active ? "border-espresso bg-white" : "border-border bg-white/60 hover:border-espresso/50"}`}
                     >
+                      {active && (
+                        <span aria-hidden className="absolute left-3 top-1/2 flex h-5 w-5 -translate-y-1/2 items-center justify-center rounded-full bg-espresso text-[11px] text-ivory">
+                          ✓
+                        </span>
+                      )}
                       <span className="block font-medium">{o.label}{o.k === "magsafe" ? " 🧲" : ""}</span>
                       <span className="mt-0.5 block text-sm tabular-nums text-muted-foreground">
                         {formatPrice(addCentsToAmount(variant.price.amount, o.cents), variant.price.currencyCode)}
@@ -666,12 +674,12 @@ if (typeof fbq === "function") {
   (needsModelSelector && ((useCaseModelStock && caseStockLoading) || modelOutOfStock || modelStockExceeded))
 }
               style={{ backgroundColor: "#000", color: "#fff" }}
-              className="w-full h-14 rounded-none hover:opacity-90 tracking-[0.2em] uppercase text-xs disabled:opacity-60 disabled:cursor-not-allowed"
+              className="w-full h-14 rounded-full hover:opacity-90 tracking-[0.2em] uppercase text-sm font-semibold disabled:opacity-60 disabled:cursor-not-allowed"
             >
               {isLoading ? (
                 <Loader2 className="h-4 w-4 animate-spin" />
               ) : (
-                <>Añadir{variant ? ` · ${formatPrice(displayAmount, variant.price.currencyCode)}` : ""}</>
+                <>Añadir al carrito{variant ? ` · ${formatPrice(displayAmount, variant.price.currencyCode)}` : ""}</>
               )}
             </Button>
             {useCaseModelStock ? (
