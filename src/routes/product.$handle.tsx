@@ -594,7 +594,7 @@ if (typeof fbq === "function") {
         aria-invalid={modelError || undefined}
         className={`w-full h-12 px-4 border ${modelError ? "border-red-600 ring-2 ring-red-600/30" : "border-border"} bg-ivory text-espresso font-medium focus:outline-none focus:border-espresso transition-colors appearance-none cursor-pointer`}
         style={{
-          backgroundImage: `url("data:image/svg+xml;charset=UTF-8,%3csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3e%3cpath fill='none' stroke='%23333' stroke-width='1.5' d='M1 1l5 5-5-5'/%3e%3c/svg%3e")`,
+          backgroundImage: `url("data:image/svg+xml;charset=UTF-8,%3csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3e%3cpath fill='none' stroke='%23333' stroke-width='1.5' d='M1 1l5 5 5-5'/%3e%3c/svg%3e")`,
           backgroundRepeat: "no-repeat",
           backgroundPosition: "right 1rem center",
           paddingRight: "2.5rem",

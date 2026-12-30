@@ -2,8 +2,8 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { useState } from "react";
-import { Loader2, ChevronDown, Package, Truck, Store, AlertTriangle, Trash2, Banknote, Star } from "lucide-react";
+import { useEffect, useMemo, useState } from "react";
+import { Loader2, ChevronDown, Package, Truck, Store, AlertTriangle, Trash2, Banknote, Star, Search, X } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { formatPrice } from "@/lib/shopify";
@@ -33,6 +33,25 @@ const STATUS_STYLE: Record<string, { badge: string; bar: string }> = {
 };
 const STATUS_STYLE_DEFAULT = { badge: "bg-secondary text-foreground border-border", bar: "border-l-border" };
 
+// Filtros de la lista: "Cancelados" junta cancelados y reembolsados.
+type Filter = "all" | "paid" | "fulfilled" | "delivered" | "cancelled";
+const FILTERS: Array<{ key: Filter; label: string; chip: string }> = [
+  { key: "all", label: "Todos", chip: "bg-espresso text-ivory border-espresso" },
+  { key: "paid", label: "En preparación", chip: "bg-amber-100 text-amber-900 border-amber-400" },
+  { key: "fulfilled", label: "Enviados", chip: "bg-sky-100 text-sky-900 border-sky-500" },
+  { key: "delivered", label: "Entregados", chip: "bg-emerald-100 text-emerald-900 border-emerald-500" },
+  { key: "cancelled", label: "Cancelados", chip: "bg-red-100 text-red-800 border-red-400" },
+];
+const FILTER_KEY = "kasea_admin_pedidos_filtro";
+function matchesFilter(status: string, f: Filter): boolean {
+  if (f === "all") return true;
+  if (f === "cancelled") return status === "cancelled" || status === "refunded";
+  return status === f;
+}
+function norm(t: string): string {
+  return t.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+}
+
 function fmtDate(iso: string): string {
   try {
     return new Intl.DateTimeFormat("es-ES", { dateStyle: "medium", timeStyle: "short" }).format(
@@ -55,6 +74,40 @@ function AdminPedidos() {
   });
   const [expanded, setExpanded] = useState<string | null>(null);
   const [deleting, setDeleting] = useState<string | null>(null);
+
+  // Filtro por estado (se recuerda) y buscador por nombre, correo o nº de seguimiento.
+  const [filter, setFilter] = useState<Filter>("all");
+  const [query, setQuery] = useState("");
+  useEffect(() => {
+    try {
+      const saved = localStorage.getItem(FILTER_KEY) as Filter | null;
+      if (saved && FILTERS.some((f) => f.key === saved)) setFilter(saved);
+    } catch {
+      /* sin almacenamiento: se queda en "Todos" */
+    }
+  }, []);
+  function chooseFilter(f: Filter) {
+    setFilter(f);
+    try {
+      localStorage.setItem(FILTER_KEY, f);
+    } catch {
+      /* nada */
+    }
+  }
+  const counts = useMemo(() => {
+    const c: Record<Filter, number> = { all: 0, paid: 0, fulfilled: 0, delivered: 0, cancelled: 0 };
+    for (const o of orders as any[]) for (const f of FILTERS) if (matchesFilter(o.status, f.key)) c[f.key]++;
+    return c;
+  }, [orders]);
+  const shown = useMemo(() => {
+    const q = norm(query.trim());
+    return (orders as any[]).filter((o) => {
+      if (!matchesFilter(o.status, filter)) return false;
+      if (!q) return true;
+      const hay = norm([o.customer_name, o.email, o.phone, o.tracking_number].filter(Boolean).join(" "));
+      return hay.includes(q);
+    });
+  }, [orders, filter, query]);
 
   // Borra un pedido concreto (pensado para los pedidos de prueba)
   async function removeOrder(o: any) {
@@ -125,14 +178,62 @@ function AdminPedidos() {
         </div>
       </div>
 
-      {orders.length === 0 ? (
+      {orders.length > 0 && (
+        <div className="mb-5 space-y-3">
+          <div className="flex flex-wrap gap-2">
+            {FILTERS.map((f) => {
+              const active = filter === f.key;
+              return (
+                <button
+                  key={f.key}
+                  type="button"
+                  onClick={() => chooseFilter(f.key)}
+                  aria-pressed={active}
+                  className={`rounded-full border px-3.5 py-1.5 text-sm transition-all ${
+                    active ? `${f.chip} font-semibold shadow-sm ring-2 ring-offset-1 ring-espresso/20` : "border-border bg-card text-muted-foreground hover:text-foreground"
+                  }`}
+                >
+                  {f.label} <span className="tabular-nums opacity-80">({counts[f.key]})</span>
+                </button>
+              );
+            })}
+          </div>
+          <div className="relative max-w-md">
+            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+            <input
+              type="search"
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              placeholder="Buscar por nombre, correo, teléfono o nº de seguimiento…"
+              aria-label="Buscar pedido"
+              className="h-10 w-full rounded-full border border-border bg-card pl-9 pr-9 text-sm outline-none focus:border-espresso"
+            />
+            {query && (
+              <button
+                type="button"
+                onClick={() => setQuery("")}
+                aria-label="Borrar búsqueda"
+                className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            )}
+          </div>
+        </div>
+      )}
+
+      {orders.length > 0 && shown.length === 0 ? (
+        <div className="rounded-lg border border-dashed py-12 text-center text-sm text-muted-foreground">
+          {query ? "No hay pedidos que coincidan con la búsqueda." : "No hay pedidos en este estado."}
+        </div>
+      ) : orders.length === 0 ? (
         <div className="rounded-lg border border-dashed py-16 text-center">
           <Package className="mx-auto h-10 w-10 text-muted-foreground" strokeWidth={1} />
           <p className="mt-3 text-sm text-muted-foreground">Aún no hay pedidos.</p>
         </div>
       ) : (
         <div className="space-y-3">
-          {orders.map((o: any) => {
+          {shown.map((o: any) => {
             const isOpen = expanded === o.id;
             const address = o.shipping_address?.address ?? o.shipping_address ?? null;
             return (
