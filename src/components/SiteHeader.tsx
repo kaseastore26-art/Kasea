@@ -96,7 +96,7 @@ export function SiteHeader() {
           <BrandLogo
             priority
             className="pointer-events-auto inline-flex items-center justify-center animate-float"
-            imageClassName="h-[4.25rem] w-auto max-w-[12rem] object-contain sm:h-[4.5rem] sm:max-w-[13rem] md:h-16 md:max-w-[12rem] lg:h-[4.5rem] lg:max-w-[13rem]"
+            imageClassName="h-auto w-[10.5rem] object-contain sm:w-[11.5rem] md:w-[11rem] lg:w-[12.5rem]"
           />
         </div>
 

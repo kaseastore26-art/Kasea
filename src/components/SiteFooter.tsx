@@ -33,7 +33,7 @@ export function SiteFooter() {
     <footer className="mt-24 border-t border-border/60 bg-sand/22">
       <div className="container-luxe grid grid-cols-1 gap-10 py-16 md:grid-cols-12 md:py-20">
         <div className="md:col-span-6">
-          <BrandLogo className="inline-flex" imageClassName="h-18 w-auto max-w-[13rem] object-contain md:h-22 md:max-w-[16rem]" />
+          <BrandLogo className="inline-flex" imageClassName="h-auto w-[13rem] object-contain md:w-[15rem]" />
           <p className="mt-5 max-w-sm text-sm leading-relaxed text-muted-foreground">
             <strong className="text-foreground">Eleva la protección de tu móvil a otro nivel.</strong>{" "}
             Fundas exclusivas, diseños únicos y detalles pensados para que tu móvil también refleje tu

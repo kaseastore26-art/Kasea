@@ -175,16 +175,22 @@ function AccessoriesSection() {
     <section className="border-b border-border/60 bg-background">
       <div className="container-luxe py-16 md:py-24">
         <div className="grid items-center gap-10 md:grid-cols-2 md:gap-16 lg:gap-20">
+          {/* Móvil: el título va arriba de la foto */}
+          <div className="order-0 -mb-4 md:hidden">
+            <p className="mb-4 text-base font-semibold uppercase tracking-[0.18em]">Accesorios</p>
+            <p className="font-display text-5xl leading-tight">Todo lo que tu móvil necesita.</p>
+          </div>
+
           <div className="order-2 max-w-xl md:order-1">
-            <p className="mb-4 text-base font-semibold uppercase tracking-[0.18em] md:text-lg">
+            <p className="mb-4 hidden text-base font-semibold uppercase tracking-[0.18em] md:block md:text-lg">
               Accesorios
             </p>
 
-            <h2 className="font-display text-5xl leading-tight md:text-7xl lg:text-8xl">
+            <h2 className="hidden font-display text-5xl leading-tight md:block md:text-7xl lg:text-8xl">
               Todo lo que tu móvil necesita.
             </h2>
 
-            <p className="mt-6 text-base leading-relaxed text-foreground/80 md:text-lg">
+            <p className="-mt-4 text-base md:mt-6 leading-relaxed text-foreground/80 md:text-lg">
               Dale el toque final a tu móvil con accesorios que combinan
               diseño, utilidad y ese estilo Kasea que se nota en cada detalle.
             </p>
