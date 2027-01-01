@@ -95,8 +95,8 @@ export function SiteHeader() {
         <div className="pointer-events-none absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 md:static md:translate-x-0 md:translate-y-0 md:order-first md:flex-shrink-0">
           <BrandLogo
             priority
-            className="pointer-events-auto inline-flex items-center justify-center animate-float"
-            imageClassName="h-auto w-[10.5rem] object-contain sm:w-[11.5rem] md:w-[11rem] lg:w-[12.5rem]"
+            className="pointer-events-auto inline-flex items-center justify-center animate-float-soft"
+            imageClassName="h-auto w-[10.5rem] object-contain sm:w-[11.5rem] md:w-[9rem] lg:w-[10rem]"
           />
         </div>
 
