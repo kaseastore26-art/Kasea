@@ -1,6 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { CardStars } from "@/components/reviews/CardStars";
-import { BestSellers, DuoCategories, HomeReviews } from "@/components/home/HomeSections";
+import { BestSellers, DuoCategories, HomeBenefits, HomeCollections, HomeReviews } from "@/components/home/HomeSections";
+import { ProductFaq } from "@/components/reviews/ProductInfoTabs";
 import { useQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { ArrowRight, Shield, Truck, Lock, Package, ChevronLeft, ChevronRight } from "lucide-react";
@@ -58,15 +59,26 @@ function HomePage() {
     <>
       <Hero />
 
+      {/* 4 ventajas: envío, hecha en España, protección 2 en 1, WhatsApp */}
+      <HomeBenefits />
+
       {/* Fundas y personalizadas, una al lado de la otra */}
       <DuoCategories customImage={lifestyleImg.url} />
 
       <BestSellers />
 
+      {/* Explora por categoría (fundas, personalizadas y accesorios) */}
+      <HomeCollections customImage={lifestyleImg.url} />
+
       <AccessoriesSection />
 
       {/* Solo opiniones reales publicadas desde Admin → Opiniones */}
       <HomeReviews />
+
+      {/* Las mismas preguntas frecuentes que en las fundas (Admin → Contenido) */}
+      <div className="container-luxe pb-20 md:pb-28">
+        <ProductFaq />
+      </div>
     </>
   );
 }
@@ -208,12 +220,33 @@ function Hero() {
   useEffect(() => {
     const interval = setInterval(() => {
       setHeroSlide((prev) => (prev + 1) % 2);
-    }, 3000);
+    }, 5000);
 
     return () => clearInterval(interval);
   }, []);
 
   const heroImages = [heroImg, heroSecondImg];
+  // Una frase distinta para cada foto (Admin → Contenido).
+  const slides = [
+    { l1: content.hero_title_line1, l2: content.hero_title_line2 },
+    { l1: content.hero2_title_line1 || content.hero_title_line1, l2: content.hero2_title_line2 || content.hero_title_line2 },
+  ];
+  // Las dos frases ocupan el mismo sitio y se funden al cambiar de foto.
+  const slideText = (
+    <span className="grid">
+      {slides.map((sl, i) => (
+        <span
+          key={i}
+          aria-hidden={i > 0 || undefined}
+          className={`[grid-area:1/1] transition-opacity duration-1000 ${heroSlide === i ? "opacity-100" : "opacity-0"}`}
+        >
+          {sl.l1}
+          <br />
+          <span className="italic font-normal">{sl.l2}</span>
+        </span>
+      ))}
+    </span>
+  );
 
   return (
     <section className="relative isolate overflow-hidden border-b border-border/60 bg-background">
@@ -244,9 +277,7 @@ function Hero() {
           <div className="absolute inset-y-0 left-0 z-20 flex w-[46%] items-center justify-center px-3">
             {/* Versión móvil del título: no es <h1> para que la página tenga un solo título principal */}
             <p className="font-display text-[1.45rem] font-semibold leading-[1.12] tracking-[-0.01em] text-foreground text-center [text-shadow:0_1px_8px_rgba(255,255,255,0.9)] xs:text-[1.7rem] sm:text-[2.1rem]">
-              {content.hero_title_line1}
-              <br />
-              <span className="italic font-normal">{content.hero_title_line2}</span>
+              {slideText}
             </p>
 
           </div>
@@ -285,9 +316,7 @@ function Hero() {
           <div className="max-w-2xl pb-12">
             <p className="eyebrow mt-8">&nbsp;</p>
             <h1 className="mt-4 max-w-3xl font-display text-6xl font-bold text-black leading-[1.02] tracking-[-0.01em] lg:text-[4.6rem]">
-              {content.hero_title_line1}
-              <br />
-              <span className="italic font-normal">{content.hero_title_line2}</span>
+              {slideText}
             </h1>
 
             <p className="mt-6 max-w-xl text-lg leading-relaxed text-black">

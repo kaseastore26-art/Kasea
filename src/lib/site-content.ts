@@ -26,6 +26,9 @@ export const SITE_CONTENT_DEFAULTS: SiteContent = {
   hero_intro:
     "En KASEA diseñamos exclusivamente fundas para iPhone. Elige tu modelo y, si no encuentras tu estilo, te lo creamos.",
   hero_cta: "Lo más vendido",
+  // Frase de la 2.ª foto de la portada (la 1.ª usa hero_title_line1/2).
+  hero2_title_line1: "DISEÑADA PARA ENAMORAR",
+  hero2_title_line2: "creada para proteger",
   // Datos legales (Términos y Política de Privacidad). Vacío = se muestra un
   // aviso "por completar" en la página legal.
   legal_business_name: "",
@@ -112,6 +115,8 @@ export const SITE_CONTENT_FIELDS: SiteContentField[] = [
   },
   { key: "hero_title_line1", label: "Portada · título (línea 1)" },
   { key: "hero_title_line2", label: "Portada · título (línea 2, en cursiva)" },
+  { key: "hero2_title_line1", label: "Portada · 2.ª foto · título (línea 1)", help: "La portada cambia de foto cada pocos segundos; esta es la frase de la segunda foto." },
+  { key: "hero2_title_line2", label: "Portada · 2.ª foto · título (línea 2, en cursiva)" },
   {
     key: "hero_intro",
     label: "Portada · texto de introducción",

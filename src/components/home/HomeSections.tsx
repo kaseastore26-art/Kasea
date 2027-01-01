@@ -2,14 +2,17 @@
 //   DuoCategories  "Belleza que protege" y "¿No ves la funda que quieres?", uno al lado del otro.
 //   BestSellers    "Los más vendidos": las 8 fundas que más se venden (cambia solo con las ventas).
 //   HomeReviews    opiniones REALES publicadas desde Admin → Opiniones (no sale si no hay).
+//   HomeBenefits   4 ventajas debajo de la portada.
+//   HomeCollections "Explora por categoría": fundas, personalizadas y accesorios.
 import { useEffect, useRef, useState } from "react";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import type { PublicReview } from "@/lib/reviews.functions";
 import { Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
-import { ArrowRight, BadgeCheck, ChevronLeft, ChevronRight, Plus } from "lucide-react";
-import { getBestSellingPublic } from "@/lib/catalog.functions";
+import { ArrowRight, BadgeCheck, ChevronLeft, ChevronRight, MessageCircle, Plus, ShieldCheck, Sparkles, Truck } from "lucide-react";
+import { getBestSellingPublic, getProductsPublic } from "@/lib/catalog.functions";
+import { WHATSAPP_NUMBER } from "@/components/WhatsAppButton";
 import { ACCESSORY_TAGS } from "@/lib/pricing";
 import { formatPrice, type ShopifyProduct } from "@/lib/shopify";
 import { CatalogPriceComparison } from "@/components/CatalogPriceComparison";
@@ -351,5 +354,114 @@ function HomeReviewCard({ r, onPhoto }: { r: PublicReview; onPhoto: (url: string
         </div>
       )}
     </article>
+  );
+}
+
+// ---------------------------------------------------------------------------
+// 4 ventajas (debajo de la portada). En móvil, 2 × 2.
+// ---------------------------------------------------------------------------
+export function HomeBenefits() {
+  const items = [
+    { icon: Truck, title: "Envío gratis", text: "En 24/48 h a península" },
+    { icon: Sparkles, title: "Hecha en España", text: "Diseñada y hecha una a una" },
+    { icon: ShieldCheck, title: "Protección 2 en 1", text: "Pantalla y cámaras" },
+    { icon: MessageCircle, title: "Atención por WhatsApp", text: "Te atendemos nosotros", href: `https://wa.me/${WHATSAPP_NUMBER}` },
+  ];
+  return (
+    <section className="border-b border-border/60 bg-[#f3ece2]">
+      <div className="container-luxe grid grid-cols-2 gap-3 py-6 md:grid-cols-4 md:gap-6 md:py-8">
+        {items.map((it) => {
+          const inner = (
+            <>
+              <span className="flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-full bg-[#6b1424] md:h-12 md:w-12">
+                <it.icon className="h-5 w-5 text-[#f0d08a] md:h-6 md:w-6" strokeWidth={1.6} />
+              </span>
+              <span className="min-w-0">
+                <span className="block text-[13px] font-semibold leading-tight text-[#6b1424] md:text-base">{it.title}</span>
+                <span className="mt-0.5 block text-[11px] leading-snug text-foreground/70 md:text-sm">{it.text}</span>
+              </span>
+            </>
+          );
+          const cls = "flex items-center gap-3 rounded-xl border border-[#e6dac6] bg-[#fbf7f1] p-3 md:gap-4 md:p-4";
+          return it.href ? (
+            <a key={it.title} href={it.href} target="_blank" rel="noopener noreferrer" className={`${cls} transition hover:border-[#b8975a]`}>
+              {inner}
+            </a>
+          ) : (
+            <div key={it.title} className={cls}>
+              {inner}
+            </div>
+          );
+        })}
+      </div>
+    </section>
+  );
+}
+
+// ---------------------------------------------------------------------------
+// "Explora por categoría": usa las MISMAS fotos y nombres de Admin → Categorías
+// (las de la página de Accesorios). Si una categoría no tiene foto allí, usa la
+// de uno de sus productos; si tampoco hay, no sale.
+// ---------------------------------------------------------------------------
+export function HomeCollections({ customImage }: { customImage: string }) {
+  const { data: overrides } = useCategoryImages();
+  const productsFn = useServerFn(getProductsPublic);
+  const { data: products = [] } = useQuery({
+    queryKey: ["home", "collections-products"],
+    queryFn: async () => (await productsFn()) as ShopifyProduct[],
+    staleTime: 5 * 60 * 1000,
+  });
+  const cat = (slug: string) => (overrides ?? []).find((c) => c.slug === slug && c.image_url);
+  const productImage = (tag: string) =>
+    products.find((p) => (p.node.tags ?? []).includes(tag) && p.node.images?.edges?.[0])?.node.images.edges[0].node.url ?? null;
+
+  const accessory = (slug: string, fallbackTitle: string) => {
+    const c = cat(slug);
+    return c
+      ? { to: `/accesorios/${slug}`, title: c.title || fallbackTitle, image: c.image_url, cover: true }
+      : { to: `/accesorios/${slug}`, title: fallbackTitle, image: productImage(slug), cover: false };
+  };
+
+  const tiles: Array<{ to: string; title: string; image: string | null; cover: boolean }> = [
+    {
+      to: "/fundas-sublimacion",
+      title: "Fundas",
+      image: pickCategoryImage(overrides, "sublimacion", "/brand/fundas-movil.png", "Fundas Kasea").url,
+      cover: true,
+    },
+    { to: "/personalizar", title: "Personalizadas", image: customImage, cover: true },
+    accessory("colgantes", "Cuerdas para el móvil"),
+    accessory("protectores", "Protectores"),
+    accessory("cargadores", "Cargadores"),
+    accessory("anillos", "Anillos MagSafe"),
+    accessory("airpods", "Fundas AirPods"),
+  ];
+  const visible = tiles.filter((t) => t.image);
+  if (visible.length < 3) return null;
+
+  return (
+    <section className="border-b border-border/60 bg-background">
+      <div className="container-luxe py-14 md:py-20">
+        <p className="text-center text-xs font-semibold uppercase tracking-[0.25em] text-gold">Colecciones</p>
+        <h2 className="mt-2 text-center font-display text-4xl md:text-5xl">Explora por categoría</h2>
+        <div className="-mx-4 mt-8 flex snap-x snap-mandatory gap-3 overflow-x-auto px-4 pb-2 [scrollbar-width:none] md:mx-0 md:mt-10 md:grid md:grid-cols-7 md:gap-4 md:overflow-visible md:px-0 [&::-webkit-scrollbar]:hidden">
+          {visible.map((t) => (
+            <Link key={t.to} to={t.to} className="group w-[38%] shrink-0 snap-start sm:w-[28%] md:w-auto">
+              <div className="aspect-[3/4] overflow-hidden rounded-xl bg-white">
+                <img
+                  src={t.image!}
+                  alt={t.title}
+                  loading="lazy"
+                  className={`h-full w-full transition-transform duration-700 group-hover:scale-[1.04] ${
+                    t.cover ? "object-cover" : "object-contain p-3"
+                  }`}
+                />
+              </div>
+              <p className="mt-2 text-center text-xs font-semibold uppercase leading-tight tracking-[0.1em] md:text-[12px]">{t.title}</p>
+            </Link>
+          ))}
+        </div>
+      </div>
+    </section>
   );
 }
