@@ -4,6 +4,9 @@
 //
 // - La clave (token) la genera el dueño en developers.facebook.com y la pone en
 //   Render como INSTAGRAM_ACCESS_TOKEN. NUNCA se muestra en la web.
+// - Apps nuevas de Meta ("inicio de sesión unificado"): la clave no caduca y se
+//   usa con graph.facebook.com + el número de la cuenta de Instagram, que va en
+//   Render como INSTAGRAM_ACCOUNT_ID. Si esa variable está, se usa este modo.
 // - El token caduca a los 60 días: el reloj (api/cron-emails) lo renueva solo
 //   cada 7 días y guarda el nuevo en la tabla `instagram_feed` (solo servidor).
 // - Las publicaciones se guardan en esa misma tabla y se piden a Instagram como
@@ -24,6 +27,14 @@ export type InstagramPost = {
 export type InstagramFeed = { username: string; posts: InstagramPost[] };
 
 const GRAPH = "https://graph.instagram.com";
+const FB_GRAPH = "https://graph.facebook.com/v27.0";
+
+/** Modo "unificado": devuelve la base para /media y /perfil; si no, el modo clásico (/me). */
+function endpoints() {
+  const igId = (process.env.INSTAGRAM_ACCOUNT_ID || "").trim();
+  if (igId) return { profile: `${FB_GRAPH}/${igId}`, media: `${FB_GRAPH}/${igId}/media`, unified: true };
+  return { profile: `${GRAPH}/me`, media: `${GRAPH}/me/media`, unified: false };
+}
 const FEED_MAX_AGE_MS = 60 * 60 * 1000; // 1 hora
 const REFRESH_EVERY_MS = 7 * 24 * 60 * 60 * 1000; // 7 días
 
@@ -83,12 +94,13 @@ function toPost(m: any): InstagramPost | null {
 
 async function fetchFromInstagram(token: string, picks: string[]): Promise<InstagramFeed> {
   const fields = "id,caption,media_type,media_url,thumbnail_url,permalink";
-  const meRes = await fetch(`${GRAPH}/me?fields=username&access_token=${encodeURIComponent(token)}`);
+  const ep = endpoints();
+  const meRes = await fetch(`${ep.profile}?fields=username&access_token=${encodeURIComponent(token)}`);
   const me = meRes.ok ? ((await meRes.json()) as any) : {};
 
   // Sin elegidos: basta con la primera página. Con elegidos: hasta ~100 posts.
   const all: any[] = [];
-  let url: string | null = `${GRAPH}/me/media?fields=${fields}&limit=${picks.length ? 50 : 12}&access_token=${encodeURIComponent(token)}`;
+  let url: string | null = `${ep.media}?fields=${fields}&limit=${picks.length ? 50 : 12}&access_token=${encodeURIComponent(token)}`;
   for (let page = 0; url && page < (picks.length ? 2 : 1); page++) {
     const res: Response = await fetch(url);
     if (!res.ok) {
@@ -152,6 +164,7 @@ export async function getInstagramFeed(): Promise<InstagramFeed | null> {
 
 /** Lo llama el reloj: renueva el token cada 7 días para que no caduque nunca. */
 export async function refreshInstagramTokenIfDue(): Promise<string> {
+  if (endpoints().unified) return "no caduca"; // la clave del modo unificado es para siempre
   const row = await readRow();
   const token = await currentToken(row);
   if (!token) return "sin token";
