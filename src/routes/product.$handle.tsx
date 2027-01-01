@@ -743,7 +743,7 @@ if (typeof fbq === "function") {
         </div>
       </div>
 
-      {isCaseProduct && <ProductInfoTabs description={p.description} />}
+      {isCaseProduct && <ProductInfoTabs description={p.description} title={p.title} />}
 
       {useCaseModelStock && (
         <CaseLayers

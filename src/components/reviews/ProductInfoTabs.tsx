@@ -6,6 +6,7 @@ import { useState, type ReactNode } from "react";
 import { Minus, Plus } from "lucide-react";
 import { useSiteContent } from "@/hooks/useSiteContent";
 import { RichText, parseFaq } from "@/components/RichText";
+import { GIFT_MIN_CASES, MULTI_CASE_DISCOUNT_PERCENT, MULTI_CASE_PROMO_ON } from "@/lib/pricing";
 
 function Tab({
   title,
@@ -61,7 +62,7 @@ function FaqList({ text }: { text: string }) {
   );
 }
 
-export function ProductInfoTabs({ description }: { description?: string | null }) {
+export function ProductInfoTabs({ description, title }: { description?: string | null; title?: string }) {
   const c = useSiteContent();
   const desc = (description ?? "").trim();
   const why = (c.product_why_us ?? "").trim();
@@ -73,12 +74,11 @@ export function ProductInfoTabs({ description }: { description?: string | null }
     <section className="mx-auto mt-14 max-w-3xl space-y-3 md:mt-20">
       {(desc || why) && (
         <Tab title="Descripción" defaultOpen>
-          {desc && <RichText text={desc} />}
-          {why && (
-            <div className={desc ? "mt-6 border-t border-[#EBE3D6] pt-6" : ""}>
-              <RichText text={why} />
-            </div>
-          )}
+          <div className="space-y-8">
+            {desc && <RichText text={title && !/^#\s/.test(desc) ? `# ${title}\n${desc}` : desc} tone="brand" />}
+            {why && <RichText text={why} tone="brand" />}
+            <BrandExtras />
+          </div>
         </Tab>
       )}
       {ship && (
@@ -87,6 +87,56 @@ export function ProductInfoTabs({ description }: { description?: string | null }
         </Tab>
       )}
     </section>
+  );
+}
+
+// Bloques fijos al final de la descripción (iguales en todas las fundas).
+// Las ofertas salen de pricing.ts: si cambian allí, cambian aquí solas.
+function BrandExtras() {
+  const perks = [
+    { big: "GRATIS", text: "Envío 24/48 h en península" },
+    ...(MULTI_CASE_PROMO_ON ? [{ big: `−${MULTI_CASE_DISCOUNT_PERCENT} %`, text: "En tu segunda funda" }] : []),
+    ...(GIFT_MIN_CASES > 0 ? [{ big: "REGALO", text: `Protector de cristal al comprar ${GIFT_MIN_CASES} fundas` }] : []),
+  ];
+  const trust = [
+    { t: "Devoluciones en 14 días", d: "Para fundas no personalizadas." },
+    { t: "Pago seguro", d: "Tus datos y transacciones protegidos." },
+    { t: "Garantía de calidad", d: "Estamos aquí para ayudarte si tu producto presenta algún defecto." },
+  ];
+  return (
+    <>
+      <div className="rounded-xl bg-[#6b1424] px-5 py-6 text-white md:px-8 md:py-7">
+        <p className="mb-3 text-center font-display text-2xl md:text-3xl">Más fundas, más ventajas</p>
+        <div className="divide-y divide-white/20">
+          {perks.map((k) => (
+            <div key={k.big} className="flex items-baseline gap-4 py-3">
+              <span className="w-[5.5rem] flex-shrink-0 text-lg font-bold text-[#f0d08a] md:text-xl">{k.big}</span>
+              <span className="text-[15px]">{k.text}</span>
+            </div>
+          ))}
+        </div>
+      </div>
+
+      <div>
+        <h3 className="mb-4 font-display text-2xl leading-tight text-[#6b1424] md:text-3xl">Compra con total tranquilidad.</h3>
+        <ul className="space-y-4 rounded-xl border border-[#EBE3D6] bg-white px-5 py-5 md:px-6">
+          {trust.map((x) => (
+            <li key={x.t} className="flex gap-3">
+              <span className="text-[#6b1424]" aria-hidden>✓</span>
+              <div>
+                <p className="font-semibold text-[#6b1424]">{x.t}</p>
+                <p className="text-[15px] text-foreground/75">{x.d}</p>
+              </div>
+            </li>
+          ))}
+        </ul>
+      </div>
+
+      <div className="pt-2 text-center">
+        <p className="font-display text-3xl tracking-[0.2em] text-[#6b1424]">KASEA</p>
+        <p className="mt-1 text-[11px] font-semibold uppercase tracking-[0.3em] text-gold">Tu estilo. Tu esencia. Tu funda.</p>
+      </div>
+    </>
   );
 }
 
