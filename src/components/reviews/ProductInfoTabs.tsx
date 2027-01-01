@@ -1,15 +1,27 @@
 // Pestañas desplegables de la ficha de las fundas:
-// Descripción · Por qué elegirnos · Preguntas frecuentes · Envío, devoluciones y pago seguro.
+// Descripción (abierta, con "Por qué elegirnos" dentro) · Envío, devoluciones y pago seguro.
+// Las Preguntas frecuentes van aparte (ProductFaq), debajo de los productos recomendados.
 // El vídeo ahora sale en el apartado de la funda (CaseLayers). Los textos se cambian en Admin → Textos. Una pestaña vacía no sale.
 import { useState, type ReactNode } from "react";
 import { Minus, Plus } from "lucide-react";
 import { useSiteContent } from "@/hooks/useSiteContent";
 import { RichText, parseFaq } from "@/components/RichText";
 
-function Tab({ title, children, onOpen }: { title: string; children: ReactNode; onOpen?: () => void }) {
-  const [open, setOpen] = useState(false);
+function Tab({
+  title,
+  children,
+  onOpen,
+  defaultOpen = false,
+}: {
+  title: string;
+  children: ReactNode;
+  onOpen?: () => void;
+  defaultOpen?: boolean;
+}) {
+  const [open, setOpen] = useState(defaultOpen);
   return (
     <details
+      open={defaultOpen || undefined}
       className="group rounded-xl border border-[#EBE3D6] bg-background"
       onToggle={(e) => {
         const isOpen = (e.currentTarget as HTMLDetailsElement).open;
@@ -53,26 +65,20 @@ export function ProductInfoTabs({ description }: { description?: string | null }
   const c = useSiteContent();
   const desc = (description ?? "").trim();
   const why = (c.product_why_us ?? "").trim();
-  const faq = (c.product_faq ?? "").trim();
   const ship = (c.product_shipping ?? "").trim();
 
-  if (!desc && !why && !faq && !ship) return null;
+  if (!desc && !why && !ship) return null;
 
   return (
     <section className="mx-auto mt-14 max-w-3xl space-y-3 md:mt-20">
-      {desc && (
-        <Tab title="Descripción">
-          <RichText text={desc} />
-        </Tab>
-      )}
-      {why && (
-        <Tab title="Por qué elegirnos">
-          <RichText text={why} />
-        </Tab>
-      )}
-      {faq && parseFaq(faq).length > 0 && (
-        <Tab title="Preguntas frecuentes">
-          <FaqList text={faq} />
+      {(desc || why) && (
+        <Tab title="Descripción" defaultOpen>
+          {desc && <RichText text={desc} />}
+          {why && (
+            <div className={desc ? "mt-6 border-t border-[#EBE3D6] pt-6" : ""}>
+              <RichText text={why} />
+            </div>
+          )}
         </Tab>
       )}
       {ship && (
@@ -80,6 +86,21 @@ export function ProductInfoTabs({ description }: { description?: string | null }
           <RichText text={ship} headings />
         </Tab>
       )}
+    </section>
+  );
+}
+
+// Preguntas frecuentes de la ficha: van solas, al final (debajo de "También te puede gustar").
+export function ProductFaq() {
+  const c = useSiteContent();
+  const faq = (c.product_faq ?? "").trim();
+  if (!faq || parseFaq(faq).length === 0) return null;
+  return (
+    <section className="mx-auto mt-20 max-w-3xl md:mt-28">
+      <h2 className="mb-6 text-center font-display text-3xl">Preguntas frecuentes</h2>
+      <div className="rounded-xl border border-[#EBE3D6] bg-background px-5 py-4 text-sm leading-relaxed text-muted-foreground md:px-6 md:py-5">
+        <FaqList text={faq} />
+      </div>
     </section>
   );
 }

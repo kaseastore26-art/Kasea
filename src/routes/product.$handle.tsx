@@ -23,7 +23,8 @@ import { FavoriteButton } from "@/components/FavoriteButton";
 import { CatalogPriceComparison } from "@/components/CatalogPriceComparison";
 import { SITE_URL } from "@/lib/seo";
 import { getReviewSummariesPublic } from "@/lib/reviews.functions";
-import { ProductInfoTabs } from "@/components/reviews/ProductInfoTabs";
+import { ProductFaq, ProductInfoTabs } from "@/components/reviews/ProductInfoTabs";
+import { CardStars } from "@/components/reviews/CardStars";
 import { ReviewsSection } from "@/components/reviews/ReviewsSection";
 import { RatingLink } from "@/components/reviews/RatingLink";
 import { DeliveryAndPayment, LOW_STOCK_THRESHOLD, LowStockBar, ProductPerks } from "@/components/ProductPerks";
@@ -366,7 +367,7 @@ useEffect(() => {
 
   const productsFn = useServerFn(getProductsPublic);
   const { data: related = [] } = useQuery({
-    queryKey: ["related", p.id],
+    queryKey: ["related", p.id, isCaseProduct],
     queryFn: async () => {
       const all = (await productsFn()) as ShopifyProduct[];
       const available = all.filter((e) => e.node.id !== p.id);
@@ -377,15 +378,34 @@ useEffect(() => {
         return products[Math.floor(Math.random() * products.length)];
       };
 
-      return [
-        { product: pickRandom("colgantes"), category: "/accesorios/colgantes" },
-        { product: pickRandom("protectores"), category: "/accesorios/protectores" },
-        { product: pickRandom("cargadores"), category: "/accesorios/cargadores" },
-        { product: pickRandom("otros"), category: "/accesorios/otros" },
-      ].filter(
-        (item): item is { product: ShopifyProduct; category: string } =>
-          item.product !== null,
+      const shuffle = <T,>(arr: T[]) => {
+        const a = [...arr];
+        for (let i = a.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          [a[i], a[j]] = [a[j], a[i]];
+        }
+        return a;
+      };
+      const accCategory = (e: ShopifyProduct) => {
+        const tags = e.node.tags ?? [];
+        const t = ["colgantes", "protectores", "cargadores", "otros"].find((x) => tags.includes(x));
+        return t ? `/accesorios/${t}` : null;
+      };
+
+      // En una funda: 8 fundas más, al azar. En un accesorio: uno de cada tipo
+      // (como antes) y se completa con más accesorios hasta 8.
+      if (isCaseProduct) {
+        return shuffle(available.filter((e) => !(e.node.tags ?? []).some((t) => ACCESSORY_TAGS.includes(t))))
+          .slice(0, 8)
+          .map((product) => ({ product, category: `/product/${product.node.handle}` }));
+      }
+      const first = [pickRandom("colgantes"), pickRandom("protectores"), pickRandom("cargadores"), pickRandom("otros")].filter(
+        (x): x is ShopifyProduct => x !== null,
       );
+      const rest = shuffle(available.filter((e) => accCategory(e) && !first.includes(e)));
+      return [...first, ...rest]
+        .slice(0, 8)
+        .map((product) => ({ product, category: accCategory(product) ?? "/tienda" }));
     },
   });
 
@@ -500,13 +520,13 @@ if (typeof fbq === "function") {
             </div>
             <FavoriteButton product={product} className="mt-1 h-11 w-11 flex-shrink-0" />
           </div>
-          <RatingLink handle={p.handle} />
           <div className="mt-3 flex flex-wrap items-baseline gap-3">
             <p className="text-3xl font-display">{variant && formatPrice(displayAmount, variant.price.currencyCode)}</p>
             {variant && isCaseProduct && (
               <CatalogPriceComparison product={p} amount={displayAmount} currencyCode={variant.price.currencyCode} magsafe={isMagSafe} detail />
             )}
           </div>
+          <RatingLink handle={p.handle} />
           {useCaseModelStock ? (
             /* Ventajas y datos reales (personas viendo, vendidas…) */
             <ProductPerks handle={p.handle} />
@@ -758,26 +778,13 @@ if (typeof fbq === "function") {
       )}
 
       {related.length > 0 && (
-        <section className="mt-24 md:mt-32">
-          <h2 className="font-display text-3xl mb-8">También te puede gustar</h2>
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-6 md:gap-8">
-            {related.map((rel) => {
-              const img = rel.product.node.images?.edges?.[0]?.node;
-              return (
-                <Link key={rel.product.node.id} to={rel.category} className="group">
-                  <div className="aspect-[4/5] bg-white overflow-hidden mb-3 rounded-xl">
-                    {img && <img src={img.url} alt={img.altText ?? rel.product.node.title} className="w-full h-full object-contain p-3 md:p-5 group-hover:scale-105 transition-transform duration-700" loading="lazy" />}
-                  </div>
-                  <div className="flex justify-between items-baseline">
-                    <h3 className="font-display text-base">{rel.product.node.title}</h3>
-                    <span className="text-sm">{formatPrice(rel.product.node.priceRange.minVariantPrice.amount, rel.product.node.priceRange.minVariantPrice.currencyCode)}</span>
-                  </div>
-                </Link>
-              );
-            })}
-          </div>
-        </section>
+        <RelatedCarousel
+          title="También te puede gustar"
+          items={related}
+        />
       )}
+
+      {isCaseProduct && <ProductFaq />}
     </div>
   );
 }
@@ -891,5 +898,99 @@ function ProductGallery({
         </div>
       )}
     </div>
+  );
+}
+
+// ---------------------------------------------------------------------------
+// "También te puede gustar": carrusel de hasta 8 productos. En móvil se desliza
+// con el dedo (se ven 2 y un poco del siguiente); en ordenador, con flechas.
+// ---------------------------------------------------------------------------
+function RelatedCarousel({
+  title,
+  items,
+}: {
+  title: string;
+  items: Array<{ product: ShopifyProduct; category: string }>;
+}) {
+  const track = useRef<HTMLDivElement | null>(null);
+  const [edges, setEdges] = useState({ start: true, end: false });
+  const update = () => {
+    const el = track.current;
+    if (!el) return;
+    setEdges({ start: el.scrollLeft < 8, end: el.scrollLeft + el.clientWidth >= el.scrollWidth - 8 });
+  };
+  useEffect(() => {
+    update();
+    window.addEventListener("resize", update);
+    return () => window.removeEventListener("resize", update);
+  }, [items.length]);
+  const scrollBy = (dir: 1 | -1) => {
+    const el = track.current;
+    if (!el) return;
+    el.scrollBy({ left: dir * el.clientWidth * 0.9, behavior: "smooth" });
+  };
+
+  return (
+    <section className="mt-24 md:mt-32">
+      <div className="mb-8 flex items-end justify-between gap-4">
+        <h2 className="font-display text-3xl">{title}</h2>
+        <div className="hidden gap-2 md:flex">
+          <button
+            type="button"
+            aria-label="Anteriores"
+            onClick={() => scrollBy(-1)}
+            disabled={edges.start}
+            className="flex h-10 w-10 items-center justify-center rounded-full border border-border bg-background transition hover:bg-muted disabled:opacity-30"
+          >
+            <ChevronLeft className="h-5 w-5" />
+          </button>
+          <button
+            type="button"
+            aria-label="Siguientes"
+            onClick={() => scrollBy(1)}
+            disabled={edges.end}
+            className="flex h-10 w-10 items-center justify-center rounded-full border border-border bg-background transition hover:bg-muted disabled:opacity-30"
+          >
+            <ChevronRight className="h-5 w-5" />
+          </button>
+        </div>
+      </div>
+      <div
+        ref={track}
+        onScroll={update}
+        className="-mx-4 flex snap-x snap-mandatory gap-4 overflow-x-auto scroll-px-4 px-4 pb-2 [scrollbar-width:none] md:mx-0 md:gap-6 md:px-0 md:scroll-px-0 [&::-webkit-scrollbar]:hidden"
+      >
+        {items.map((rel) => {
+          const node = rel.product.node;
+          const img = node.images?.edges?.[0]?.node;
+          return (
+            <Link
+              key={node.id}
+              to={rel.category}
+              className="group w-[44%] shrink-0 snap-start sm:w-[31%] md:w-[calc((100%-4.5rem)/4)]"
+            >
+              <div className="mb-3 aspect-[4/5] overflow-hidden rounded-xl bg-white">
+                {img && (
+                  <img
+                    src={img.url}
+                    alt={img.altText ?? node.title}
+                    className="h-full w-full object-contain p-3 transition-transform duration-700 group-hover:scale-105 md:p-5"
+                    loading="lazy"
+                  />
+                )}
+              </div>
+              <CardStars handle={node.handle} className="mb-1" />
+              <h3 className="font-display text-base leading-tight">{node.title}</h3>
+              <div className="mt-1 flex flex-wrap items-baseline gap-2">
+                <span className="whitespace-nowrap text-sm tabular-nums">
+                  {formatPrice(node.priceRange.minVariantPrice.amount, node.priceRange.minVariantPrice.currencyCode)}
+                </span>
+                <CatalogPriceComparison product={node} />
+              </div>
+            </Link>
+          );
+        })}
+      </div>
+    </section>
   );
 }

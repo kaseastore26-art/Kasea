@@ -137,6 +137,19 @@
   to   { transform: translateX(-50%); }
 }
 
+/* Cinta superior: movimiento continuo; más rápida en móvil, pausa al pasar el ratón. */
+.kasea-marquee-track {
+  animation: marquee 22s linear infinite;
+  will-change: transform;
+}
+@media (min-width: 768px) {
+  .kasea-marquee-track { animation-duration: 40s; }
+}
+.kasea-marquee:hover .kasea-marquee-track { animation-play-state: paused; }
+@media (prefers-reduced-motion: reduce) {
+  .kasea-marquee-track { animation-duration: 90s; }
+}
+
 @keyframes float {
   0%, 100% { transform: translateY(0); }
   50%      { transform: translateY(-12px); }

@@ -12,6 +12,13 @@ export type SiteContent = Record<string, string>;
 
 export const SITE_CONTENT_DEFAULTS: SiteContent = {
   announcement_text: "Envío gratis en todas las fundas",
+  // Cinta superior: una frase por línea (se van deslizando sin parar).
+  announcement_messages: [
+    "Envío gratis a península en 24/48 h",
+    "Diseñadas y hechas en España",
+    "Protección 2 en 1: pantalla y cámaras",
+    "Atención directa por WhatsApp",
+  ].join("\n"),
   // Nieve cayendo en la portada: "si" / "no".
   snow_enabled: "si",
   hero_title_line1: "TU MOVIL MERECE",
@@ -98,9 +105,10 @@ export const SITE_CONTENT_FIELDS: SiteContentField[] = [
     help: "Copos de nieve suaves cayendo en la página de inicio. Enciéndela en invierno y apágala después de Reyes.",
   },
   {
-    key: "announcement_text",
+    key: "announcement_messages",
     label: "Barra de anuncio (cinta superior)",
-    help: "Frase que se desliza arriba del todo. Ej.: “Rebajas de primavera -20%”.",
+    help: "Frases que se deslizan arriba del todo. Escribe UNA FRASE POR LÍNEA (3 o 4 quedan mejor).",
+    multiline: true,
   },
   { key: "hero_title_line1", label: "Portada · título (línea 1)" },
   { key: "hero_title_line2", label: "Portada · título (línea 2, en cursiva)" },
