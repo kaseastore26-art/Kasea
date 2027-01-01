@@ -485,10 +485,14 @@ if (typeof fbq === "function") {
   const images = useMemo(() => {
     const valid = (overrides ?? []).filter((o) => o.image_url && o.image_url.trim() !== "");
     if (valid.length > 0) {
-      return valid.map((o) => ({ node: { url: o.image_url, altText: o.alt } }));
+      return valid.map((o) => ({ node: { url: o.image_url, altText: o.alt, isVideo: false } }));
     }
-    return p.images.edges;
-  }, [overrides, p.images.edges]);
+    // Galería completa (fotos + vídeos, en el orden de Admin → Productos).
+    if (p.gallery && p.gallery.length > 0) {
+      return p.gallery.map((g) => ({ node: { url: g.url, altText: g.alt, isVideo: g.isVideo } }));
+    }
+    return p.images.edges.map((e) => ({ node: { ...e.node, isVideo: false } }));
+  }, [overrides, p.images.edges, p.gallery]);
 
   return (
     <div className="container-luxe py-6 md:py-8">
@@ -503,9 +507,10 @@ if (typeof fbq === "function") {
       <div className="grid md:grid-cols-2 gap-8 lg:gap-14">
         <ProductGallery
           key={p.id}
-          images={images.map((im: { node: { url: string; altText?: string | null } }) => ({
+          images={images.map((im: { node: { url: string; altText?: string | null; isVideo?: boolean } }) => ({
             url: im.node.url,
             alt: im.node.altText ?? p.title,
+            isVideo: !!im.node.isVideo,
           }))}
           index={selectedImgIdx}
           onChange={setSelectedImgIdx}
@@ -748,7 +753,7 @@ if (typeof fbq === "function") {
 
       {useCaseModelStock && (
         <CaseLayers
-          designUrl={images[0]?.node.url}
+          designUrl={images.find((im) => !im.node.isVideo)?.node.url}
           magsafe={isMagSafe}
         />
       )}
@@ -795,13 +800,14 @@ if (typeof fbq === "function") {
 // ---------------------------------------------------------------------------
 // Galería de fotos: foto grande con contador "2/4", flechas (ordenador),
 // deslizar con el dedo (móvil) y miniaturas debajo. Con 1 foto, se ve como antes.
+// Los vídeos salen como una foto más: solos, en silencio y en bucle.
 // ---------------------------------------------------------------------------
 function ProductGallery({
   images,
   index,
   onChange,
 }: {
-  images: Array<{ url: string; alt: string }>;
+  images: Array<{ url: string; alt: string; isVideo?: boolean }>;
   index: number;
   onChange: (i: number) => void;
 }) {
@@ -837,7 +843,20 @@ function ProductGallery({
           if (Math.abs(dx) > 40) go(current + (dx < 0 ? 1 : -1));
         }}
       >
-        {images[current] && (
+        {images[current]?.isVideo && (
+          <video
+            key={images[current].url}
+            src={images[current].url}
+            autoPlay
+            muted
+            loop
+            playsInline
+            preload="auto"
+            aria-label={images[current].alt}
+            className="h-full w-full object-cover"
+          />
+        )}
+        {images[current] && !images[current].isVideo && (
           <img
             src={images[current].url}
             alt={images[current].alt}
@@ -893,9 +912,18 @@ function ProductGallery({
               className={`h-20 w-16 flex-shrink-0 overflow-hidden rounded-lg border-2 bg-white transition ${
                 i === current ? "border-espresso" : "border-transparent opacity-70 hover:opacity-100"
               }`}
-              aria-label={`Ver foto ${i + 1}`}
+              aria-label={im.isVideo ? `Ver vídeo ${i + 1}` : `Ver foto ${i + 1}`}
             >
-              <img src={im.url} alt="" className="h-full w-full object-contain" loading="lazy" />
+              {im.isVideo ? (
+                <span className="relative block h-full w-full">
+                  <video src={`${im.url}#t=0.5`} muted playsInline preload="metadata" className="h-full w-full object-cover" />
+                  <span className="absolute inset-0 flex items-center justify-center bg-black/20">
+                    <span className="flex h-7 w-7 items-center justify-center rounded-full bg-white/90 text-[11px] text-black">▶</span>
+                  </span>
+                </span>
+              ) : (
+                <img src={im.url} alt="" className="h-full w-full object-contain" loading="lazy" />
+              )}
             </button>
           ))}
         </div>

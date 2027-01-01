@@ -26,7 +26,8 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { formatPrice } from "@/lib/shopify";
-import { uploadImage, pickFile, pickFiles } from "@/lib/admin-upload";
+import { uploadImage, pickFile, pickFiles, uploadVideo, pickVideo } from "@/lib/admin-upload";
+import { isVideoUrl } from "@/lib/media";
 import { whitenBackground, equalizeSize } from "@/lib/product-image";
 import {
   listProductsAdmin,
@@ -246,6 +247,34 @@ function AdminProductos() {
       }
     } catch (e) {
       toast.error("No se pudo subir la imagen", {
+        description: e instanceof Error ? e.message : undefined,
+      });
+    } finally {
+      setUploading(false);
+    }
+  }
+
+  // Vídeo para la galería: se guarda junto a las fotos y sale en la ficha en bucle y sin sonido.
+  async function handleExtraVideoUpload() {
+    const file = await pickVideo();
+    if (!file) return;
+    if (file.type === "video/quicktime" || /\.mov$/i.test(file.name)) {
+      toast.warning("Este vídeo es .MOV", {
+        description: "Puede que no se vea en Android ni en Chrome. Mejor súbelo en MP4 (pídeme que te lo convierta).",
+      });
+    }
+    if (file.size > 15 * 1024 * 1024) {
+      toast.warning(`El vídeo pesa ${(file.size / 1024 / 1024).toFixed(0)} MB`, {
+        description: "Tardará en cargar en el móvil. Lo ideal es menos de 8 MB.",
+      });
+    }
+    setUploading(true);
+    try {
+      const url = await uploadVideo(file);
+      setForm((f) => ({ ...f, extraImages: [...f.extraImages, url] }));
+      toast.success("Vídeo añadido", { description: "Recuerda pulsar Guardar." });
+    } catch (e) {
+      toast.error("No se pudo subir el vídeo", {
         description: e instanceof Error ? e.message : undefined,
       });
     } finally {
@@ -800,16 +829,24 @@ function AdminProductos() {
             </div>
 
             <div className="rounded-lg border border-dashed p-3">
-              <Label>Más fotos (galería)</Label>
+              <Label>Más fotos y vídeos (galería)</Label>
               <p className="mt-1 text-xs text-muted-foreground">
                 Salen en la ficha del producto, detrás de la principal: puesta en el móvil, detalle, por detrás…
-                Puedes elegir varias a la vez.
+                Puedes elegir varias fotos a la vez. Los vídeos (MP4, cortos y de menos de 8 MB) se ven solos,
+                sin sonido y en bucle. Ordénalos con las flechas.
               </p>
               {form.extraImages.length > 0 && (
                 <div className="mt-3 grid grid-cols-3 gap-2 sm:grid-cols-4">
                   {form.extraImages.map((url, i) => (
                     <div key={url + i} className="overflow-hidden rounded border bg-secondary">
-                      <img src={url} alt="" className="aspect-square w-full object-cover" />
+                      {isVideoUrl(url) ? (
+                        <div className="relative">
+                          <video src={`${url}#t=0.5`} muted playsInline preload="metadata" className="aspect-square w-full object-cover" />
+                          <span className="absolute left-1 top-1 rounded bg-black/70 px-1.5 py-0.5 text-[10px] font-semibold text-white">▶ Vídeo</span>
+                        </div>
+                      ) : (
+                        <img src={url} alt="" className="aspect-square w-full object-cover" />
+                      )}
                       <div className="flex items-center justify-between px-1 py-0.5">
                         <button
                           type="button"
@@ -855,6 +892,17 @@ function AdminProductos() {
               >
                 {uploading ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Plus className="h-3.5 w-3.5" />}
                 Añadir foto
+              </Button>
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={handleExtraVideoUpload}
+                disabled={uploading}
+                className="ml-2 mt-3 gap-1"
+              >
+                {uploading ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Plus className="h-3.5 w-3.5" />}
+                Añadir vídeo
               </Button>
             </div>
 

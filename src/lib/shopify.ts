@@ -53,6 +53,8 @@ export interface ShopifyProduct {
     collections?: { edges: Array<{ node: { title: string; handle: string } }> };
     priceRange: { minVariantPrice: { amount: string; currencyCode: string } };
     images: { edges: Array<{ node: ShopifyImage }> };
+    /** Galería completa en orden (fotos y vídeos). `images` solo lleva fotos. */
+    gallery?: Array<{ url: string; alt: string | null; isVideo: boolean }>;
     variants: { edges: Array<{ node: ShopifyVariant }> };
     options: Array<{ name: string; values: string[] }>;
   };

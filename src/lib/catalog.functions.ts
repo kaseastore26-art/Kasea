@@ -1,4 +1,5 @@
 import { addCentsToAmount, isCaseProduct, magsafeExtraCents } from "@/lib/pricing";
+import { isVideoUrl } from "./media";
 import { COMBO_HANDLES, COMBO_HANDLES_FILTER } from "@/lib/combos";
 // ============================================================================
 // Capa de datos del CATÁLOGO — lee de Supabase (reemplaza a Shopify).
@@ -70,6 +71,8 @@ const PRODUCT_SELECT = `
 
 // Convierte una fila de Supabase al shape `ShopifyProduct` que usa la UI.
 function rowToShopifyProduct(row: ProductRow): ShopifyProduct {
+  // Los vídeos de la galería solo salen en la ficha (campo `gallery`); en el
+  // resto de la web (tarjetas, carrito, Google, Meta…) solo se usan las fotos.
   const variants = [...(row.product_variants ?? [])].sort((a, b) => a.position - b.position);
   const images = [...(row.product_images ?? [])].sort((a, b) => a.position - b.position);
   const currency = row.currency || "EUR";
@@ -98,8 +101,11 @@ function rowToShopifyProduct(row: ProductRow): ShopifyProduct {
         minVariantPrice: { amount: centsToAmount(minCents), currencyCode: currency },
       },
       images: {
-        edges: images.map((img) => ({ node: { url: img.url, altText: img.alt || null } })),
+        edges: images
+          .filter((img) => !isVideoUrl(img.url))
+          .map((img) => ({ node: { url: img.url, altText: img.alt || null } })),
       },
+      gallery: images.map((img) => ({ url: img.url, alt: img.alt || null, isVideo: isVideoUrl(img.url) })),
       variants: {
         edges: variants.map((v) => {
           const opts = Array.isArray(v.selected_options)
