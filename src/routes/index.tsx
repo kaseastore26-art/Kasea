@@ -1,6 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { CardStars } from "@/components/reviews/CardStars";
-import { BestSellers, DuoCategories, HomeBenefits, HomeCollections, HomeReviews } from "@/components/home/HomeSections";
+import { BestSellers, DuoCategories, HomeBenefits, HomeReviews } from "@/components/home/HomeSections";
 import { ProductFaq } from "@/components/reviews/ProductInfoTabs";
 import { InstagramFeed } from "@/components/InstagramFeed";
 import { useQuery } from "@tanstack/react-query";
@@ -68,8 +68,7 @@ function HomePage() {
 
       <BestSellers />
 
-      {/* Accesorios: las 5 categorías con sus fotos de Admin → Categorías */}
-      <HomeCollections />
+      <AccessoriesSection />
 
       {/* Nuestra historia: pendiente de la foto buena. Para activarla, volver a poner aquí <BrandStorySection /> */}
 
