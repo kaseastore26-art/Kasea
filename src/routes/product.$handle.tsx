@@ -25,6 +25,7 @@ import { SITE_URL } from "@/lib/seo";
 import { getReviewSummariesPublic } from "@/lib/reviews.functions";
 import { ProductFaq, ProductInfoTabs } from "@/components/reviews/ProductInfoTabs";
 import { CardStars } from "@/components/reviews/CardStars";
+import { InstagramFeed } from "@/components/InstagramFeed";
 import { ReviewsSection } from "@/components/reviews/ReviewsSection";
 import { RatingLink } from "@/components/reviews/RatingLink";
 import { DeliveryAndPayment, LOW_STOCK_THRESHOLD, LowStockBar, ProductPerks } from "@/components/ProductPerks";
@@ -785,6 +786,8 @@ if (typeof fbq === "function") {
       )}
 
       {isCaseProduct && <ProductFaq />}
+
+      <InstagramFeed className="mt-20 md:mt-28" />
     </div>
   );
 }

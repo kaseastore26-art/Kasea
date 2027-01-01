@@ -10,7 +10,15 @@ async function handle(request: Request): Promise<Response> {
   try {
     const { runEmailFlows } = await import("@/lib/email-flows.server");
     const res = await runEmailFlows();
-    return Response.json(res);
+    // De paso, renueva la clave de Instagram cada 7 días (si está conectado).
+    let instagram = "";
+    try {
+      const { refreshInstagramTokenIfDue } = await import("@/lib/instagram.server");
+      instagram = await refreshInstagramTokenIfDue();
+    } catch {
+      instagram = "error";
+    }
+    return Response.json({ ...res, instagram });
   } catch (e) {
     console.error("[cron-correos]", e);
     return new Response("Error", { status: 500 });

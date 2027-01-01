@@ -13,6 +13,8 @@ import { useServerFn } from "@tanstack/react-start";
 import { ArrowRight, BadgeCheck, ChevronLeft, ChevronRight, MessageCircle, Plus, ShieldCheck, Sparkles, Truck } from "lucide-react";
 import { getBestSellingPublic, getProductsPublic } from "@/lib/catalog.functions";
 import { WHATSAPP_NUMBER } from "@/components/WhatsAppButton";
+import { useSiteContent } from "@/hooks/useSiteContent";
+import { RichText } from "@/components/RichText";
 import { ACCESSORY_TAGS } from "@/lib/pricing";
 import { formatPrice, type ShopifyProduct } from "@/lib/shopify";
 import { CatalogPriceComparison } from "@/components/CatalogPriceComparison";
@@ -460,6 +462,55 @@ export function HomeCollections({ customImage }: { customImage: string }) {
               <p className="mt-2 text-center text-xs font-semibold uppercase leading-tight tracking-[0.1em] md:text-[12px]">{t.title}</p>
             </Link>
           ))}
+        </div>
+      </div>
+    </section>
+  );
+}
+
+// ---------------------------------------------------------------------------
+// "Nuestra historia": foto de la tienda + texto de Admin → Contenido.
+// Se ven los 3 primeros párrafos; el resto con "Leer toda la historia".
+// ---------------------------------------------------------------------------
+export function BrandStorySection() {
+  const c = useSiteContent();
+  const [open, setOpen] = useState(false);
+  const lines = (c.brand_text ?? "").split("\n").map((l) => l.trim()).filter(Boolean);
+  if (lines.length === 0) return null;
+  const PREVIEW = 3;
+  const shown = open ? lines : lines.slice(0, PREVIEW);
+  return (
+    <section className="border-b border-border/60 bg-[#f3ece2]">
+      <div className="container-luxe grid items-center gap-8 py-14 md:grid-cols-2 md:gap-16 md:py-24">
+        <div className="overflow-hidden rounded-xl">
+          <img
+            src="/brand/nuestra-historia.jpg"
+            alt="Juliana preparando un pedido en la tienda Kasea"
+            loading="lazy"
+            width={1200}
+            height={1200}
+            className="h-full w-full object-cover"
+          />
+        </div>
+        <div className="max-w-xl">
+          <p className="text-xs font-semibold uppercase tracking-[0.25em] text-gold">Nuestra historia</p>
+          <h2 className="mt-2 font-display text-4xl leading-tight text-[#6b1424] md:text-6xl">{c.brand_title || "Así nació Kasea"}</h2>
+          <span aria-hidden className="mt-4 block h-0.5 w-14 bg-gold" />
+          <div className="mt-6">
+            <RichText text={shown.join("\n")} tone="brand" />
+          </div>
+          {lines.length > PREVIEW && (
+            <button
+              type="button"
+              onClick={() => setOpen((v) => !v)}
+              className="mt-5 text-sm font-semibold uppercase tracking-[0.14em] text-[#6b1424] underline underline-offset-4 hover:opacity-80"
+            >
+              {open ? "Leer menos" : "Leer toda la historia"}
+            </button>
+          )}
+          {c.brand_signature && (
+            <p className="mt-8 font-display text-xl italic text-foreground/80">— {c.brand_signature}</p>
+          )}
         </div>
       </div>
     </section>

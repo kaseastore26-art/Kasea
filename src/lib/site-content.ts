@@ -29,6 +29,20 @@ export const SITE_CONTENT_DEFAULTS: SiteContent = {
   // Frase de la 2.ª foto de la portada (la 1.ª usa hero_title_line1/2).
   hero2_title_line1: "DISEÑADA PARA ENAMORAR",
   hero2_title_line2: "creada para proteger",
+  // Portada · sección "Nuestra historia" (foto en public/brand/nuestra-historia.jpg).
+  brand_title: "Así nació Kasea",
+  brand_text: [
+    "Nuestra trayectoria comenzó en el sector de la telefonía, con nuestro propio negocio de reparación de dispositivos móviles y venta de accesorios.",
+    "Con **más de una década de experiencia** y después de vender fundas de otras marcas, decidimos dar un paso más y crear la nuestra. Queríamos ofrecer diseños diferentes, apostar por la calidad y tener la posibilidad de fabricar nuestras propias fundas.",
+    "**Juliana** decidió ponerse al frente de este proyecto con mucha ilusión, ganas y dedicación. Así nació Kasea, una marca creada a partir de nuestra experiencia y nuestras ganas de emprender algo propio.",
+    "Desde entonces, trabajamos en el desarrollo de nuevos diseños, la selección de materiales y la mejora constante de nuestros productos.",
+    "**Diseñamos y fabricamos nuestras fundas en España**, preparando cada pedido de manera individual y ofreciendo a nuestros clientes la posibilidad de elegir entre nuestros diseños exclusivos o crear una funda completamente personalizada.",
+    "Somos una pequeña empresa que sigue creciendo gracias al esfuerzo, la dedicación y la confianza de nuestros clientes.",
+    "~ Gracias por elegir Kasea y apoyar nuestro trabajo.",
+  ].join("\n"),
+  brand_signature: "Juliana · Fundadora de Kasea",
+  // Instagram: enlaces de los posts a mostrar (uno por línea). Vacío = los 6 últimos.
+  instagram_posts: "",
   // Datos legales (Términos y Política de Privacidad). Vacío = se muestra un
   // aviso "por completar" en la página legal.
   legal_business_name: "",
@@ -117,6 +131,20 @@ export const SITE_CONTENT_FIELDS: SiteContentField[] = [
   { key: "hero_title_line2", label: "Portada · título (línea 2, en cursiva)" },
   { key: "hero2_title_line1", label: "Portada · 2.ª foto · título (línea 1)", help: "La portada cambia de foto cada pocos segundos; esta es la frase de la segunda foto." },
   { key: "hero2_title_line2", label: "Portada · 2.ª foto · título (línea 2, en cursiva)" },
+  { key: "brand_title", label: "Portada · Nuestra historia · título" },
+  {
+    key: "brand_text",
+    label: "Portada · Nuestra historia · texto",
+    multiline: true,
+    help: "Un párrafo por línea. Se ven los 3 primeros y un botón “Leer toda la historia”. **Negrita en burdeos**, y una línea que empiece por ~ sale en cursiva. Vacío = la sección no sale.",
+  },
+  { key: "brand_signature", label: "Portada · Nuestra historia · firma" },
+  {
+    key: "instagram_posts",
+    label: "Publicaciones de Instagram (portada y fichas)",
+    multiline: true,
+    help: "Pega el enlace de cada post, UNO POR LÍNEA, en el orden que quieras (hasta 6). En Instagram: post → ⋯ → Copiar enlace. Vacío = salen las 6 últimas. Se actualiza en unos minutos.",
+  },
   {
     key: "hero_intro",
     label: "Portada · texto de introducción",

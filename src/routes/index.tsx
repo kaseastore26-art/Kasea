@@ -2,6 +2,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { CardStars } from "@/components/reviews/CardStars";
 import { BestSellers, DuoCategories, HomeBenefits, HomeCollections, HomeReviews } from "@/components/home/HomeSections";
 import { ProductFaq } from "@/components/reviews/ProductInfoTabs";
+import { InstagramFeed } from "@/components/InstagramFeed";
 import { useQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { ArrowRight, Shield, Truck, Lock, Package, ChevronLeft, ChevronRight } from "lucide-react";
@@ -72,8 +73,15 @@ function HomePage() {
 
       <AccessoriesSection />
 
+      {/* Nuestra historia: pendiente de la foto buena. Para activarla, volver a poner aquí <BrandStorySection /> */}
+
       {/* Solo opiniones reales publicadas desde Admin → Opiniones */}
       <HomeReviews />
+
+      {/* Últimas 6 publicaciones de Instagram (no sale si no está conectado) */}
+      <div className="container-luxe pt-16 md:pt-24">
+        <InstagramFeed />
+      </div>
 
       {/* Las mismas preguntas frecuentes que en las fundas (Admin → Contenido) */}
       <div className="container-luxe pb-20 md:pb-28">
