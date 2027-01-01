@@ -371,20 +371,22 @@ export function HomeBenefits() {
   ];
   return (
     <section className="border-b border-border/60 bg-[#f3ece2]">
-      <div className="container-luxe grid grid-cols-2 gap-3 py-6 md:grid-cols-4 md:gap-6 md:py-8">
+      <div className="container-luxe grid grid-cols-4 gap-1.5 py-4 md:gap-6 md:py-8">
         {items.map((it) => {
           const inner = (
             <>
-              <span className="flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-full bg-[#6b1424] md:h-12 md:w-12">
-                <it.icon className="h-5 w-5 text-[#f0d08a] md:h-6 md:w-6" strokeWidth={1.6} />
+              <span className="flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-full bg-[#6b1424] md:h-12 md:w-12">
+                <it.icon className="h-[18px] w-[18px] text-[#f0d08a] md:h-6 md:w-6" strokeWidth={1.6} />
               </span>
               <span className="min-w-0">
-                <span className="block text-[13px] font-semibold leading-tight text-[#6b1424] md:text-base">{it.title}</span>
-                <span className="mt-0.5 block text-[11px] leading-snug text-foreground/70 md:text-sm">{it.text}</span>
+                <span className="block text-[10.5px] font-semibold leading-tight text-[#6b1424] md:text-base">{it.title}</span>
+                <span className="mt-1 block text-[9px] leading-tight text-foreground/70 md:mt-0.5 md:text-sm md:leading-snug">{it.text}</span>
               </span>
             </>
           );
-          const cls = "flex items-center gap-3 rounded-xl border border-[#e6dac6] bg-[#fbf7f1] p-3 md:gap-4 md:p-4";
+          // Móvil: las 4 en fila, icono arriba y texto debajo. Ordenador: icono al lado.
+          const cls =
+            "flex flex-col items-center gap-1.5 rounded-xl border border-[#e6dac6] bg-[#fbf7f1] px-1 py-2.5 text-center md:flex-row md:gap-4 md:p-4 md:text-left";
           return it.href ? (
             <a key={it.title} href={it.href} target="_blank" rel="noopener noreferrer" className={`${cls} transition hover:border-[#b8975a]`}>
               {inner}
