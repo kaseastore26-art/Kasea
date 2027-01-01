@@ -3,7 +3,7 @@
 //   BestSellers    "Los más vendidos": las 8 fundas que más se venden (cambia solo con las ventas).
 //   HomeReviews    opiniones REALES publicadas desde Admin → Opiniones (no sale si no hay).
 //   HomeBenefits   4 ventajas debajo de la portada.
-//   HomeCollections "Explora por categoría": fundas, personalizadas y accesorios.
+//   HomeCollections "Accesorios · Todo lo que tu móvil necesita": las 5 categorías de accesorios.
 import { useEffect, useRef, useState } from "react";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import type { PublicReview } from "@/lib/reviews.functions";
@@ -364,9 +364,9 @@ function HomeReviewCard({ r, onPhoto }: { r: PublicReview; onPhoto: (url: string
 // ---------------------------------------------------------------------------
 export function HomeBenefits() {
   const items = [
-    { icon: Truck, title: "Envío gratis", text: "En 24/48 h a península" },
+    { icon: Truck, title: "Envío gratis", text: "En todas las fundas" },
     { icon: Sparkles, title: "Hecha en España", text: "Diseñada y hecha una a una" },
-    { icon: ShieldCheck, title: "Protección 2 en 1", text: "Pantalla y cámaras" },
+    { icon: ShieldCheck, title: "Funda 2 en 1", text: "Máxima protección" },
     { icon: MessageCircle, title: "Atención por WhatsApp", text: "Te atendemos nosotros", href: `https://wa.me/${WHATSAPP_NUMBER}` },
   ];
   return (
@@ -405,7 +405,7 @@ export function HomeBenefits() {
 // (las de la página de Accesorios). Si una categoría no tiene foto allí, usa la
 // de uno de sus productos; si tampoco hay, no sale.
 // ---------------------------------------------------------------------------
-export function HomeCollections({ customImage }: { customImage: string }) {
+export function HomeCollections() {
   const { data: overrides } = useCategoryImages();
   const productsFn = useServerFn(getProductsPublic);
   const { data: products = [] } = useQuery({
@@ -425,13 +425,6 @@ export function HomeCollections({ customImage }: { customImage: string }) {
   };
 
   const tiles: Array<{ to: string; title: string; image: string | null; cover: boolean }> = [
-    {
-      to: "/fundas-sublimacion",
-      title: "Fundas",
-      image: pickCategoryImage(overrides, "sublimacion", "/brand/fundas-movil.png", "Fundas Kasea").url,
-      cover: true,
-    },
-    { to: "/personalizar", title: "Personalizadas", image: customImage, cover: true },
     accessory("colgantes", "Cuerdas para el móvil"),
     accessory("protectores", "Protectores"),
     accessory("cargadores", "Cargadores"),
@@ -439,16 +432,26 @@ export function HomeCollections({ customImage }: { customImage: string }) {
     accessory("airpods", "Fundas AirPods"),
   ];
   const visible = tiles.filter((t) => t.image);
-  if (visible.length < 3) return null;
+  if (visible.length < 2) return null;
 
   return (
     <section className="border-b border-border/60 bg-background">
       <div className="container-luxe py-14 md:py-20">
-        <p className="text-center text-xs font-semibold uppercase tracking-[0.25em] text-gold">Colecciones</p>
-        <h2 className="mt-2 text-center font-display text-4xl md:text-5xl">Explora por categoría</h2>
-        <div className="-mx-4 mt-8 flex snap-x snap-mandatory gap-3 overflow-x-auto px-4 pb-2 [scrollbar-width:none] md:mx-0 md:mt-10 md:grid md:grid-cols-7 md:gap-4 md:overflow-visible md:px-0 [&::-webkit-scrollbar]:hidden">
+        <div className="flex flex-wrap items-end justify-between gap-4">
+          <div>
+            <p className="text-base font-semibold uppercase tracking-[0.18em] md:text-lg">Accesorios</p>
+            <h2 className="mt-2 font-display text-4xl leading-tight md:text-6xl">Todo lo que tu móvil necesita.</h2>
+          </div>
+          <Link
+            to="/accesorios"
+            className="hidden items-center gap-2 border-b border-foreground pb-1 text-sm font-semibold hover:opacity-70 md:inline-flex"
+          >
+            Ver todos <ArrowRight className="h-4 w-4" strokeWidth={1.5} />
+          </Link>
+        </div>
+        <div className="-mx-4 mt-8 flex snap-x snap-mandatory gap-3 overflow-x-auto px-4 pb-2 [scrollbar-width:none] md:mx-0 md:mt-10 md:grid md:grid-cols-5 md:gap-5 md:overflow-visible md:px-0 [&::-webkit-scrollbar]:hidden">
           {visible.map((t) => (
-            <Link key={t.to} to={t.to} className="group w-[38%] shrink-0 snap-start sm:w-[28%] md:w-auto">
+            <Link key={t.to} to={t.to} className="group w-[44%] shrink-0 snap-start sm:w-[30%] md:w-auto">
               <div className="aspect-[3/4] overflow-hidden rounded-xl bg-white">
                 <img
                   src={t.image!}
@@ -459,7 +462,7 @@ export function HomeCollections({ customImage }: { customImage: string }) {
                   }`}
                 />
               </div>
-              <p className="mt-2 text-center text-xs font-semibold uppercase leading-tight tracking-[0.1em] md:text-[12px]">{t.title}</p>
+              <p className="mt-3 text-center text-xs font-semibold uppercase leading-tight tracking-[0.1em] md:text-sm">{t.title}</p>
             </Link>
           ))}
         </div>

@@ -68,10 +68,8 @@ function HomePage() {
 
       <BestSellers />
 
-      {/* Explora por categoría (fundas, personalizadas y accesorios) */}
-      <HomeCollections customImage={lifestyleImg.url} />
-
-      <AccessoriesSection />
+      {/* Accesorios: las 5 categorías con sus fotos de Admin → Categorías */}
+      <HomeCollections />
 
       {/* Nuestra historia: pendiente de la foto buena. Para activarla, volver a poner aquí <BrandStorySection /> */}
 
