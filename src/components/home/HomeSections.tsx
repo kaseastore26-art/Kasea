@@ -362,7 +362,7 @@ function HomeReviewCard({ r, onPhoto }: { r: PublicReview; onPhoto: (url: string
 // ---------------------------------------------------------------------------
 // 4 ventajas (debajo de la portada). En móvil, 2 × 2.
 // ---------------------------------------------------------------------------
-export function HomeBenefits() {
+export function HomeBenefits({ className = "" }: { className?: string }) {
   const items = [
     { icon: Truck, title: "Envío gratis", text: "En todas las fundas" },
     { icon: Sparkles, title: "Hecha en España", text: "Diseñada y hecha una a una" },
@@ -370,7 +370,7 @@ export function HomeBenefits() {
     { icon: MessageCircle, title: "Atención por WhatsApp", text: "Te atendemos nosotros", href: `https://wa.me/${WHATSAPP_NUMBER}` },
   ];
   return (
-    <section className="border-b border-border/60 bg-[#f3ece2]">
+    <section className={`border-b border-border/60 bg-[#f3ece2] ${className}`}>
       <div className="container-luxe grid grid-cols-4 gap-1.5 py-4 md:gap-6 md:py-8">
         {items.map((it) => {
           const inner = (

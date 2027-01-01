@@ -60,8 +60,8 @@ function HomePage() {
     <>
       <Hero />
 
-      {/* 4 ventajas: envío, hecha en España, protección 2 en 1, WhatsApp */}
-      <HomeBenefits />
+      {/* 4 ventajas (ordenador). En el móvil van dentro de la portada, bajo la foto. */}
+      <HomeBenefits className="hidden md:block" />
 
       {/* Fundas y personalizadas, una al lado de la otra */}
       <DuoCategories customImage={lifestyleImg.url} />
@@ -287,6 +287,8 @@ function Hero() {
 
           </div>
         </div>
+        {/* Móvil: las 4 ventajas justo debajo de la foto */}
+        <HomeBenefits className="relative z-10" />
         <div className="container-luxe pb-14 pt-8 text-center">
           <p className="mx-auto max-w-md text-base font-medium leading-relaxed text-foreground/75">
             {content.hero_intro}
