@@ -12,6 +12,7 @@ import { Toaster } from "@/components/ui/sonner";
 
 import appCss from "../styles.css?url";
 import { reportLovableError } from "../lib/lovable-error-reporting";
+import { PayNoticeHost } from "@/components/PayNotice";
 import { AnnouncementBar } from "@/components/AnnouncementBar";
 import { SiteHeader } from "@/components/SiteHeader";
 import { SiteFooter } from "@/components/SiteFooter";
@@ -175,6 +176,7 @@ function AppInner() {
       <PromoPopup />
       <WhatsAppButton />
       <UrlDiscountCatcher />
+      <PayNoticeHost />
       {showSnow && <Snowfall />}
     </div>
   );

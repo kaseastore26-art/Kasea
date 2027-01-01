@@ -9,6 +9,7 @@ import { toast } from "sonner";
 import { createCheckoutSession } from "@/lib/checkout.functions";
 import { useCartStore } from "@/lib/cart";
 import { trackSite } from "@/lib/site-tracking";
+import { confirmPayNotice } from "@/components/PayNotice";
 
 export function useDirectCheckout() {
   const start = useServerFn(createCheckoutSession);
@@ -18,6 +19,9 @@ export function useDirectCheckout() {
     const items = useCartStore.getState().items;
     if (!items.length || loading) return;
     setLoading(true);
+    // Aviso de Admin → Textos (p. ej. Reyes): sale justo al ir al pago, unos segundos,
+    // mientras se prepara la pantalla de pago por detrás (así no se espera más).
+    const notice = confirmPayNotice();
     trackSite("begin_checkout");
 
     // Píxel de Meta: "Pago iniciado".
@@ -59,9 +63,11 @@ export function useDirectCheckout() {
         res = await send(null);
       }
       if ("url" in res) {
+        await notice;
         window.location.href = res.url;
         return; // se queda "cargando" mientras abre Stripe
       }
+      await notice;
       toast.error(res.error ?? "No se pudo iniciar el pago.");
     } catch (error) {
       console.error(error);

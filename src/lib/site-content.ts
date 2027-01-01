@@ -29,6 +29,11 @@ export const SITE_CONTENT_DEFAULTS: SiteContent = {
   // Frase de la 2.ª foto de la portada (la 1.ª usa hero_title_line1/2).
   hero2_title_line1: "DISEÑADA PARA ENAMORAR",
   hero2_title_line2: "creada para proteger",
+  // Aviso en el centro al pulsar "Pagar" (p. ej. retrasos por Reyes): "si" / "no".
+  pay_notice_enabled: "si",
+  pay_notice_title: "Aviso sobre Reyes",
+  pay_notice_text:
+    "Por el alto volumen de envíos de estas fechas, no podemos garantizar que tu pedido llegue antes del Día de Reyes (6 de enero).\n\nLas empresas de transporte están saturadas y es algo que queda fuera de nuestro alcance. Nosotros preparamos y enviamos tu pedido lo antes posible.",
   // Portada · sección "Nuestra historia" (foto en public/brand/nuestra-historia.jpg).
   brand_title: "Así nació Kasea",
   brand_text: [
@@ -127,6 +132,14 @@ export const SITE_CONTENT_FIELDS: SiteContentField[] = [
     help: "Frases que se deslizan arriba del todo. Escribe UNA FRASE POR LÍNEA (3 o 4 quedan mejor).",
     multiline: true,
   },
+  {
+    key: "pay_notice_enabled",
+    label: "Aviso al pagar (en el centro de la pantalla)",
+    kind: "toggle",
+    help: "Sale cuando el cliente pulsa “Pagar”, una vez por visita. Apágalo cuando ya no haga falta (por ejemplo, después de Reyes).",
+  },
+  { key: "pay_notice_title", label: "Aviso al pagar · título" },
+  { key: "pay_notice_text", label: "Aviso al pagar · texto", multiline: true },
   { key: "hero_title_line1", label: "Portada · título (línea 1)" },
   { key: "hero_title_line2", label: "Portada · título (línea 2, en cursiva)" },
   { key: "hero2_title_line1", label: "Portada · 2.ª foto · título (línea 1)", help: "La portada cambia de foto cada pocos segundos; esta es la frase de la segunda foto." },
