@@ -20,6 +20,7 @@ import { PHONE_MODELS } from "@/lib/phone-models";
 import { listProductImageOverridesPublic } from "@/lib/admin.functions";
 import { getProductByHandlePublic, getProductsPublic } from "@/lib/catalog.functions";
 import { FavoriteButton } from "@/components/FavoriteButton";
+import { CatalogPriceComparison } from "@/components/CatalogPriceComparison";
 import { SITE_URL } from "@/lib/seo";
 import { getReviewSummariesPublic } from "@/lib/reviews.functions";
 import { ProductInfoTabs } from "@/components/reviews/ProductInfoTabs";
@@ -503,10 +504,7 @@ if (typeof fbq === "function") {
           <div className="mt-3 flex flex-wrap items-baseline gap-3">
             <p className="text-3xl font-display">{variant && formatPrice(displayAmount, variant.price.currencyCode)}</p>
             {variant && isCaseProduct && (
-              <>
-                <span className="text-sm text-muted-foreground line-through">{formatPrice(addCentsToAmount(displayAmount, 300), variant.price.currencyCode)}</span>
-                <span className="rounded-full bg-[#6b1424] px-3 py-1 text-xs font-semibold text-white">Ahorras 3,00 €</span>
-              </>
+              <CatalogPriceComparison product={p} amount={displayAmount} currencyCode={variant.price.currencyCode} magsafe={isMagSafe} detail />
             )}
           </div>
           {useCaseModelStock ? (

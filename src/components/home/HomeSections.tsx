@@ -12,6 +12,7 @@ import { ArrowRight, BadgeCheck, ChevronLeft, ChevronRight, Plus } from "lucide-
 import { getBestSellingPublic } from "@/lib/catalog.functions";
 import { ACCESSORY_TAGS } from "@/lib/pricing";
 import { formatPrice, type ShopifyProduct } from "@/lib/shopify";
+import { CatalogPriceComparison } from "@/components/CatalogPriceComparison";
 import { useCategoryImages, pickCategoryImage } from "@/hooks/useCategoryImages";
 import { CardStars } from "@/components/reviews/CardStars";
 import { Stars } from "@/components/reviews/Stars";
@@ -188,8 +189,9 @@ function RankedCard({ product, rank }: { product: ShopifyProduct; rank: number }
       <div className="flex flex-1 flex-col px-0.5 pb-1 pt-3 md:px-1">
         <CardStars handle={p.handle} className="mb-1" />
         <h3 className="font-display text-base leading-tight md:text-lg">{p.title}</h3>
-        <p className="mt-auto pt-2 text-base font-semibold tabular-nums">
-          {formatPrice(p.priceRange.minVariantPrice.amount, p.priceRange.minVariantPrice.currencyCode)}
+        <p className="mt-auto flex flex-wrap items-baseline gap-2 pt-2 text-base font-semibold tabular-nums">
+          <span className="whitespace-nowrap">{formatPrice(p.priceRange.minVariantPrice.amount, p.priceRange.minVariantPrice.currencyCode)}</span>
+          <CatalogPriceComparison product={p} />
         </p>
         {/* Lleva a la funda para elegir el modelo de iPhone. */}
         <span className="mt-3 hidden h-10 items-center justify-center rounded-md bg-espresso md:flex text-xs font-semibold uppercase tracking-[0.12em] text-white transition-opacity group-hover:opacity-90 md:h-11 md:text-sm">

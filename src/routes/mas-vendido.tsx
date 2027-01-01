@@ -3,6 +3,7 @@ import { CardStars } from "@/components/reviews/CardStars";
 import { useQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { formatPrice, type ShopifyProduct } from "@/lib/shopify";
+import { CatalogPriceComparison } from "@/components/CatalogPriceComparison";
 import { getBestSellingPublic } from "@/lib/catalog.functions";
 import { FavoriteButton } from "@/components/FavoriteButton";
 import { seo } from "@/lib/seo";
@@ -41,9 +42,12 @@ function Card({ product }: { product: ShopifyProduct }) {
             <img src={second.url} alt={second.altText ?? p.title} loading="lazy" className="absolute inset-0 w-full h-full object-contain p-3 md:p-5 opacity-0 transition-opacity duration-700 group-hover:opacity-100" />
           )}
         </div>
-        <div className="flex items-baseline justify-between">
+        <div className="flex flex-wrap items-baseline justify-between gap-x-2 gap-y-1">
           <h3 className="font-display text-lg">{p.title}</h3>
-          <span className="text-sm tabular-nums">{formatPrice(p.priceRange.minVariantPrice.amount, p.priceRange.minVariantPrice.currencyCode)}</span>
+          <div className="flex flex-wrap items-baseline gap-2">
+            <span className="whitespace-nowrap text-sm tabular-nums">{formatPrice(p.priceRange.minVariantPrice.amount, p.priceRange.minVariantPrice.currencyCode)}</span>
+            <CatalogPriceComparison product={p} />
+          </div>
         </div>
         <CardStars handle={p.handle} className="mt-1" />
       </Link>
