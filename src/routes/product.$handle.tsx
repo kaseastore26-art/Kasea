@@ -504,7 +504,7 @@ if (typeof fbq === "function") {
         <span className="text-espresso">{p.title}</span>
       </nav>
 
-      <div className="grid md:grid-cols-2 gap-8 lg:gap-14">
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-8 lg:gap-14 [&>*]:min-w-0">
         <ProductGallery
           key={p.id}
           images={images.map((im: { node: { url: string; altText?: string | null; isVideo?: boolean } }) => ({
@@ -828,7 +828,7 @@ function ProductGallery({
   return (
     // En ordenador la foto se limita para que quepa entera en la pantalla
     // (4:5 → ancho = alto × 0,8), con el precio y el botón a la vista.
-    <div className="w-full md:mx-auto md:max-w-[min(100%,calc((100svh-17rem)*0.8))]">
+    <div className="w-full min-w-0 md:mx-auto md:max-w-[min(100%,calc((100svh-17rem)*0.8))]">
       <div
         className="relative aspect-[4/5] bg-white overflow-hidden rounded-xl select-none"
         onTouchStart={(e) => {
@@ -853,7 +853,8 @@ function ProductGallery({
             playsInline
             preload="auto"
             aria-label={images[current].alt}
-            className="h-full w-full object-cover"
+            // absolute: el vídeo se ajusta al recuadro y nunca lo ensancha (en el móvil se salía de la pantalla).
+            className="absolute inset-0 h-full w-full object-cover"
           />
         )}
         {images[current] && !images[current].isVideo && (
@@ -903,7 +904,7 @@ function ProductGallery({
         )}
       </div>
       {total > 1 && (
-        <div className="mt-3 flex gap-2 overflow-x-auto pb-1">
+        <div className="mt-3 flex min-w-0 gap-2 overflow-x-auto pb-1">
           {images.map((im, i) => (
             <button
               key={im.url + i}
@@ -916,7 +917,7 @@ function ProductGallery({
             >
               {im.isVideo ? (
                 <span className="relative block h-full w-full">
-                  <video src={`${im.url}#t=0.5`} muted playsInline preload="metadata" className="h-full w-full object-cover" />
+                  <video src={`${im.url}#t=0.5`} muted playsInline preload="metadata" className="absolute inset-0 h-full w-full object-cover" />
                   <span className="absolute inset-0 flex items-center justify-center bg-black/20">
                     <span className="flex h-7 w-7 items-center justify-center rounded-full bg-white/90 text-[11px] text-black">▶</span>
                   </span>
